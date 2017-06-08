@@ -165,6 +165,22 @@ create_square (struct fv_app_3sq_pair_search_t *app, mpz_t *a, mpz_t *b, FILE *o
       app->display_square (s, out);
       create_morgenstern_type_3 (a, b, s);
       app->display_square (s, out);
+
+      mpz_t swap;
+      mpz_init (swap);
+
+      mpz_set (swap, a[0]);
+      mpz_set (a[0], a[2]);
+      mpz_set (a[2], swap);
+      create_morgenstern_type_1 (a, b, s);
+      app->display_square (s, out);
+      create_morgenstern_type_2 (a, b, s);
+      app->display_square (s, out);
+      create_morgenstern_type_3 (a, b, s);
+      app->display_square (s, out);
+
+
+      mpz_clear (swap);
     }
   else if (mpz_cmp (a[0], b[0]) == 0)
     {
