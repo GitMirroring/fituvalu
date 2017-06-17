@@ -338,4 +338,4 @@ morgenstern_search_type_34_LDADD = -lm libmagicsquareutil.la -lpthread
 
 AM_CFLAGS=-Wall
 
-EXTRA_DIST = auto-transform-square uniq-squares
+EXTRA_DIST = auto-transform-square uniq-squares sort-sdt-results parallel-merge-gmp
