@@ -16,7 +16,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <math.h>
+#include <pthread.h>
 #include "magicsquareutil.h"
 
 mpz_t row1;
@@ -354,7 +356,6 @@ dump_num (mpz_t *i, FILE *out)
   fprintf (out, "%s", buf);
 }
 
-
 void
 disp_record (mpz_t *vec, int size, FILE *out)
 {
@@ -573,63 +574,10 @@ small_morgenstern_search (unsigned long long max, FILE *in, void (*search) (unsi
         break;
       end = NULL;
       n = strtoull (line, &end, 10);
-      small_seq (1, 2, max, data, search, m, n);
+      small_seq (2, 1, max, data, search, m, n);
     }
   if (line)
     free (line);
-  return 0;
-}
-
-int
-morgenstern_search (mpz_t max, FILE *in, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
-{
-  ssize_t read;
-  char *line = NULL;
-  size_t len = 0;
-  mpz_t m, n, startm, startn;
-  mpz_inits (m, n, startm, startn, NULL);
-  mpz_set_ui (startm, 1);
-  mpz_set_ui (startn, 2);
-  while (1)
-    {
-      read = fv_getdelim (&line, &len, ',', in);
-      if (read == -1)
-        break;
-      char *comma = strchr (line, ',');
-      if (comma)
-        *comma = '\0';
-      mpz_set_str (m, line, 10);
-      read = fv_getline (&line, &len, in);
-      if (read == -1)
-        break;
-      mpz_set_str (n, line, 10);
-      seq (startm, startn, max, data, search, m, n);
-    }
-  mpz_clears (m, n, startm, startn, NULL);
-  if (line)
-    free (line);
-  return 0;
-}
-
-int
-morgenstern_search_from_binary (mpz_t max, FILE *in, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
-{
-  ssize_t read;
-  mpz_t m, n, startm, startn;
-  mpz_inits (m, n, startm, startn, NULL);
-  mpz_set_ui (startm, 1);
-  mpz_set_ui (startn, 2);
-  while (1)
-    {
-      read = mpz_inp_raw (m, in);
-      if (!read)
-        break;
-      read = mpz_inp_raw (n, in);
-      if (!read)
-        break;
-      seq (startm, startn, max, data, search, m, n);
-    }
-  mpz_clears (m, n, startm, startn, NULL);
   return 0;
 }
 
@@ -669,7 +617,7 @@ reduce_three_square_progression (mpz_t *progression)
 }
 
 static void
-_dual_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
+_dual_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), void *data, void *pt)
 {
   ssize_t read;
   char *line = NULL;
@@ -689,7 +637,7 @@ _dual_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz_t, mpz
       if (read == -1)
         break;
       mpz_set_str (s, line, 10);
-      search (m, n, r, s, data);
+      search (m, n, r, s, data, pt);
     }
   mpz_clears (r, s, NULL);
   if (line)
@@ -697,7 +645,7 @@ _dual_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz_t, mpz
 }
 
 void
-morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
+morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void* (*init)(), void (*destroy)(void*),void *data)
 {
   //in2 is rewindable, in1 is not.
   ssize_t read;
@@ -705,6 +653,9 @@ morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz
   size_t len = 0;
   mpz_t m, n;
   mpz_inits (m, n, NULL);
+  void *pt = NULL;
+  if (init)
+    pt = init ();
   while (1)
     {
       read = fv_getdelim (&line, &len, ',', in1);
@@ -719,8 +670,10 @@ morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz
         break;
       mpz_set_str (n, line, 10);
       rewind (in2);
-      _dual_inner (in2, m, n, search, data);
+      _dual_inner (in2, m, n, search, data, pt);
     }
+  if (pt && destroy)
+    destroy (pt);
   mpz_clears (m, n, NULL);
   if (line)
     free (line);
@@ -728,7 +681,7 @@ morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz
 }
 
 static void
-_dual_binary_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
+_dual_binary_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), void *data, void *pt)
 {
   ssize_t read;
   mpz_t r, s;
@@ -741,18 +694,21 @@ _dual_binary_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz
       read = mpz_inp_raw (s, in);
       if (!read)
         break;
-      search (m, n, r, s, data);
+      search (m, n, r, s, data, pt);
     }
   mpz_clears (r, s, NULL);
   return;
 }
 
 void
-morgenstern_search_dual_binary (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
+morgenstern_search_dual_binary (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void* (*init)(), void (*destroy)(void*),void *data)
 {
   ssize_t read;
   mpz_t m, n;
   mpz_inits (m, n, NULL);
+  void *pt = NULL;
+  if (init)
+    pt = init ();
   while (1)
     {
       read = mpz_inp_raw (m, in1);
@@ -762,8 +718,10 @@ morgenstern_search_dual_binary (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz
       if (!read)
         break;
       rewind (in2);
-      _dual_binary_inner (in2, m, n, search, data);
+      _dual_binary_inner (in2, m, n, search, data, pt);
     }
+  if (pt && destroy)
+    destroy (pt);
   mpz_clears (m, n, NULL);
   return;
 }
@@ -989,9 +947,63 @@ load_mn (FILE *in, struct rec **recs, int *numrecs)
   mpz_clears (m, n, NULL);
 }
 
-static void
-_morgenstern_search_dual_mem (FILE *in, struct rec *in2recs, int num_in2recs, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
+struct thread_data_t
 {
+  FILE *in;
+  struct rec *in2recs;
+  int num_in2recs;
+  void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *);
+  void *data;
+  pthread_mutex_t *read_lock;
+  void *pt;
+};
+
+static void
+run_threads (FILE *in1, struct rec *in2recs, int num_in2recs, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), void *data, int num_threads, void* (*func)(void*), void* (*init)(), void (*destroy)(void*))
+{
+  int retval;
+  pthread_mutex_t read_lock;
+  pthread_mutex_init (&read_lock, NULL);
+  pthread_t threads[num_threads];
+  struct thread_data_t param[num_threads];
+  for (int i = 0; i < num_threads; i++)
+    {
+      param[i].in = in1;
+      param[i].in2recs = in2recs;
+      param[i].num_in2recs = num_in2recs;
+      param[i].search = search;
+      param[i].data = data;
+      param[i].read_lock = &read_lock;
+      if (init)
+	 param[i].pt = init();
+      else
+         param[i].pt = NULL;
+      if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
+        {
+          fprintf (stderr, "can't create a thread!\n");
+          return;
+        }
+    }
+  for (int i = 0; i < num_threads; i++)
+    pthread_join (threads[i], NULL);
+  for (int i = 0; i < num_threads; i++)
+    {
+      if (param[i].pt && destroy)
+        destroy (param[i].pt);
+    }
+}
+
+static void*
+_morgenstern_search_dual_binary_mem (void *arg)
+{
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+
+  FILE *in = param->in;
+  struct rec *in2recs = param->in2recs;
+  int num_in2recs = param->num_in2recs;
+  void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *) = param->search;
+  void *data = param->data;
+  void *pt = param->pt;
   /*
    **
    ***
@@ -999,6 +1011,60 @@ _morgenstern_search_dual_mem (FILE *in, struct rec *in2recs, int num_in2recs, vo
    *****
    ******
    */
+  unsigned long long i;
+  ssize_t read;
+  while (1)
+    {
+      pthread_mutex_lock (param->read_lock);
+      read = fread (&i, sizeof (i), 1, in);
+      pthread_mutex_unlock (param->read_lock);
+      if (!read)
+        break;
+      if (i >= num_in2recs)
+        continue;
+      for (unsigned long long j = 0; j < i; j++)
+        search (in2recs[i].mn[0], in2recs[i].mn[1],
+                in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
+    }
+
+  return NULL;
+}
+
+void
+morgenstern_search_dual_binary_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void* (*init)(), void (*destroy)(void*), void *data)
+{
+  struct rec *in2recs = NULL;
+  int num_in2recs = 0;
+  load_mn_binary (in2, &in2recs, &num_in2recs);
+  run_threads (in1, in2recs, num_in2recs, search, data, threads,
+               _morgenstern_search_dual_binary_mem, init, destroy);
+
+  for (int i = 0; i < num_in2recs; i++)
+    {
+      mpz_clear (in2recs[i].mn[0]);
+      mpz_clear (in2recs[i].mn[1]);
+    }
+  free (in2recs);
+}
+
+static void*
+_morgenstern_search_dual_mem (void *arg)
+{
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+
+  FILE *in = param->in;
+  struct rec *in2recs = param->in2recs;
+  int num_in2recs = param->num_in2recs;
+  void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *) = param->search;
+  void *data = param->data;
+  void *pt = param->pt;
+    /*
+     **
+     ***
+     ****
+     *****
+     ******
+     */
   unsigned long long i;
   char *line = NULL;
   size_t len = 0;
@@ -1006,78 +1072,45 @@ _morgenstern_search_dual_mem (FILE *in, struct rec *in2recs, int num_in2recs, vo
   char *end = NULL;
   while (1)
     {
+      pthread_mutex_lock (param->read_lock);
       read = fv_getline (&line, &len, in);
+      pthread_mutex_unlock (param->read_lock);
       if (read == -1)
         break;
       i = strtoull (line, &end, 10);
       if (i >= num_in2recs)
         continue;
+      if (i <= 2481760)
+        continue;
       for (unsigned long long j = 0; j < i; j++)
-        search (in2recs[i].mn[0], in2recs[i].mn[1],
-                in2recs[j].mn[0], in2recs[j].mn[1], data);
+        {
+          if (j <= 2481760)
+            continue;
+          search (in2recs[i].mn[0], in2recs[i].mn[1],
+                  in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
+        }
     }
 
   //clean up
   if (line)
     free (line);
 
-  for (int i = 0; i < num_in2recs; i++)
-    {
-      mpz_clear (in2recs[i].mn[0]);
-      mpz_clear (in2recs[i].mn[1]);
-    }
-  free (in2recs);
-  return;
-}
-
-static void
-_morgenstern_search_dual_binary_mem (FILE *in, struct rec *in2recs, int num_in2recs, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
-{
-  /*
-   **
-   ***
-   ****
-   *****
-   ******
-   */
-  unsigned long long i;
-  ssize_t read;
-  while (1)
-    {
-      read = fread (&i, sizeof (i), 1, in);
-      if (!read)
-        break;
-      if (i >= num_in2recs)
-        continue;
-      for (unsigned long long j = 0; j < i; j++)
-        search (in2recs[i].mn[0], in2recs[i].mn[1],
-                in2recs[j].mn[0], in2recs[j].mn[1], data);
-    }
-
-  //clean up
-  for (int i = 0; i < num_in2recs; i++)
-    {
-      mpz_clear (in2recs[i].mn[0]);
-      mpz_clear (in2recs[i].mn[1]);
-    }
-  free (in2recs);
-  return;
+  return NULL;
 }
 
 void
-morgenstern_search_dual_binary_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
-{
-  struct rec *in2recs = NULL;
-  int num_in2recs = 0;
-  load_mn_binary (in2, &in2recs, &num_in2recs);
-  return _morgenstern_search_dual_binary_mem (in1, in2recs, num_in2recs, search, data);
-}
-
-void
-morgenstern_search_dual_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data)
+morgenstern_search_dual_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int num_threads, void* (*init)(), void (*destroy)(void*), void *data)
 {
   struct rec *in2recs = NULL;
   int num_in2recs = 0;
   load_mn (in2, &in2recs, &num_in2recs);
-  return _morgenstern_search_dual_mem (in1, in2recs, num_in2recs, search, data);
+  run_threads (in1, in2recs, num_in2recs, search, data, num_threads,
+               _morgenstern_search_dual_mem, init, destroy);
+
+  for (int i = 0; i < num_in2recs; i++)
+    {
+      mpz_clear (in2recs[i].mn[0]);
+      mpz_clear (in2recs[i].mn[1]);
+    }
+  free (in2recs);
 }

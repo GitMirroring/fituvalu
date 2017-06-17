@@ -21,7 +21,9 @@
 #include <fcntl.h>
 #include <string.h>
 #include <gmp.h>
+#include <pthread.h>
 #include "magicsquareutil.h"
+
 
 struct fv_app_morgenstern_search_type_8_t;
 static int
@@ -44,12 +46,16 @@ struct fv_app_morgenstern_search_type_8_t
 
   int (*filter_square) (mpz_t a[3][3], int);
   FILE *out;
+  int threads;
+  pthread_mutex_t display_lock;
 };
 
 static int
 filter (mpz_t a[3][3], int num_squares)
 {
   int count = 5;
+  if (count >= num_squares)
+    return 1;
   if (mpz_perfect_square_p (a[0][0]))
     {
       count++;
@@ -77,60 +83,82 @@ filter (mpz_t a[3][3], int num_squares)
   return 0;
 }
 
-static void
-search_type_8 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data)
+struct per_thread_data_t
 {
-  static int inited = 0;
-  static mpz_t a[3][3];
-  static mpz_t x1, _y1, z1, m12, n12, x2, y2, z2, m22, n22,
+  mpz_t a[3][3];
+  mpz_t x1, _y1, z1, m12, n12, x2, y2, z2, m22, n22,
         yx1dif, yx1sum, yx2dif, yx2sum;
-  if (!inited)
-    {
-      inited = 1;
-      for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-          mpz_init (a[i][j]);
-      mpz_inits (x1, _y1, z1, m12, n12, x2, y2, z2, m22, n22, yx1dif, yx1sum,
-                 yx2dif, yx2sum, NULL);
-    }
+};
+
+void *
+per_thread_init()
+{
+  struct per_thread_data_t *pt;
+  pt = (struct per_thread_data_t*) malloc (sizeof (struct per_thread_data_t));
+  memset (pt, 0, sizeof (struct per_thread_data_t));
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (pt->a[i][j]);
+  mpz_inits (pt->x1, pt->_y1, pt->z1, pt->m12, pt->n12, pt->x2, pt->y2, pt->z2,
+             pt->m22, pt->n22, pt->yx1dif, pt->yx1sum, pt->yx2dif, pt->yx2sum,
+	     NULL);
+  return pt;
+}
+
+void
+per_thread_destroy (void *p)
+{
+  struct per_thread_data_t *pt = (struct per_thread_data_t *)p;
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (pt->a[i][j]);
+  mpz_clears (pt->x1, pt->_y1, pt->z1, pt->m12, pt->n12, pt->x2, pt->y2,
+	      pt->z2, pt->m22, pt->n22, pt->yx1dif, pt->yx1sum, pt->yx2dif,
+	      pt->yx2sum, NULL);
+}
+
+static void
+search_type_8 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
+{
+  struct per_thread_data_t *pt = (struct per_thread_data_t *)p;
   struct fv_app_morgenstern_search_type_8_t *app = (struct fv_app_morgenstern_search_type_8_t *) data;
   //where X1 = 2*m1*n1,  Y1 = m1^2-n1^2,  Z1 = m1^2+n1^2,
-  mpz_set (x1, m1);
-  mpz_mul (x1, x1, n1);
-  mpz_mul_ui (x1, x1, 2);
+  mpz_set (pt->x1, m1);
+  mpz_mul (pt->x1, pt->x1, n1);
+  mpz_mul_ui (pt->x1, pt->x1, 2);
 
-  mpz_set (m12, m1);
-  mpz_mul (m12, m12, m1);
+  mpz_set (pt->m12, m1);
+  mpz_mul (pt->m12, pt->m12, m1);
 
-  mpz_set (n12, n1);
-  mpz_mul (n12, n12, n1);
+  mpz_set (pt->n12, n1);
+  mpz_mul (pt->n12, pt->n12, n1);
 
-  mpz_sub (_y1, m12, n12);
+  mpz_sub (pt->_y1, pt->m12, pt->n12);
 
-  mpz_add (z1, m12, n12);
+  mpz_add (pt->z1, pt->m12, pt->n12);
 
-  mpz_sub (yx1dif, _y1, x1);
+  mpz_sub (pt->yx1dif, pt->_y1, pt->x1);
 
-  mpz_add (yx1sum, _y1, x1);
+  mpz_add (pt->yx1sum, pt->_y1, pt->x1);
 
   // where X2 = 2*m2*n2,  Y2 = m2^2-n2^2,  Z2 = m2^2+n2^2,
-  mpz_set (x2, m2);
-  mpz_mul (x2, x2, n2);
-  mpz_mul_ui (x2, x2, 2);
+  mpz_set (pt->x2, m2);
+  mpz_mul (pt->x2, pt->x2, n2);
+  mpz_mul_ui (pt->x2, pt->x2, 2);
 
-  mpz_set (m22, m2);
-  mpz_mul (m22, m22, m2);
+  mpz_set (pt->m22, m2);
+  mpz_mul (pt->m22, pt->m22, m2);
 
-  mpz_set (n22, n2);
-  mpz_mul (n22, n22, n2);
+  mpz_set (pt->n22, n2);
+  mpz_mul (pt->n22, pt->n22, n2);
 
-  mpz_sub (y2, m22, n22);
+  mpz_sub (pt->y2, pt->m22, pt->n22);
 
-  mpz_add (z2, m22, n22);
+  mpz_add (pt->z2, pt->m22, pt->n22);
 
-  mpz_sub (yx2dif, y2, x2);
+  mpz_sub (pt->yx2dif, pt->y2, pt->x2);
 
-  mpz_add (yx2sum, y2, x2);
+  mpz_add (pt->yx2sum, pt->y2, pt->x2);
 
 /*
     -----------
@@ -145,60 +173,58 @@ search_type_8 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data)
   // G = YX2dif * Z1;
   // H = YX1sum * Z2;
   // B = YX1dif * Z2;
-  mpz_mul (a[1][1], z1, z2);
-  mpz_mul (a[1][1], a[1][1], a[1][1]);
-  mpz_mul (a[0][2], yx2sum, z1);
-  mpz_mul (a[0][2], a[0][2], a[0][2]);
-  mpz_mul (a[2][0], yx2dif, z1);
-  mpz_mul (a[2][0], a[2][0], a[2][0]);
-  mpz_mul (a[2][1], yx1sum, z2);
-  mpz_mul (a[2][1], a[2][1], a[2][1]);
-  mpz_mul (a[0][1], yx1dif, z2);
-  mpz_mul (a[0][1], a[0][1], a[0][1]);
+  mpz_mul (pt->a[1][1], pt->z1, pt->z2);
+  mpz_mul (pt->a[1][1], pt->a[1][1], pt->a[1][1]);
+  mpz_mul (pt->a[0][2], pt->yx2sum, pt->z1);
+  mpz_mul (pt->a[0][2], pt->a[0][2], pt->a[0][2]);
+  mpz_mul (pt->a[2][0], pt->yx2dif, pt->z1);
+  mpz_mul (pt->a[2][0], pt->a[2][0], pt->a[2][0]);
+  mpz_mul (pt->a[2][1], pt->yx1sum, pt->z2);
+  mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
+  mpz_mul (pt->a[0][1], pt->yx1dif, pt->z2);
+  mpz_mul (pt->a[0][1], pt->a[0][1], pt->a[0][1]);
 
   // A^2 = H^2 + E^2 - C^2;
   // F^2 = H^2 + G^2 - C^2;
   // D^2 = B^2 + C^2 - G^2;
   // I^2 = B^2 + E^2 - G^2;
-  mpz_add (a[0][0], a[2][1], a[1][1]);
-  mpz_sub (a[0][0], a[0][0], a[0][2]);
-  mpz_add (a[1][2], a[2][1], a[2][0]);
-  mpz_sub (a[1][2], a[1][2], a[0][2]);
-  mpz_add (a[1][0], a[0][1], a[0][2]);
-  mpz_sub (a[1][0], a[1][0], a[2][0]);
-  mpz_add (a[2][2], a[0][1], a[1][1]);
-  mpz_sub (a[2][2], a[2][2], a[2][0]);
+  mpz_add (pt->a[0][0], pt->a[2][1], pt->a[1][1]);
+  mpz_sub (pt->a[0][0], pt->a[0][0], pt->a[0][2]);
+  mpz_add (pt->a[1][2], pt->a[2][1], pt->a[2][0]);
+  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[0][2]);
+  mpz_add (pt->a[1][0], pt->a[0][1], pt->a[0][2]);
+  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[2][0]);
+  mpz_add (pt->a[2][2], pt->a[0][1], pt->a[1][1]);
+  mpz_sub (pt->a[2][2], pt->a[2][2], pt->a[2][0]);
 
-  if (app->filter_square (a, app->filter_num_squares))
-    app->display_square (a, app->out);
+  if (app->filter_square (pt->a, app->filter_num_squares))
+    {
+      pthread_mutex_lock(&app->display_lock);
+      app->display_square (pt->a, app->out);
+      pthread_mutex_unlock(&app->display_lock);
+    }
 }
 
 int
 fituvalu_morgenstern_search_type_8 (struct fv_app_morgenstern_search_type_8_t *app, FILE *in)
 {
-  if (!app->infile)
+  if (app->in_binary)
     {
-      if (app->in_binary)
-        morgenstern_search_from_binary (app->max, in, search_type_8, app);
+      if (app->inmem)
+        morgenstern_search_dual_binary_mem (in, app->infile, search_type_8,
+                                            app->threads, per_thread_init, per_thread_destroy, app);
       else
-        morgenstern_search (app->max, in, search_type_8, app);
+        morgenstern_search_dual_binary (in, app->infile, search_type_8,
+                                        app->threads, per_thread_init, per_thread_destroy, app);
     }
   else
     {
-      if (app->in_binary)
-        {
-          if (app->inmem)
-            morgenstern_search_dual_binary_mem (in, app->infile, search_type_8, app);
-          else
-            morgenstern_search_dual_binary (in, app->infile, search_type_8, app);
-        }
+      if (app->inmem)
+        morgenstern_search_dual_mem (in, app->infile, search_type_8,
+                                     app->threads, per_thread_init, per_thread_destroy, app);
       else
-        {
-          if (app->inmem)
-            morgenstern_search_dual_mem (in, app->infile, search_type_8, app);
-          else
-            morgenstern_search_dual (in, app->infile, search_type_8, app);
-        }
+        morgenstern_search_dual (in, app->infile, search_type_8,
+                                 app->threads, per_thread_init, per_thread_destroy, app);
     }
   return 0;
 }
@@ -210,6 +236,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "mem", 'm', 0, 0, "Load numbers from FILE and stdin into memory"},
+  { "threads", 't', "NUM", 0, "With -m, spread the work across NUM threads"},
   { 0 }
 };
 
@@ -219,6 +246,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_morgenstern_search_type_8_t *app = (struct fv_app_morgenstern_search_type_8_t *) state->input;
   switch (key)
     {
+    case 't':
+      app->threads = atoi (arg);
+      break;
     case 'm':
       app->inmem = 1;
       break;
@@ -238,10 +268,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
       else
         {
           if (access (arg, R_OK) == 0)
-            app->infile = fopen (arg, "r");
-          else
-            mpz_init_set_str (app->max, arg, 10);
-          app->num_args++;
+            {
+              app->infile = fopen (arg, "r");
+              app->num_args++;
+            }
         }
       break;
     case ARGP_KEY_NO_ARGS:
@@ -261,7 +291,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp
 argp =
 {
-  options, parse_opt, "MAX\nFILE",
+  options, parse_opt, "FILE",
   "Generate 3x3 magic squares with 5 perfect squares or more by creating two arithmetic progressions of three perfect squares with the center square in common.\vThe standard input provides the parametric \"MN\" values -- two values per record to assist in the transformation.  Use the \"seq-morgenstern-mn\" program to provide this data on the standard input.  Morgenstern type 8 squares have 5 perfect squares in this configuration:\n\
 +-------+-------+-------+\n\
 |       |  B^2  |  C^2  |\n\
@@ -281,6 +311,8 @@ main (int argc, char **argv)
   app.display_square = display_square_record;
   app.filter_square = no_filter;
   app.out = stdout;
+  app.threads = 1;
+  pthread_mutex_init (&app.display_lock, NULL);
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_morgenstern_search_type_8 (&app, stdin);
 }

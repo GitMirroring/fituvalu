@@ -1,0 +1,110 @@
+#!/bin/bash
+function print_usage
+{
+  echo "Usage: parallel-merge-gmp [OPTION...] FILE..."
+  echo "Parallel merge a set of sorted files."
+  echo ""
+  echo "  -i, --in-binary            Input raw GMP numbers instead of text"
+  echo "  -o, --out-binary           Output raw GMP numbers instead of text"
+  echo "  -r, --remove-files         Remove FILEs as they are merged"
+  echo "  -n, --num-columns=NUM      FILEs have NUM columns of values"
+  echo "  -h, --help                 Give this help list"
+  echo ""
+  exit 
+}
+if [ "x$1" == "x--help" -o "x$1" == "x-h" ]; then
+  print_usage;
+fi
+
+inbinary=""
+outbinary=""
+OPTIND=1
+removefiles=""
+numcols="3"
+outfile=""
+while getopts "ihn:orO:" opt
+do
+case "$opt" in
+"i") inbinary="1";;
+"o") outbinary="1";;
+"h") print_usage; exit 0 ;;
+"r") removefiles="1";;
+"n") numcols="$OPTARG";;
+"O") outfile="$OPTARG";;
+esac
+done
+shift $(expr $OPTIND - 1) # remove options from positional parameters
+
+if [ "$#" -le "1" ]; then
+  print_usage
+  exit 0
+fi
+
+inbinaryopt=""
+if [ "$inbinary" == "1" ]; then
+  inbinaryopt="-i"
+fi
+outbinaryopt=""
+if [ "$outbinary" == "1" ]; then
+  outbinaryopt="-o"
+fi
+removefilesopt=""
+if [ "$removefiles" == "1" ]; then
+  removefilesopt="-r"
+fi
+
+chunks=2
+
+tmpfile=`mktemp`
+ls $* > $tmpfile 2>/dev/null
+split -n r/$chunks -d $tmpfile .parallel-merge-gmp-files-
+rm $tmpfile
+
+
+tmpdir=`mktemp -d -p .`
+ls $* | parallel --wd . -N 2 \
+  "merge-gmp -T. $removefilesopt $inbinaryopt $outbinaryopt -n $numcols -O $tmpdir/results-{#} {1} {2}"
+
+rm .parallel-merge-gmp-files-*
+
+#okay there are results in $tmpdir
+numresults=`ls $tmpdir | wc -l`
+if [ "$numresults" == "1" ]; then
+  first=`ls $tmpdir/*`
+  if [ "x$outfile" != "x" ]; then
+    mv $first $outfile
+  else
+    cat $first
+    rm $first
+  fi
+  rmdir $tmpdir
+  exit 0
+fi
+
+# second pass
+
+while [ 1 ]; do
+  intmpdir="$tmpdir"
+  tmpfile=`mktemp`
+  find $intmpdir -type f  -print  | sort -g > $tmpfile 2>/dev/null
+  split -n r/$chunks -d $tmpfile .parallel-merge-gmp-files-
+  rm $tmpfile
+  
+  tmpdir=`mktemp -d -p .`
+  find $intmpdir -type f  -print  | parallel --wd . -N 2 \
+  "merge-gmp -T. -r $inbinaryopt $outbinaryopt -n $numcols -O $tmpdir/results-{#}  {1} {2}"
+  rm .parallel-merge-gmp-files-*
+  rmdir $intmpdir
+  numresults=`ls $tmpdir | wc -l`
+  if [ "$numresults" == "1" ]; then
+    first=`ls $tmpdir/*`
+    if [ "x$outfile" != "x" ]; then
+      mv $first $outfile
+    else
+      cat $first
+      rm $first
+    fi
+    rmdir $tmpdir
+    exit 0
+  fi
+done

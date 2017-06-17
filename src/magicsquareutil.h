@@ -16,6 +16,7 @@
 #define MAGIC_SQUARE_UTIL_H
 #include <stdio.h>
 #include <gmp.h>
+#include <stdint.h>
 #define SIZE 9
 void display_nine_record (mpz_t *progression, FILE *out);
 void display_three_record (mpz_t *progression, FILE *out);
@@ -120,16 +121,14 @@ extern four_square_progression_t four_square_progressions[];
 extern nine_progression_t nine_progressions[];
 
 int small_morgenstern_search (unsigned long long max, FILE *in, void (*search) (unsigned long long, unsigned long long, unsigned long long, unsigned long long, void*), void *data);
-int morgenstern_search (mpz_t max, FILE *in, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data);
-int morgenstern_search_from_binary (mpz_t max, FILE *in, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data);
 void reduce_three_square_progression (mpz_t *progression);
 int binary_read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_four_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int binary_read_four_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 void display_binary_three_record (mpz_t *progression, FILE *out);
-void morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *),void *data);
-void morgenstern_search_dual_binary (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void*), void *data);
+void morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *),int threads, void* (*init)(), void (*destroy)(void*),void *data);
+void morgenstern_search_dual_binary (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void*, void *), int threads, void* (*init)(), void (*destroy)(void*),void *data);
 void display_textual_number (mpz_t *i, FILE *out);
 void display_binary_number (mpz_t *i, FILE *out);
 void disp_binary_record (mpz_t *vec, int size, FILE *out);
@@ -137,6 +136,7 @@ void disp_record (mpz_t *vec, int size, FILE *out);
 int fv_getline (char **line, size_t *len, FILE *stream);
 int fv_getdelim (char **line, size_t *len, int delim, FILE *stream);
 void reduce_square (mpz_t a[3][3]);
-void morgenstern_search_dual_binary_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data);
-void morgenstern_search_dual_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *), void *data);
+void morgenstern_search_dual_binary_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void * (*init)(), void (*destroy)(void*), void *data);
+void morgenstern_search_dual_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void* (*init)(), void (*destroy)(void*), void *data);
+
 #endif

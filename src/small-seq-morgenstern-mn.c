@@ -19,8 +19,8 @@
 
 struct fv_app_small_seq_morgenstern_t
 {
-int num_args;
-unsigned long long max, min;
+  int num_args;
+  unsigned long long max, min;
 };
 
 static void

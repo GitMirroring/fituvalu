@@ -854,6 +854,78 @@ fulcrum-progression-4            0.324     3.281
 fulcrum-progression-5           47.827  1612.199
 reverse-fulcrum-progression-1    0.384     4.179
 
+Hey, you forgot to mention anything about these "sdt" programs.
+
+The square diff triangle is a method to find arithemetic prorgressions of
+three squares by subtracting every perfect square from every other perfect
+square.  It is an exhaustive search.
+
+The "sdt" programs are for doing this exhaustive search in a parallel way.
+
+It's nice because it turns the problem of finding magic squares into a
+disk-bound sorting problem.  It's bad because it doesn't really find a lot
+of magic squares.
+
+Here is how the "sdt" programs fit together:
+
+$ seq-sdt 1000 > step-1
+$ cat step-1 | sdt -o > step-2
+$ rm step-1
+$ sort-sdt-results -i -o -z 8 -r step-2 > step-3
+$ cat step-3 | filter-sdt -i -o -z 8 --stdout > step-4
+$ rm step-3
+$ cat step-4 | find-3sq-progressions-sdt -i > step-5
+$ rm step-4
+$ cat step-5 | scissor-square step-5 | check-square > results2
+$ cat step-5 | 3sq-pair-search step-5 | count-squares -f6 -f7 -f8 -f9 > results
+$ rm step-5
+$ cat results results2 | unique-squares | wc -l
+104
+
+It finds 104 unique 3x3 magic squares with 6 perfect squares in a few seconds.
+
+And here's what's going on at each step:
+
+The "seq-sdt" program generates the spine of the square diff triangle; and the
+1000 means we want 1000 rows.
+
+If you take a look at the final row of that output, it shows that it is
+working with the 10000th square, which has a diff of 999999 when subtracted
+against 1, and the minimum diff is 1999 when subtracted against the 999th
+square.  Because of the way the square diff triangle works, there are no
+differences less than 1999 beyond this point in the triangle.
+If you use a value of 2^16, the largest value in the output will be 2^32.
+
+The "sdt" program generates the columns for each row.  This is what does the
+subtracting of every square against the square that the row represents.
+
+This can generate a lot of data very quickly.  When "seq-sdt" is run with an
+argument of 50000, it makes a 24 GB file.
+
+Now comes the sorting.  The "sort-sdt-results" program takes the file and puts
+it in order, by splitting it up into small chunks, sorting each chunk and then
+merging the files in a parllel fashion.  This is the step that takes a lot of
+time.
+
+The next step is filter-sdt, and it doesn't do a whole lot but it gets rid
+of records that can't possibly form a progression of three squrares.
+This step can also split up file, so if you want to parallelize the next
+step, it's easy to do that.
+
+The next step is finding the progressions of three squares in the remaining
+data.  Because the data is sorted by the difference of two squares, this
+program can quickly see if three of them fit together into a progression.
+
+Lastly we run the progressions through the magic square generation programs
+to find magic squares from the progressions.
+
+This method finds fewer and fewer unique magic squares as it goes forward.
+If you want to use this method to find 5000 magic squares, it will take more
+disk space than most people have.  I stopped at 1600 unique magic squares,
+with N=50000, and the curve was starting to level off (approximately 200 new
+unique magic squares per 10000 rows of sdt).  With large values of N, the
+triangle gets ridiculously big, with a whole lot of repeated magic squares.
+
 
 How do I build these programs?
 
