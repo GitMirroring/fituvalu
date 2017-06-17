@@ -23,6 +23,7 @@
 
 struct fv_app_3sq_pair_search_t
 {
+  int inmem;
   FILE *infile;
   int flipflops;
   int num_args;
@@ -358,6 +359,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'm':
+      app->inmem = 1;
+      break;
     case 'f':
       app->flipflops = strtoull (arg, &end, 10);
       break;
@@ -410,13 +414,86 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
+struct rec
+{
+  mpz_t ap[3];
+};
+
+static void
+load_recs (struct fv_app_3sq_pair_search_t *app, FILE *in, struct rec **recs, int *numrecs)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t rec[3];
+  mpz_inits (rec[0], rec[1], rec[2], NULL);
+  while (1)
+    {
+      read = app->read_tuple (in, rec, &line, &len);
+      if (read == -1)
+        break;
+      *recs = realloc (*recs, (*numrecs + 1) * sizeof (struct rec));
+      mpz_init_set ((*recs)[*numrecs].ap[0], rec[0]);
+      mpz_init_set ((*recs)[*numrecs].ap[1], rec[1]);
+      mpz_init_set ((*recs)[*numrecs].ap[2], rec[2]);
+      (*numrecs)++;
+    }
+  if (line)
+    free (line);
+  mpz_clears (rec[0], rec[1], rec[2], NULL);
+}
+
+static int
+pair_mem_search (struct fv_app_3sq_pair_search_t *app, struct rec *recs, int numrecs, FILE *in, FILE *out)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  char *end = NULL;
+  while (1)
+    {
+      read = fv_getline (&line, &len, in);
+      if (read == -1)
+        break;
+      unsigned long long int i = strtoull (line, &end, 10);
+      if (i >= numrecs)
+        continue;
+      for (unsigned long long j = 0; j < i; j++)
+        converge_and_create (app, &recs[i].ap[0], &recs[j].ap[0], out);
+    }
+
+  //clean up
+  if (line)
+    free (line);
+  return 0;
+}
+
 int
 fituvalu_3sq_pair_search (struct fv_app_3sq_pair_search_t *app, FILE *in, FILE *out)
 {
-  if (!app->infile)
-    return pair_search (app, in, out);
+  if (app->inmem)
+    {
+      if (app->infile)
+        {
+          struct rec *recs = NULL;
+          int numrecs = 0;
+          load_recs (app, app->infile, &recs, &numrecs);
+          int ret = pair_mem_search (app, recs, numrecs, in, out);
+          for (int i = 0; i < numrecs; i++)
+            mpz_clears (recs[i].ap[0], recs[i].ap[1], recs[i].ap[2], NULL);
+          free (recs);
+          return ret;
+        }
+      else
+        return -1;
+    }
   else
-    return pair_search_file (app, in, out);
+    {
+      if (!app->infile)
+        return pair_search (app, in, out);
+      else
+        return pair_search_file (app, in, out);
+    }
 }
 
 static struct argp_option
@@ -427,6 +504,7 @@ options[] =
   { "tries", 't', "NUM", OPTION_HIDDEN, "Try this many squares after 1"},
   { "advance", 'a', "NUM", OPTION_HIDDEN, "Advance the values by this square"},
   { "flip-flops", 'f', "NUM", OPTION_HIDDEN, "Try this many flip-flops"},
+  { "mem", 'm', 0, 0, "Load numbers from FILE into memory"},
   { 0 }
 };
 
@@ -434,7 +512,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "N1, N2, N3,\nFILE",
-  "Try to create a 3x3 of magic square from two progressions of three squares.  The first progression is given as the arguments N1, N2, N3.  The second progression is passed in on the standard input.\vThe three values must be perfect squares, separated by a comma and terminated by a newline, and must be in ascending order.  The programs \"find-3sq-progressions\", \"find-3sq-progressions-mn\", and \"mine-3sq-progressions\" produce suitable input for this program.\n",
+  "Try to create a 3x3 of magic square from two progressions of three squares.  The first progression is given as the arguments N1, N2, N3.  The second progression is passed in on the standard input.\vThe three values must be perfect squares, separated by a comma and terminated by a newline, and must be in ascending order.  The programs \"find-3sq-progressions\", \"find-3sq-progressions-mn\", and \"mine-3sq-progressions\" produce suitable input for this program.\nWhen -m is specified, the standard input is a series of row numbers.",
   0
 };
 

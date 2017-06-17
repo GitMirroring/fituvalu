@@ -23,6 +23,7 @@
 
 struct fv_app_scissor_square_t
 {
+  int inmem;
   FILE *infile;
   int num_args;
   void (*display_square) (mpz_t s[3][3], FILE *out);
@@ -320,6 +321,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_scissor_square_t *app = (struct fv_app_scissor_square_t *) state->input;
   switch (key)
     {
+    case 'm':
+      app->inmem = 1;
+      break;
     case 'n':
       app->no_warbird = 1;
       break;
@@ -364,13 +368,104 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
+struct rec
+{
+  mpz_t ap[3];
+};
+
+static void
+load_recs (struct fv_app_scissor_square_t *app, FILE *in, struct rec **recs, int *numrecs)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t rec[3];
+  mpz_inits (rec[0], rec[1], rec[2], NULL);
+  while (1)
+    {
+      read = app->read_tuple (in, rec, &line, &len);
+      if (read == -1)
+        break;
+      *recs = realloc (*recs, (*numrecs + 1) * sizeof (struct rec));
+      mpz_init_set ((*recs)[*numrecs].ap[0], rec[0]);
+      mpz_init_set ((*recs)[*numrecs].ap[1], rec[1]);
+      mpz_init_set ((*recs)[*numrecs].ap[2], rec[2]);
+      (*numrecs)++;
+    }
+  if (line)
+    free (line);
+  mpz_clears (rec[0], rec[1], rec[2], NULL);
+}
+
+static int
+pair_mem_search (struct fv_app_scissor_square_t *app, struct rec *recs, int numrecs, FILE *in, FILE *out)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  char *end = NULL;
+  mpz_t sq[3][3];
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (sq[i][j]);
+  while (1)
+    {
+      read = fv_getline (&line, &len, in);
+      if (read == -1)
+        break;
+      unsigned long long int i = strtoull (line, &end, 10);
+      if (i >= numrecs)
+        continue;
+      mpz_t *a = recs[i].ap;
+      for (unsigned long long j = 0; j < i; j++)
+        {
+          mpz_t *b = recs[j].ap;
+          if (generate_scissor_square (sq, a, b))
+            app->display_square (sq, out);
+          if (!app->no_warbird)
+            {
+              if (generate_warbird_square1 (sq, a, b))
+                app->display_square (sq, out);
+              if (generate_warbird_square2 (sq, a, b))
+                app->display_square (sq, out);
+            }
+        }
+    }
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (sq[i][j]);
+
+  //clean up
+  if (line)
+    free (line);
+  return 0;
+}
 int
 fituvalu_scissor_square (struct fv_app_scissor_square_t *app, FILE *in, FILE *out)
 {
-  if (!app->infile)
-    return pair_search (app, app->match, in, out);
+  if (app->inmem)
+    {
+      if (app->infile)
+        {
+          struct rec *recs = NULL;
+          int numrecs = 0;
+          load_recs (app, app->infile, &recs, &numrecs);
+          int ret = pair_mem_search (app, recs, numrecs, in, out);
+          for (int i = 0; i < numrecs; i++)
+            mpz_clears (recs[i].ap[0], recs[i].ap[1], recs[i].ap[2], NULL);
+          free (recs);
+          return ret;
+        }
+      else
+        return -1;
+    }
   else
-    return pair_search_file (app, in, out);
+    {
+      if (!app->infile)
+        return pair_search (app, app->match, in, out);
+      else
+        return pair_search_file (app, in, out);
+    }
 }
 
 static struct argp_option
@@ -379,6 +474,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "no-warbird", 'n', 0, 0, "Only try the scissor square method"},
+  { "mem", 'm', 0, 0, "Load numbers from FILE into memory"},
   { 0 }
 };
 
@@ -386,7 +482,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "N1, N2, N3,\nFILE",
-  "Try to create a 3x3 of magic square from two progressions of three squares that have the same difference between the squares, or the differences must be divisible.  This program tries create a magic squares of type 6:12, and 6:13.  The first progression is given as the arguments N1, N2, N3.  The second progression is passed in on the standard input.\vThe three values must be perfect squares, separated by a comma and terminated by a newline, and must be in ascending order.  This program also generates 3x3 nearly-magic squares.  The progressions are laid out as follows:\n\
+  "Try to create a 3x3 of magic square from two progressions of three squares that have the same difference between the squares, or the differences must be divisible.  This program tries create a magic squares of type 6:12, and 6:13.  The first progression is given as the arguments N1, N2, N3.  The second progression is passed in on the standard input.\vThe three values must be perfect squares, separated by a comma and terminated by a newline, and must be in ascending order.   When -m is specified, the standard input is a series of record numbers.  This program also generates 3x3 nearly-magic squares.  The progressions are laid out as follows:\n\
 +------+------+------+     +------+------+------+\n\
 |      |  X3  |  N2  |     |  X2  |      |  N3  |\n\
 +------+------+------+     +------+------+------+\n\
