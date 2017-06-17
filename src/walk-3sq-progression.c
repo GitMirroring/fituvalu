@@ -173,7 +173,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
       fprintf (stdout, "47089 38760 95040/38760 272136/95040 507936/272136 2465136/50793\n");
       fprintf (stdout, "49729 805896 1759296/805896 28604880/1759296\n");
       fprintf (stdout, "54289 46200 574560/46200 2893800/574560\n");
-      fprintf (stdout, "54289 46200 574560/46200 2893800/574560\n");
       fprintf (stdout, "883813441 244407480 444424584/24407480 924222000/444424584 1280762184/924222000\n");
       //for more, run the sdt and reduce and uniq the results.
       exit (0);
