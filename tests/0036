@@ -9,27 +9,26 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-seq-morgenstern-mn 100 | $bindir/small-morgenstern-search-type-3 100 -f 6 | $bindir/check-square | $bindir/progression-type-square --dump  | sort -n | uniq >$expected
+$bindir/small-seq-morgenstern-mn 15 | $bindir/small-morgenstern-search-type-3 15 -f 6 | $bindir/check-square | $bindir/progression-type-square --dump  | sort -n | uniq >$expected
 
 #generating our results
 datafile=`mktemp $builddir/fituvalu.XXXXXX`
-$bindir/seq-morgenstern-mn 100 > $datafile
+$bindir/seq-morgenstern-mn 15 > $datafile
 numlines=`cat $datafile | wc -l`
 #numlines=`expr $numlines - 1`
 squares=`mktemp $builddir/fituvalu.XXXXXX`
 seq $numlines | $bindir/morgenstern-search-type-3 $datafile -m -f 6 | $bindir/check-square > $squares
 
 prog=`mktemp $builddir/fituvalu.XXXXXX`
-seq $numlines | $bindir/morgenstern-search-type-3 $datafile -m -f 6 | $bindir/check-square | $bindir/mine-3sq-progressions > $prog
-cat $prog | $bindir/scissor-square $prog >> $squares
+seq $numlines | $bindir/morgenstern-search-type-3 $datafile -m -f 5 | $bindir/check-square | $bindir/mine-3sq-progressions | sort -n | uniq > $prog
+cat $prog | $bindir/3sq-pair-search $prog | $bindir/count-squares -f 6 -f 7 -f 8 -f 9 >> $squares
 cat $squares | $bindir/progression-type-square --dump  | sort -n | uniq
 rm $squares
 rm $prog
 rm $datafile
 
 #0036.log is simultaneously created as this script runs.
-diff -uNrd $expected $builddir/0036.log
-retval=$?
+retval=`diff -uNrd $expected $builddir/0036.log | grep "^-" | grep -v "^---" | wc -l`
 
 #cleanup
 rm $expected

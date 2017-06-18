@@ -735,6 +735,15 @@ display_textual_number (mpz_t *i, FILE *out)
 }
 
 void
+display_textual_number_no_newline (mpz_t i, FILE *out)
+{
+  char buf[mpz_sizeinbase (i, 10) + 2];
+  mpz_get_str (buf, 10, i);
+  fprintf (out, "%s", buf);
+  fflush (out);
+}
+
+void
 display_binary_number (mpz_t *i, FILE *out)
 {
   mpz_out_raw (out, *i);
@@ -1080,12 +1089,12 @@ _morgenstern_search_dual_mem (void *arg)
       i = strtoull (line, &end, 10);
       if (i >= num_in2recs)
         continue;
-      if (i <= 2481760)
-        continue;
+      //if (i <= 2481760)
+        //continue;
       for (unsigned long long j = 0; j < i; j++)
         {
-          if (j <= 2481760)
-            continue;
+          //if (j <= 2481760)
+            //continue;
           search (in2recs[i].mn[0], in2recs[i].mn[1],
                   in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
         }

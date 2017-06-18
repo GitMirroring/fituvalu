@@ -40,7 +40,7 @@ bin_PROGRAMS = \
 	     small-morgenstern-search-type-6 morgenstern-search-type-6 \
 	     small-morgenstern-search-type-7 morgenstern-search-type-7 \
 	     small-morgenstern-search-type-8 morgenstern-search-type-8 \
-	     morgenstern-search-type-34 \
+	     morgenstern-search-type-34 morgenstern-search-type-5678 \
              \
 	     mine-3sq-progressions \
 	     find-3sq-progressions-mn find-3sq-progressions \
@@ -335,6 +335,9 @@ walk_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
 
 morgenstern_search_type_34_SOURCES = morgenstern-search-type-34.c
 morgenstern_search_type_34_LDADD = -lm libmagicsquareutil.la -lpthread
+
+morgenstern_search_type_5678_SOURCES = morgenstern-search-type-5678.c
+morgenstern_search_type_5678_LDADD = -lm libmagicsquareutil.la -lpthread
 
 AM_CFLAGS=-Wall
 
