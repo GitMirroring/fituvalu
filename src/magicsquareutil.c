@@ -479,47 +479,6 @@ display_binary_square_record (mpz_t s[3][3], FILE *out)
 }
 
 static void
-seq (mpz_t m, mpz_t n, mpz_t finish, void *data, void (*search)(mpz_t, mpz_t, mpz_t, mpz_t, void *), mpz_t _m2, mpz_t _n2)
-{
-  search (m, n, _m2, _n2, data);
-  mpz_t s;
-  mpz_init (s);
-  mpz_add (s, m, n);
-  if (mpz_cmp (s, finish) < 0)
-    {
-      mpz_t m2, n2;
-      mpz_inits (m2, n2, NULL);
-      mpz_set (m2, s);
-      mpz_set (n2, m);
-      if (mpz_even_p (n2))
-        seq (m2, n2, finish, data, search, _m2, _n2);
-      else
-        {
-          mpz_add (s, m2, n2);
-          if (mpz_cmp (s, finish) < 0)
-            {
-              seq (s, m2, finish, data, search, _m2, _n2);
-              seq (s, n2, finish, data, search, _m2, _n2);
-            }
-        }
-      mpz_set (n2, n);
-      if (mpz_even_p (n2))
-        seq (m2, n2, finish, data, search, _m2, _n2);
-      else
-        {
-          mpz_add (s, m2, n2);
-          if (mpz_cmp (s, finish) < 0)
-            {
-              seq (s, m2, finish, data, search, _m2, _n2);
-              seq (s, n2, finish, data, search, _m2, _n2);
-            }
-        }
-      mpz_clears (m2, n2, NULL);
-    }
-  mpz_clear (s);
-}
-
-static void
 small_seq (unsigned long long int m, unsigned long long int n, int finish, void *data, void (*search)(unsigned long long, unsigned long long, unsigned long long, unsigned long long, void *), unsigned long long _m2, unsigned long long _n2)
 {
   search (m, n, _m2, _n2, data);
@@ -1079,6 +1038,10 @@ _morgenstern_search_dual_mem (void *arg)
   size_t len = 0;
   ssize_t read;
   char *end = NULL;
+  char *limit_str = getenv ("FV_REC_LOW_LIMIT");
+  unsigned long long low_limit = 0;
+  if (limit_str)
+    low_limit  = strtoull (limit_str, &end, 10);
   while (1)
     {
       pthread_mutex_lock (param->read_lock);
@@ -1089,12 +1052,12 @@ _morgenstern_search_dual_mem (void *arg)
       i = strtoull (line, &end, 10);
       if (i >= num_in2recs)
         continue;
-      //if (i <= 2481760)
-        //continue;
+      if (i <= low_limit)
+        continue;
       for (unsigned long long j = 0; j < i; j++)
         {
-          //if (j <= 2481760)
-            //continue;
+          if (i <= low_limit)
+            continue;
           search (in2recs[i].mn[0], in2recs[i].mn[1],
                   in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
         }
