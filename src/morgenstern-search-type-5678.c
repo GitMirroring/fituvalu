@@ -52,6 +52,9 @@ struct fv_app_morgenstern_search_type_5678_t
 static int
 filter5 (mpz_t a[3][3], int num_squares)
 {
+
+  if (!is_magic_square (a, 1))
+    return 0;
   int count = 5;
   if (count >= num_squares)
     return 1;
@@ -86,6 +89,8 @@ filter5 (mpz_t a[3][3], int num_squares)
 static int
 filter6 (mpz_t a[3][3], int num_squares)
 {
+  if (!is_magic_square (a, 1))
+    return 0;
   int count = 5;
   if (count >= num_squares)
     return 1;
@@ -119,6 +124,8 @@ filter6 (mpz_t a[3][3], int num_squares)
 static int
 filter7 (mpz_t a[3][3], int num_squares)
 {
+  if (!is_magic_square (a, 1))
+    return 0;
   int count = 5;
   if (count >= num_squares)
     return 1;
@@ -152,6 +159,8 @@ filter7 (mpz_t a[3][3], int num_squares)
 static int
 filter8 (mpz_t a[3][3], int num_squares)
 {
+  if (!is_magic_square (a, 1))
+    return 0;
   int count = 5;
   if (count >= num_squares)
     return 1;
@@ -223,6 +232,15 @@ search_type_5678 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 {
   struct per_thread_data_t *pt = (struct per_thread_data_t *)p;
   struct fv_app_morgenstern_search_type_5678_t *app = (struct fv_app_morgenstern_search_type_5678_t *) data;
+  //fprintf (stderr, "m1: ");
+  //display_textual_number_no_newline (m1, stderr);
+  //fprintf (stderr, " n1: ");
+  //display_textual_number_no_newline (n1, stderr);
+  //fprintf (stderr, " m2: ");
+  //display_textual_number_no_newline (m2, stderr);
+  //fprintf (stderr, " n2: ");
+  //display_textual_number_no_newline (n2, stderr);
+  //fprintf (stderr, "\n");
   //where X1 = 2*m1*n1,  Y1 = m1^2-n1^2,  Z1 = m1^2+n1^2,
   mpz_set (pt->x1, m1);
   mpz_mul (pt->x1, pt->x1, n1);
@@ -502,6 +520,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
     {
     case 't':
       app->threads = atoi (arg);
+      argp_error (state, "whoops!  need to change the code to not use is_magic_square_init");
       break;
     case 'm':
       app->inmem = 1;
@@ -512,9 +531,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'f':
       app->filter_num_squares = atoi (arg);
       app->filter_square5 = filter5;
-      app->filter_square5 = filter6;
-      app->filter_square5 = filter7;
-      app->filter_square5 = filter8;
+      app->filter_square6 = filter6;
+      app->filter_square7 = filter7;
+      app->filter_square8 = filter8;
       break;
     case 'o':
       app->display_square = display_binary_square_record;
@@ -582,5 +601,6 @@ main (int argc, char **argv)
   app.threads = 1;
   pthread_mutex_init (&app.display_lock, NULL);
   argp_parse (&argp, argc, argv, 0, 0, &app);
+  is_magic_square_init ();
   return fituvalu_morgenstern_search_type_5678 (&app, stdin);
 }
