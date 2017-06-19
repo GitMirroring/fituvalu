@@ -53,7 +53,7 @@ static int
 filter5 (mpz_t a[3][3], int num_squares)
 {
 
-  if (!is_magic_square (a, 1))
+  if (!is_distinct (a))
     return 0;
   int count = 5;
   if (count >= num_squares)
@@ -89,7 +89,7 @@ filter5 (mpz_t a[3][3], int num_squares)
 static int
 filter6 (mpz_t a[3][3], int num_squares)
 {
-  if (!is_magic_square (a, 1))
+  if (!is_distinct (a))
     return 0;
   int count = 5;
   if (count >= num_squares)
@@ -124,7 +124,7 @@ filter6 (mpz_t a[3][3], int num_squares)
 static int
 filter7 (mpz_t a[3][3], int num_squares)
 {
-  if (!is_magic_square (a, 1))
+  if (!is_distinct (a))
     return 0;
   int count = 5;
   if (count >= num_squares)
@@ -159,7 +159,7 @@ filter7 (mpz_t a[3][3], int num_squares)
 static int
 filter8 (mpz_t a[3][3], int num_squares)
 {
-  if (!is_magic_square (a, 1))
+  if (!is_distinct (a))
     return 0;
   int count = 5;
   if (count >= num_squares)
