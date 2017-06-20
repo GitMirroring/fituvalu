@@ -191,8 +191,6 @@ filter8 (mpz_t a[3][3], int num_squares)
   return 0;
 }
 
-
-
 struct per_thread_data_t
 {
   mpz_t a[3][3];
@@ -325,9 +323,11 @@ search_type_5678 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 
   if (app->filter_square5 (pt->a, app->filter_num_squares))
     {
-      pthread_mutex_lock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
       app->display_square (pt->a, app->out);
-      pthread_mutex_unlock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
     }
 
 /*
@@ -376,9 +376,11 @@ search_type_5678 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 
   if (app->filter_square6 (pt->a, app->filter_num_squares))
     {
-      pthread_mutex_lock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
       app->display_square (pt->a, app->out);
-      pthread_mutex_unlock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
     }
 
 /*
@@ -427,9 +429,11 @@ search_type_5678 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 
   if (app->filter_square7 (pt->a, app->filter_num_squares))
     {
-      pthread_mutex_lock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
       app->display_square (pt->a, app->out);
-      pthread_mutex_unlock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
     }
 
 /*
@@ -471,9 +475,11 @@ search_type_5678 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 
   if (app->filter_square8 (pt->a, app->filter_num_squares))
     {
-      pthread_mutex_lock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
       app->display_square (pt->a, app->out);
-      pthread_mutex_unlock(&app->display_lock);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
     }
 }
 
@@ -520,7 +526,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
     {
     case 't':
       app->threads = atoi (arg);
-      argp_error (state, "whoops!  need to change the code to not use is_magic_square_init");
       break;
     case 'm':
       app->inmem = 1;
@@ -601,6 +606,5 @@ main (int argc, char **argv)
   app.threads = 1;
   pthread_mutex_init (&app.display_lock, NULL);
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  is_magic_square_init ();
   return fituvalu_morgenstern_search_type_5678 (&app, stdin);
 }

@@ -104,15 +104,7 @@ is_magic_square (mpz_t a[3][3], int distinct)
     return 0;
 
   if (distinct)
-    {
-      int i, j, k, l;
-      for (i = 0; i < 3; i++)
-        for (j = 0; j < 3; j++)
-          for (k = 0; k < 3; k++)
-            for (l = 0; l < 3; l++)
-              if (mpz_cmp (a[i][j], a[k][l]) == 0 && (i != k || j != l))
-                return 0;
-    }
+    return is_distinct (a);
   return 1;
 }
 
@@ -1055,6 +1047,7 @@ _morgenstern_search_dual_mem (void *arg)
   unsigned long long low_limit = 0;
   if (limit_str)
     low_limit  = strtoull (limit_str, &end, 10);
+  char *rec_rev = getenv ("FV_REC_REVERSE");
   while (1)
     {
       pthread_mutex_lock (param->read_lock);
@@ -1071,8 +1064,12 @@ _morgenstern_search_dual_mem (void *arg)
         {
           if (i <= low_limit)
             continue;
-          search (in2recs[i].mn[0], in2recs[i].mn[1],
-                  in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
+          if (rec_rev)
+            search (in2recs[j].mn[0], in2recs[j].mn[1],
+                    in2recs[i].mn[0], in2recs[i].mn[1], data, pt);
+          else
+            search (in2recs[i].mn[0], in2recs[i].mn[1],
+                    in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
         }
     }
 
