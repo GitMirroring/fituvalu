@@ -437,8 +437,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'f':
       type = atoi (arg);
-      if (type < 1 || type > 4)
-        argp_error (state, "type must be between 1 and 4.");
+      if (type < 0 || type > 4)
+        argp_error (state, "type must be between 0 and 4.");
       else
         {
           app->filter_types =
@@ -446,6 +446,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
           app->filter_types[app->num_filters] = type;
           app->num_filters++;
         }
+      break;
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     }
   return 0;
@@ -464,7 +467,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 3x3 magic squares from the standard input, and get the type of five-square morgenstern type of magic square.  These magic squares have five perfect squares in a configuration identified by Lee Morgenstern as being candidates for seven perfect squares.\vThe nine values must be separated by a comma and terminated by a newline.",
+  "Accept 3x3 magic squares from the standard input, and get the type of five-square morgenstern type of magic square.  These magic squares have five perfect squares in a configuration identified by Lee Morgenstern as being candidates for seven perfect squares.\vThe nine values must be separated by a comma and terminated by a newline.  -f 0 matches squares that do not match a morgenstern configuration.",
   0
 };
 
