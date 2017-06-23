@@ -488,7 +488,7 @@ options[] =
 static struct argp
 argp =
 {
-  options, parse_opt, "N1, N2, N3,\nFILE",
+  options, parse_opt, "N1, N2, N3,\nFILE\n-f TYPE",
   "Try to create a 3x3 of magic square from two progressions of three squares that have the same difference between the squares, or the differences must be divisible.  This program tries create a magic squares of type 6:12, and 6:13.  The first progression is given as the arguments N1, N2, N3.  The second progression is passed in on the standard input.\vThe three values must be perfect squares, separated by a comma and terminated by a newline, and must be in ascending order.   When -m is specified, the standard input is a series of record numbers.  This program also generates 3x3 nearly-magic squares.  The progressions are laid out as follows:\n\
 +------+------+------+     +------+------+------+\n\
 |      |  X3  |  N2  |     |  X2  |      |  N3  |\n\
