@@ -58,7 +58,8 @@ bin_PROGRAMS = \
 	     seq-mul unique-squares mod-square \
 	     combination-square sdt filter-sdt find-3sq-progressions-sdt \
 	     seq-sdt split-gmp sort-gmp merge-gmp \
-	     walk-3sq-progression
+	     walk-3sq-progression \
+	     morgenstern-search-mnpr-12345678 generate-mnpr
 
 noinst_LTLIBRARIES = libmagicsquareutil.la
 
@@ -342,6 +343,12 @@ morgenstern_search_type_5678_LDADD = -lm libmagicsquareutil.la -lpthread
 
 morgenstern_search_type_3567_SOURCES = morgenstern-search-type-3567.c
 morgenstern_search_type_3567_LDADD = -lm libmagicsquareutil.la -lpthread
+
+morgenstern_search_mnpr_12345678_SOURCES = morgenstern-search-mnpr-12345678.c
+morgenstern_search_mnpr_12345678_LDADD = -lm libmagicsquareutil.la -lpthread
+
+generate_mnpr_SOURCES = generate-mnpr.c
+generate_mnpr_LDADD = -lm libmagicsquareutil.la -lpthread
 
 AM_CFLAGS=-Wall
 
