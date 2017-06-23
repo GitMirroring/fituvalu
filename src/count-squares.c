@@ -22,6 +22,7 @@
 
 struct fv_app_count_squares_t
 {
+  int gt;
   int num_columns;
   int *only_show;
   int num_only_show;
@@ -56,7 +57,8 @@ fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
         {
           for (int i = 0; i < app->num_only_show; i++)
             {
-              if (app->only_show[i] == count)
+              if (app->only_show[i] == count ||
+                  (app->only_show[i] >= count && app->gt))
                 {
                   disp_record (a, app->num_columns, stdout);
                   break;
@@ -84,6 +86,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_count_squares_t *app = (struct fv_app_count_squares_t *) state->input;
   switch (key)
     {
+    case 'g':
+      app->gt = 1;
+      break;
     case 'n':
       app->num_columns = atoi (arg);
       break;
@@ -121,6 +126,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "NUM-SQUARES", 0, "Instead of showing the count, show the magic square if it has NUM-SQUARES perfect squares"},
   { "num-columns", 'n', "COLS", 0, "Instead of reading in 9 numbers read in this many"},
+  { "gt", 'g', 0, 0, "Output magic squares with NUM-SQUARES or more"},
   { 0 }
 };
 
