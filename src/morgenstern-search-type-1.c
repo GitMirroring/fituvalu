@@ -120,13 +120,6 @@ search_type_1 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 {
   struct per_thread_data_t *pt = (struct per_thread_data_t *)p;
   struct fv_app_morgenstern_search_type_1_t *app = (struct fv_app_morgenstern_search_type_1_t *) data;
-  mpz_t cm1, cn1, cm2, cn2;
-  mpz_inits (cm1, cn1, cm2, cn2, NULL);
-  mpz_set_str (cm1, "60", 10);
-  mpz_set_str (cn1, "59", 10);
-  mpz_set_str (cm2, "2", 10);
-  mpz_set_str (cn2, "1", 10);
-  mpz_clears (cm1, cn1, cm2, cn2, NULL);
 
   //where X1 = 2*m1*n1,  Y1 = m1^2-n1^2,  Z1 = m1^2+n1^2,
   mpz_set (pt->x1, m1);
