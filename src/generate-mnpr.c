@@ -37,13 +37,6 @@ struct fv_app_generate_mnpr_t
   int num_args;
 };
 
-struct per_thread_data_t
-{
-  mpz_t a[3][3];
-  mpz_t x1, _y1, z1, m12, n12, x2, y2, z2, m22, n22,
-        yx1dif, yx1sum, yx2dif, yx2sum;
-};
-
 void *
 per_thread_init()
 {

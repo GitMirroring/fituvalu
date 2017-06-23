@@ -270,7 +270,8 @@ lucas_square_SOURCES = lucas-square.c
 lucas_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 libmagicsquareutil_la_SOURCES=magicsquareutil.c magicsquareutil.h \
-			      4sq-progressions.c nine-progressions.c
+			      4sq-progressions.c nine-progressions.c \
+			      morgenstern.c
 
 nine_search_SOURCES = nine-search.c
 nine_search_LDADD = -lm libmagicsquareutil.la -lpthread

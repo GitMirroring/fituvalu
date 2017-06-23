@@ -49,269 +49,14 @@ struct fv_app_morgenstern_search_type_3567_t
   pthread_mutex_t display_lock;
 };
 
-static int
-filter3 (mpz_t a[3][3], int num_squares)
-{
-  int count = 5;
-  if (count >= num_squares)
-    return 1;
-  if (mpz_perfect_square_p (a[0][2]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[1][0]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[1][2]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[2][0]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  return 0;
-}
-
-static int
-filter5 (mpz_t a[3][3], int num_squares)
-{
-
-  if (!is_distinct (a))
-    return 0;
-  int count = 5;
-  if (count >= num_squares)
-    return 1;
-  if (mpz_perfect_square_p (a[0][1]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-
-  if (mpz_perfect_square_p (a[1][1]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[2][0]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[2][2]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  return 0;
-}
-
-static int
-filter6 (mpz_t a[3][3], int num_squares)
-{
-  if (!is_distinct (a))
-    return 0;
-  int count = 5;
-  if (count >= num_squares)
-    return 1;
-  if (mpz_perfect_square_p (a[0][2]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[1][0]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[1][1]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[2][2]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  return 0;
-}
-
-static int
-filter7 (mpz_t a[3][3], int num_squares)
-{
-  if (!is_distinct (a))
-    return 0;
-  int count = 5;
-  if (count >= num_squares)
-    return 1;
-  if (mpz_perfect_square_p (a[0][0]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[1][1]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[1][2]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  if (mpz_perfect_square_p (a[2][0]))
-    {
-      count++;
-      if (count >= num_squares)
-        return 1;
-    }
-  return 0;
-}
-
-struct per_thread_data_t
-{
-  mpz_t a[3][3];
-  mpz_t x1, _y1, z1, m12, n12, x2, y2, z2, m22, n22,
-        yx1dif, yx1sum, yx2dif, yx2sum;
-};
-
-void *
-per_thread_init()
-{
-  struct per_thread_data_t *pt;
-  pt = (struct per_thread_data_t*) malloc (sizeof (struct per_thread_data_t));
-  memset (pt, 0, sizeof (struct per_thread_data_t));
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_init (pt->a[i][j]);
-  mpz_inits (pt->x1, pt->_y1, pt->z1, pt->m12, pt->n12, pt->x2, pt->y2, pt->z2,
-             pt->m22, pt->n22, pt->yx1dif, pt->yx1sum, pt->yx2dif, pt->yx2sum,
-	     NULL);
-  return pt;
-}
-
-void
-per_thread_destroy (void *p)
-{
-  struct per_thread_data_t *pt = (struct per_thread_data_t *)p;
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_clear (pt->a[i][j]);
-  mpz_clears (pt->x1, pt->_y1, pt->z1, pt->m12, pt->n12, pt->x2, pt->y2,
-	      pt->z2, pt->m22, pt->n22, pt->yx1dif, pt->yx1sum, pt->yx2dif,
-	      pt->yx2sum, NULL);
-}
-
 static void
 search_type_3567 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 {
-  struct per_thread_data_t *pt = (struct per_thread_data_t *)p;
+  struct morgenstern_per_thread_data_t *pt = (struct morgenstern_per_thread_data_t *)p;
   struct fv_app_morgenstern_search_type_3567_t *app = (struct fv_app_morgenstern_search_type_3567_t *) data;
-  //fprintf (stderr, "m1: ");
-  //display_textual_number_no_newline (m1, stderr);
-  //fprintf (stderr, " n1: ");
-  //display_textual_number_no_newline (n1, stderr);
-  //fprintf (stderr, " m2: ");
-  //display_textual_number_no_newline (m2, stderr);
-  //fprintf (stderr, " n2: ");
-  //display_textual_number_no_newline (n2, stderr);
-  //fprintf (stderr, "\n");
-  //where X1 = 2*m1*n1,  Y1 = m1^2-n1^2,  Z1 = m1^2+n1^2,
-  mpz_set (pt->x1, m1);
-  mpz_mul (pt->x1, pt->x1, n1);
-  mpz_mul_ui (pt->x1, pt->x1, 2);
+  morgenstern_precalc (m1, n1, m2, n2, pt);
 
-  mpz_set (pt->m12, m1);
-  mpz_mul (pt->m12, pt->m12, m1);
-
-  mpz_set (pt->n12, n1);
-  mpz_mul (pt->n12, pt->n12, n1);
-
-  mpz_sub (pt->_y1, pt->m12, pt->n12);
-
-  mpz_add (pt->z1, pt->m12, pt->n12);
-
-  mpz_sub (pt->yx1dif, pt->_y1, pt->x1);
-
-  mpz_add (pt->yx1sum, pt->_y1, pt->x1);
-
-  // where X2 = 2*m2*n2,  Y2 = m2^2-n2^2,  Z2 = m2^2+n2^2,
-  mpz_set (pt->x2, m2);
-  mpz_mul (pt->x2, pt->x2, n2);
-  mpz_mul_ui (pt->x2, pt->x2, 2);
-
-  mpz_set (pt->m22, m2);
-  mpz_mul (pt->m22, pt->m22, m2);
-
-  mpz_set (pt->n22, n2);
-  mpz_mul (pt->n22, pt->n22, n2);
-
-  mpz_sub (pt->y2, pt->m22, pt->n22);
-
-  mpz_add (pt->z2, pt->m22, pt->n22);
-
-  mpz_sub (pt->yx2dif, pt->y2, pt->x2);
-
-  mpz_add (pt->yx2sum, pt->y2, pt->x2);
-
-/*
-    -----------
-    A^2 B^2  - 
-     -  E^2  - 
-     -  H^2 I^2
-    -----------
-         3     
-*/
-  // E = Z1 * Z2;
-  // A = YX1sum * Z2;
-  // I = YX1dif * Z2;
-  // H = YX2sum * Z1;
-  // B = YX2dif * Z1;
-  mpz_mul (pt->a[1][1], pt->z1, pt->z2);
-  mpz_mul (pt->a[1][1], pt->a[1][1], pt->a[1][1]);
-  mpz_mul (pt->a[0][0], pt->yx1sum, pt->z2);
-  mpz_mul (pt->a[0][0], pt->a[0][0], pt->a[0][0]);
-  mpz_mul (pt->a[2][2], pt->yx1dif, pt->z2);
-  mpz_mul (pt->a[2][2], pt->a[2][2], pt->a[2][2]);
-  mpz_mul (pt->a[2][1], pt->yx2sum, pt->z1);
-  mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
-  mpz_mul (pt->a[0][1], pt->yx2dif, pt->z1);
-  mpz_mul (pt->a[0][1], pt->a[0][1], pt->a[0][1]);
-
-  // C^2 = H^2 + E^2 - A^2;
-  // D^2 = H^2 + I^2 - A^2;
-  // F^2 = B^2 + A^2 - I^2;
-  // G^2 = B^2 + E^2 - I^2;
-  mpz_add (pt->a[0][2], pt->a[2][1], pt->a[1][1]);
-  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[0][0]);
-  mpz_add (pt->a[1][0], pt->a[2][1], pt->a[2][2]);
-  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[0][0]);
-  mpz_add (pt->a[1][2], pt->a[0][1], pt->a[0][0]);
-  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[2][2]);
-  mpz_add (pt->a[2][0], pt->a[0][1], pt->a[1][1]);
-  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[2][2]);
-
+  morgenstern_type_3_calc (pt);
   if (app->filter_square3 (pt->a, app->filter_num_squares))
     {
       if (app->threads > 1)
@@ -320,50 +65,8 @@ search_type_3567 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
       if (app->threads > 1)
         pthread_mutex_unlock(&app->display_lock);
     }
-/*
-   -----------
-    A^2  -  C^2
-    D^2  -  F^2
-     -  H^2  - 
-    -----------
-         5     
-*/
- // A = Z1 * YX2sum;
- // F = YX1dif * YX2sum;
- // H = YX1sum * YX2sum;
- // C = YX1sum * Z2;
- // D = YX1sum * YX2dif;
-  mpz_mul (pt->a[0][0], pt->z1, pt->yx2sum);
-  mpz_mul (pt->a[0][0], pt->a[0][0], pt->a[0][0]);
 
-  mpz_mul (pt->a[1][2], pt->yx1dif, pt->yx2sum);
-  mpz_mul (pt->a[1][2], pt->a[1][2], pt->a[1][2]);
-
-  mpz_mul (pt->a[2][1], pt->yx1sum, pt->yx2sum);
-  mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
-
-  mpz_mul (pt->a[0][2], pt->yx1sum, pt->z2);
-  mpz_mul (pt->a[0][2], pt->a[0][2], pt->a[0][2]);
-
-  mpz_mul (pt->a[1][0], pt->yx1sum, pt->yx2dif);
-  mpz_mul (pt->a[1][0], pt->a[1][0], pt->a[1][0]);
-
-  // B^2 = D^2 + F^2 - H^2;
-  // G^2 = C^2 + F^2 - H^2;
-  // I^2 = D^2 + A^2 - H^2;
-  // E^2 = G^2 + I^2 - B^2;
-  mpz_add (pt->a[0][1], pt->a[1][0], pt->a[1][2]);
-  mpz_sub (pt->a[0][1], pt->a[0][1], pt->a[2][1]);
-
-  mpz_add (pt->a[2][0], pt->a[0][2], pt->a[1][2]);
-  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[2][1]);
-
-  mpz_add (pt->a[2][2], pt->a[1][0], pt->a[0][0]);
-  mpz_sub (pt->a[2][2], pt->a[2][2], pt->a[2][1]);
-
-  mpz_add (pt->a[1][1], pt->a[2][0], pt->a[2][2]);
-  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[0][1]);
-
+  morgenstern_type_5_calc (pt);
   if (app->filter_square5 (pt->a, app->filter_num_squares))
     {
       if (app->threads > 1)
@@ -373,50 +76,7 @@ search_type_3567 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
         pthread_mutex_unlock(&app->display_lock);
     }
 
-/*
-    -----------
-    A^2 B^2  - 
-     -   -  F^2
-    G^2 H^2  - 
-    -----------
-         6     
-*/
-  // G = Z1 * YX2dif;
-  // B = YX1dif * YX2dif;
-  // F = YX1sum * YX2dif;
-  // A = YX1sum * Z2;
-  // H = Yx1sum * YX2sum;
-  mpz_mul (pt->a[2][0], pt->z1, pt->yx2dif);
-  mpz_mul (pt->a[2][0], pt->a[2][0], pt->a[2][0]);
-
-  mpz_mul (pt->a[0][1], pt->yx1dif, pt->yx2dif);
-  mpz_mul (pt->a[0][1], pt->a[0][1], pt->a[0][1]);
-
-  mpz_mul (pt->a[1][2], pt->yx1sum, pt->yx2dif);
-  mpz_mul (pt->a[1][2], pt->a[1][2], pt->a[1][2]);
-
-  mpz_mul (pt->a[0][0], pt->yx1sum, pt->z2);
-  mpz_mul (pt->a[0][0], pt->a[0][0], pt->a[0][0]);
-
-  mpz_mul (pt->a[2][1], pt->yx1sum, pt->yx2sum);
-  mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
-
-  // I^2 = B^2 + A^2 - F^2;
-  // D^2 = B^2 + H^2 - F^2;
-  // C^2 = H^2 + G^2 - F^2;
-  // E^2 = C^2 + I^2 - D^2;
-  mpz_add (pt->a[2][2], pt->a[0][1], pt->a[0][0]);
-  mpz_sub (pt->a[2][2], pt->a[2][2], pt->a[1][2]);
-
-  mpz_add (pt->a[1][0], pt->a[0][1], pt->a[2][1]);
-  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[1][2]);
-
-  mpz_add (pt->a[0][2], pt->a[2][1], pt->a[2][0]);
-  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[1][2]);
-
-  mpz_add (pt->a[1][1], pt->a[0][2], pt->a[2][2]);
-  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[1][0]);
-
+  morgenstern_type_6_calc (pt);
   if (app->filter_square6 (pt->a, app->filter_num_squares))
     {
       if (app->threads > 1)
@@ -426,50 +86,7 @@ search_type_3567 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
         pthread_mutex_unlock(&app->display_lock);
     }
 
-/*
-    -----------
-     -  B^2 C^2
-    D^2  -   - 
-     -  H^2 I^2
-    -----------
-         6     
-*/
-  // I = Z2 * YX1dif;
-  // B = YX2dif * YX1dif;
-  // D = YX2sum * YX1dif;
-  // C = YX2sum * Z1;
-  // H = YX2sum * YX1sum;
-  mpz_mul (pt->a[2][2], pt->z2, pt->yx1dif);
-  mpz_mul (pt->a[2][2], pt->a[2][2], pt->a[2][2]);
-
-  mpz_mul (pt->a[0][1], pt->yx2dif, pt->yx1dif);
-  mpz_mul (pt->a[0][1], pt->a[0][1], pt->a[0][1]);
-
-  mpz_mul (pt->a[1][0], pt->yx2sum, pt->yx1dif);
-  mpz_mul (pt->a[1][0], pt->a[1][0], pt->a[1][0]);
-
-  mpz_mul (pt->a[0][2], pt->yx2sum, pt->z1);
-  mpz_mul (pt->a[0][2], pt->a[0][2], pt->a[0][2]);
-
-  mpz_mul (pt->a[2][1], pt->yx2sum, pt->yx1sum);
-  mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
-
-  // G^2 = B^2 + C^2 - D^2;
-  // F^2 = B^2 + H^2 - D^2;
-  // A^2 = H^2 + I^2 - D^2;
-  // E^2 = A^2 + G^2 - F^2;
-  mpz_add (pt->a[2][0], pt->a[0][1], pt->a[0][2]);
-  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[1][0]);
-
-  mpz_add (pt->a[1][2], pt->a[0][1], pt->a[2][1]);
-  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[1][0]);
-
-  mpz_add (pt->a[0][0], pt->a[2][1], pt->a[2][2]);
-  mpz_sub (pt->a[0][0], pt->a[0][0], pt->a[1][0]);
-
-  mpz_add (pt->a[1][1], pt->a[0][0], pt->a[2][0]);
-  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[1][2]);
-
+  morgenstern_type_7_calc (pt);
   if (app->filter_square7 (pt->a, app->filter_num_squares))
     {
       if (app->threads > 1)
@@ -487,19 +104,19 @@ fituvalu_morgenstern_search_type_3567 (struct fv_app_morgenstern_search_type_356
     {
       if (app->inmem)
         morgenstern_search_dual_binary_mem (in, app->infile, search_type_3567,
-                                            app->threads, per_thread_init, per_thread_destroy, app);
+                                            app->threads, morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
       else
         morgenstern_search_dual_binary (in, app->infile, search_type_3567,
-                                        app->threads, per_thread_init, per_thread_destroy, app);
+                                        app->threads, morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
     }
   else
     {
       if (app->inmem)
         morgenstern_search_dual_mem (in, app->infile, search_type_3567,
-                                     app->threads, per_thread_init, per_thread_destroy, app);
+                                     app->threads, morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
       else
         morgenstern_search_dual (in, app->infile, search_type_3567,
-                                 app->threads, per_thread_init, per_thread_destroy, app);
+                                 app->threads, morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
     }
   return 0;
 }
@@ -532,10 +149,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'f':
       app->filter_num_squares = atoi (arg);
-      app->filter_square3 = filter3;
-      app->filter_square5 = filter5;
-      app->filter_square6 = filter6;
-      app->filter_square7 = filter7;
+      app->filter_square3 = morgenstern_type_3_filter;
+      app->filter_square5 = morgenstern_type_5_filter;
+      app->filter_square6 = morgenstern_type_6_filter;
+      app->filter_square7 = morgenstern_type_7_filter;
       break;
     case 'o':
       app->display_square = display_binary_square_record;
