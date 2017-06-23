@@ -229,7 +229,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Generate 3x3 magic squares with 5 perfect squares or more by creating two arithmetic progressions of three perfect squares with the center square in common.\vEither the standard input or FILE provides the parametric \"M,N P,R\" values -- four values per record to assist in the transformations.  They are pairs of coprimes.",
+  "Generate 3x3 magic squares with 5 perfect squares or more by creating two arithmetic progressions of three perfect squares with the center square in common.\vEither the standard input or FILE provides the parametric \"M,N, P,R\" values -- four values per record to assist in the transformations.  They are pairs of coprimes.",
   0
 };
 
