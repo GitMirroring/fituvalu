@@ -68,6 +68,25 @@ morgenstern_precalc (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, struct morgenstern_
   mpz_sub (pt->yx1dif, pt->_y1, pt->x1);
 
   mpz_add (pt->yx1sum, pt->_y1, pt->x1);
+
+  // where X2 = 2*m2*n2,  Y2 = m2^2-n2^2,  Z2 = m2^2+n2^2,
+  mpz_set (pt->x2, m2);
+  mpz_mul (pt->x2, pt->x2, n2);
+  mpz_mul_ui (pt->x2, pt->x2, 2);
+
+  mpz_set (pt->m22, m2);
+  mpz_mul (pt->m22, pt->m22, m2);
+
+  mpz_set (pt->n22, n2);
+  mpz_mul (pt->n22, pt->n22, n2);
+
+  mpz_sub (pt->y2, pt->m22, pt->n22);
+
+  mpz_add (pt->z2, pt->m22, pt->n22);
+
+  mpz_sub (pt->yx2dif, pt->y2, pt->x2);
+
+  mpz_add (pt->yx2sum, pt->y2, pt->x2);
 }
 
 void

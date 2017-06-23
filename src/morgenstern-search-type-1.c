@@ -50,8 +50,11 @@ struct fv_app_morgenstern_search_type_1_t
 static void
 search_type_1 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 {
-  struct morgenstern_per_thread_data_t *pt = (struct morgenstern_per_thread_data_t *)p;
-  struct fv_app_morgenstern_search_type_1_t *app = (struct fv_app_morgenstern_search_type_1_t *) data;
+  struct morgenstern_per_thread_data_t *pt =
+    (struct morgenstern_per_thread_data_t *)p;
+  struct fv_app_morgenstern_search_type_1_t *app =
+    (struct fv_app_morgenstern_search_type_1_t *) data;
+
   morgenstern_precalc (m1, n1, m2, n2, pt);
   morgenstern_type_1_calc (pt);
 
@@ -70,11 +73,14 @@ fituvalu_morgenstern_search_type_1 (struct fv_app_morgenstern_search_type_1_t *a
     {
       if (app->inmem)
         morgenstern_search_dual_binary_mem (in, app->infile, search_type_1,
-                                            app->threads, morgenstern_per_thread_init,
-					    morgenstern_per_thread_destroy, app);
+                                            app->threads,
+                                            morgenstern_per_thread_init,
+					    morgenstern_per_thread_destroy,
+                                            app);
       else
         morgenstern_search_dual_binary (in, app->infile, search_type_1,
-                                        app->threads, morgenstern_per_thread_init,
+                                        app->threads,
+                                        morgenstern_per_thread_init,
 					morgenstern_per_thread_destroy, app);
     }
   else
@@ -85,7 +91,8 @@ fituvalu_morgenstern_search_type_1 (struct fv_app_morgenstern_search_type_1_t *a
 				     morgenstern_per_thread_destroy, app);
       else
         morgenstern_search_dual (in, app->infile, search_type_1, app->threads,
-                                 morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
+                                 morgenstern_per_thread_init,
+                                 morgenstern_per_thread_destroy, app);
     }
   return 0;
 }
