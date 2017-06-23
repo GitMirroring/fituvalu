@@ -23,11 +23,13 @@
 
 struct fv_app_scissor_square_t
 {
+  int filter;
   int inmem;
   FILE *infile;
   int num_args;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
+  int (*read_square) (FILE *, mpz_t (*a)[3][3], char **, size_t *);
   mpz_t match[3];
   int no_warbird;
 };
@@ -321,6 +323,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_scissor_square_t *app = (struct fv_app_scissor_square_t *) state->input;
   switch (key)
     {
+    case 'f':
+      app->filter = atoi (arg);
+      break;
     case 'm':
       app->inmem = 1;
       break;
@@ -329,6 +334,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'i':
       app->read_tuple = binary_read_three_numbers_from_stream;
+      app->read_square = binary_read_square_from_stream;
       break;
     case 'o':
       app->display_square = display_binary_square_record;
@@ -350,19 +356,19 @@ parse_opt (int key, char *arg, struct argp_state *state)
           app->num_args++;
         }
       break;
-    case ARGP_KEY_NO_ARGS:
-      argp_error (state, "missing argument");
-      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
-      if (app->num_args > 3 && !app->infile)
-        argp_error (state, "too many arguments");
-      else if (app->num_args < 3 && !app->infile)
-        argp_error (state, "too few arguments");
-      else if (!app->infile && app->num_args != 3)
-        argp_error (state, "missing argument");
+      if (app->filter == -1)
+        {
+          if (app->num_args > 3 && !app->infile)
+            argp_error (state, "too many arguments");
+          else if (app->num_args < 3 && !app->infile)
+            argp_error (state, "too few arguments");
+          else if (!app->infile && app->num_args != 3)
+            argp_error (state, "missing argument");
+        }
       break;
     }
   return 0;
@@ -475,6 +481,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "no-warbird", 'n', 0, 0, "Only try the scissor square method"},
   { "mem", 'm', 0, 0, "Load numbers from FILE into memory"},
+  { "filter", 'f', "TYPE", 0, "Read in magic squares and only show squares of type 1 (scissor) or type 2 (warbird)"},
   { 0 }
 };
 
@@ -493,13 +500,169 @@ argp =
   0
 };
 
+static int
+is_warbird_square_one (mpz_t a[3][3])
+{
+  if (mpz_perfect_square_p (a[2][0]) &&
+      mpz_perfect_square_p (a[1][1]) &&
+      mpz_perfect_square_p (a[0][2]) &&
+      mpz_perfect_square_p (a[2][1]) &&
+      mpz_perfect_square_p (a[1][2]) &&
+      mpz_perfect_square_p (a[0][0]))
+    return 1;
+  return 0;
+}
+
+static int
+is_warbird_square_two (mpz_t a[3][3])
+{
+  if (mpz_perfect_square_p (a[2][0]) &&
+      mpz_perfect_square_p (a[1][1]) &&
+      mpz_perfect_square_p (a[0][2]) &&
+      mpz_perfect_square_p (a[0][1]) &&
+      mpz_perfect_square_p (a[1][0]) &&
+      mpz_perfect_square_p (a[2][2]))
+    return 1;
+  return 0;
+}
+
+static int
+is_warbird_square_three (mpz_t a[3][3])
+{
+  if (mpz_perfect_square_p (a[0][0]) &&
+      mpz_perfect_square_p (a[1][1]) &&
+      mpz_perfect_square_p (a[2][2]) &&
+      mpz_perfect_square_p (a[0][1]) &&
+      mpz_perfect_square_p (a[1][2]) &&
+      mpz_perfect_square_p (a[2][0]))
+    return 1;
+  return 0;
+}
+
+static int
+is_warbird_square_four (mpz_t a[3][3])
+{
+  if (mpz_perfect_square_p (a[0][0]) &&
+      mpz_perfect_square_p (a[1][1]) &&
+      mpz_perfect_square_p (a[2][2]) &&
+      mpz_perfect_square_p (a[1][0]) &&
+      mpz_perfect_square_p (a[2][1]) &&
+      mpz_perfect_square_p (a[0][2]))
+    return 1;
+  return 0;
+}
+
+static int
+is_warbird_square (mpz_t a[3][3])
+{
+  if (is_warbird_square_one (a))
+    return 1;
+  else if (is_warbird_square_two (a))
+    return 1;
+  else if (is_warbird_square_three (a))
+    return 1;
+  else if (is_warbird_square_four (a))
+    return 1;
+  return 0;
+}
+
+static int
+is_scissor_square_one (mpz_t a[3][3])
+{
+  if (mpz_perfect_square_p (a[0][0]) &&
+      mpz_perfect_square_p (a[0][1]) &&
+      mpz_perfect_square_p (a[1][0]) &&
+      mpz_perfect_square_p (a[1][2]) &&
+      mpz_perfect_square_p (a[2][1]) &&
+      mpz_perfect_square_p (a[2][2]))
+    return 1;
+  return 0;
+}
+
+static int
+is_scissor_square_two (mpz_t a[3][3])
+{
+  if (mpz_perfect_square_p (a[0][1]) &&
+      mpz_perfect_square_p (a[0][2]) &&
+      mpz_perfect_square_p (a[1][0]) &&
+      mpz_perfect_square_p (a[1][2]) &&
+      mpz_perfect_square_p (a[2][0]) &&
+      mpz_perfect_square_p (a[2][1]))
+    return 1;
+  return 0;
+}
+
+static int
+is_scissor_square (mpz_t a[3][3])
+{
+  if (is_scissor_square_one (a))
+    return 1;
+  else if (is_scissor_square_two (a))
+    return 1;
+  return 0;
+}
+
+int
+fituvalu_filter_scissor_square (struct fv_app_scissor_square_t *app, FILE *in, FILE *out)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3][3];
+  int s[3][3];
+
+  int i, j;
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+
+  while (1)
+    {
+      read = app->read_square (in, &a, &line, &len);
+      if (read == -1)
+        break;
+      int count = 0;
+      for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+          {
+            s[i][j] = mpz_perfect_square_p (a[i][j]);
+            if (s[i][j])
+              count++;
+          }
+      if (is_magic_square (a, 1) && count >= 6)
+        {
+          if (app->filter == 1 && is_scissor_square (a))
+            app->display_square (a, out);
+          else if (app->filter == 2 && is_warbird_square (a))
+            app->display_square (a, out);
+          else if (app->filter == 0 &&
+                   !is_scissor_square (a) && !is_warbird_square(a))
+            app->display_square (a, out);
+        }
+      else if (app->filter == 0)
+        app->display_square (a, out);
+    }
+
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+
+  if (line)
+    free (line);
+  return 0;
+}
 int
 main (int argc, char **argv)
 {
   struct fv_app_scissor_square_t app;
   memset (&app, 0, sizeof (app));
   app.display_square = display_square_record;
+  app.filter = -1;
+  app.read_square =  read_square_from_stream;
   app.read_tuple = read_three_numbers_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_scissor_square (&app, stdin, stdout);
+  if (app.filter == -1)
+    return fituvalu_scissor_square (&app, stdin, stdout);
+  else
+    return fituvalu_filter_scissor_square (&app, stdin, stdout);
 }
