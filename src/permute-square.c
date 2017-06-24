@@ -200,7 +200,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 9 numbers from the standard input, and permute them to find a magic sqaure.\vThe nine values must be separated by a comma and terminated by a newline.",
+  "Accept 9 numbers from the standard input, and permute them to find a magic square.\vThe nine values must be separated by a comma and terminated by a newline.",
   0
 };
 
