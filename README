@@ -141,13 +141,12 @@ Usage: reverse-fulcrum-progression-1 [--squares=FILE] [--in-binary] [--out-binar
               4     3  2  1
 
 
-program: morgenstern-search-type-1
-Usage: morgenstern-search-type-1 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-1 [--filter=NUM] [--out-binary] [--mem] FILE
+program: morgenstern-search
+Usage: morgenstern-search [--filter=NUM] [--out-binary] [--mem] -12345678 FILE
 
 Whereas the prior programs generate 3x3 magic squares with 4 perfect
 squares and then hope that a 5th, 6th, or 7th perfect square shows up, the
-morgenstern-search programs generate 3x3 magic squares with 5 perfect squares
+morgenstern-search program generates 3x3 magic squares with 5 perfect squares
 and then hope that a 6th or 7th perfect square shows up.
 
 The approach is create two arithmetic progressions of 3 perfect squares with
@@ -157,12 +156,6 @@ terms of magic square types.
 The standard input provides the parametric "MN" values -- two values per record
 to assist in the transformation.  The seq-morgenstern-mn program provides
 these numbers.
-
-If you pass in a number "MAX", it will automatically iterate up to MAX against
-each of the records passed in on the standard input.  If you pass in a FILE,
-it will iterate each of the records in FILE against each of the records passed
-in on the standard input.  This method is slightly faster because there's no
-calculation involved.
 
 The --filter=NUM option displays magic squares that have NUM or more perfect squares.
 
@@ -183,10 +176,6 @@ Morgenstern type 1 squares have 5 perfect squares in this configuration:
 In this case, A^2, E^2, I^2 is one arithmetic progression of three perfect
 squares, and C^2, E^2, G^2 is the other.  They share E^2 in common.
 
-program: morgenstern-search-type-2
-Usage: morgenstern-search-type-2 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-2 [--filter=NUM] [--out-binary] FILE
-
 Morgenstern type 2 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
 |       |  B^2  |       |
@@ -195,10 +184,6 @@ Morgenstern type 2 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
 |       |  H^2  |       |
 +-------+-------+-------+
-
-program: morgenstern-search-type-3
-Usage: morgenstern-search-type-3 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-3 [--filter=NUM] [--out-binary] FILE
 
 Morgenstern type 3 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
@@ -209,10 +194,6 @@ Morgenstern type 3 squares have 5 perfect squares in this configuration:
 |       |  H^2  |  I^2  |
 +-------+-------+-------+
 
-program: morgenstern-search-type-4
-Usage: morgenstern-search-type-4 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-4 [--filter=NUM] [--out-binary] FILE
-
 Morgenstern type 4 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
 |       |  B^2  |       |
@@ -221,10 +202,6 @@ Morgenstern type 4 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
 |  G^2  |       |  I^2  |
 +-------+-------+-------+
-
-program: morgenstern-search-type-5
-Usage: morgenstern-search-type-5 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-5 [--filter=NUM] [--out-binary] FILE
 
 Morgenstern type 5 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
@@ -235,10 +212,6 @@ Morgenstern type 5 squares have 5 perfect squares in this configuration:
 |       |  H^2  |       |
 +-------+-------+-------+
 
-program: morgenstern-search-type-6
-Usage: morgenstern-search-type-6 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-6 [--filter=NUM] [--out-binary] FILE
-
 Morgenstern type 6 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
 |  A^2  |  B^2  |       |
@@ -248,10 +221,6 @@ Morgenstern type 6 squares have 5 perfect squares in this configuration:
 |  G^2  |  H^2  |       |
 +-------+-------+-------+
 
-program: morgenstern-search-type-7
-Usage: morgenstern-search-type-7 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-7 [--filter=NUM] [--out-binary] FILE
-
 Morgenstern type 7 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
 |       |  B^2  |  C^2  |
@@ -260,10 +229,6 @@ Morgenstern type 7 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
 |       |  H^2  |  I^2  |
 +-------+-------+-------+
-
-program: morgenstern-search-type-8
-Usage: morgenstern-search-type-8 [--filter=NUM] [--out-binary] MAX
- or:   morgenstern-search-type-8 [--filter=NUM] [--out-binary] FILE
 
 Morgenstern type 8 squares have 5 perfect squares in this configuration:
 +-------+-------+-------+
