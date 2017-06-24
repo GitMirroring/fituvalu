@@ -22,6 +22,7 @@
 
 struct fv_app_combination_square_t
 {
+  int showall;
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
 };
@@ -68,7 +69,9 @@ dump_squares (struct fv_app_combination_square_t *app, mpz_t *squares, int num_s
                                   for (int i = 0; i < num_squares; i++)
                                     {
                                       mpz_set (s[2][2], squares[i]);
-                                      if (is_magic_square (s, 0))
+                                      if (app->showall)
+                                        app->display_square (s, out);
+                                      else if (is_magic_square (s, 0))
                                         app->display_square (s, out);
                                     }
                                 }
@@ -129,6 +132,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_combination_square_t *app = (struct fv_app_combination_square_t *) state->input;
   switch (key)
     {
+    case 's':
+      app->showall = 1;
+      break;
     case 'i':
       app->read_numbers = binary_read_numbers_from_stream;
       break;
@@ -147,6 +153,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "show-all", 's', 0, 0, "Show all combinations not just magic squares"},
   { 0 }
 };
 
