@@ -22,7 +22,6 @@
 
 struct fv_app_combination_square_t
 {
-  int showall;
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
 };
@@ -54,14 +53,14 @@ dump_squares (struct fv_app_combination_square_t *app, mpz_t *squares, int num_s
                           mpz_add (sum1, sum1, s[0][2]);
                           mpz_add (sum2, s[1][0], s[1][1]);
                           mpz_add (sum2, sum2, s[1][2]);
-                          if (mpz_cmp (sum1, sum2) != 0 && !app->showall)
+                          if (mpz_cmp (sum1, sum2) != 0)
                             continue;
                           for (int g = 0; g < num_squares; g++)
                             {
                               mpz_set (s[2][0], squares[g]);
                               mpz_add (sum2, s[0][0], s[1][0]);
                               mpz_add (sum2, sum2, s[2][0]);
-                              if (mpz_cmp (sum1, sum2) != 0 && !app->showall)
+                              if (mpz_cmp (sum1, sum2) != 0)
                                 continue;
                               for (int h = 0; h < num_squares; h++)
                                 {
@@ -69,9 +68,7 @@ dump_squares (struct fv_app_combination_square_t *app, mpz_t *squares, int num_s
                                   for (int i = 0; i < num_squares; i++)
                                     {
                                       mpz_set (s[2][2], squares[i]);
-                                      if (app->showall)
-                                        app->display_square (s, out);
-                                      else if (is_magic_square (s, 0))
+                                      if (is_magic_square (s, 0))
                                         app->display_square (s, out);
                                     }
                                 }
@@ -132,9 +129,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_combination_square_t *app = (struct fv_app_combination_square_t *) state->input;
   switch (key)
     {
-    case 's':
-      app->showall = 1;
-      break;
     case 'i':
       app->read_numbers = binary_read_numbers_from_stream;
       break;
