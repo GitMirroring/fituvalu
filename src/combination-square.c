@@ -147,7 +147,6 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "show-all", 's', 0, 0, "Show all combinations not just magic squares"},
   { 0 }
 };
 
