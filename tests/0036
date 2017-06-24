@@ -17,10 +17,10 @@ $bindir/seq-morgenstern-mn 15 > $datafile
 numlines=`cat $datafile | wc -l`
 #numlines=`expr $numlines - 1`
 squares=`mktemp $builddir/fituvalu.XXXXXX`
-seq $numlines | $bindir/morgenstern-search-type-3 $datafile -m -f 6 | $bindir/check-square > $squares
+seq $numlines | $bindir/morgenstern-search -3 $datafile -m -f 6 | $bindir/check-square > $squares
 
 prog=`mktemp $builddir/fituvalu.XXXXXX`
-seq $numlines | $bindir/morgenstern-search-type-3 $datafile -m -f 5 | $bindir/check-square | $bindir/mine-3sq-progressions | sort -n | uniq > $prog
+seq $numlines | $bindir/morgenstern-search -3 $datafile -m -f 5 | $bindir/check-square | $bindir/mine-3sq-progressions | sort -n | uniq > $prog
 cat $prog | $bindir/3sq-pair-search $prog | $bindir/count-squares -f 6 -f 7 -f 8 -f 9 >> $squares
 cat $squares | $bindir/progression-type-square --dump  | sort -n | uniq
 rm $squares

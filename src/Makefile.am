@@ -32,16 +32,14 @@ bin_PROGRAMS = \
 	     convert-binary-gmp-records-to-text morgenstern-five-type \
              \
 	     small-seq-morgenstern-mn seq-morgenstern-mn \
-	     small-morgenstern-search-type-1 morgenstern-search-type-1 \
-	     small-morgenstern-search-type-2 morgenstern-search-type-2 \
-	     small-morgenstern-search-type-3 morgenstern-search-type-3 \
-	     small-morgenstern-search-type-4 morgenstern-search-type-4 \
-	     small-morgenstern-search-type-5 morgenstern-search-type-5 \
-	     small-morgenstern-search-type-6 morgenstern-search-type-6 \
-	     small-morgenstern-search-type-7 morgenstern-search-type-7 \
-	     small-morgenstern-search-type-8 morgenstern-search-type-8 \
-	     morgenstern-search-type-34 morgenstern-search-type-5678 \
-	     morgenstern-search-type-3567 \
+	     small-morgenstern-search-type-1 \
+	     small-morgenstern-search-type-2 \
+	     small-morgenstern-search-type-3 \
+	     small-morgenstern-search-type-4 \
+	     small-morgenstern-search-type-5 \
+	     small-morgenstern-search-type-6 \
+	     small-morgenstern-search-type-7 \
+	     small-morgenstern-search-type-8 \
              \
 	     mine-3sq-progressions \
 	     find-3sq-progressions-mn find-3sq-progressions \
@@ -192,30 +190,6 @@ small_seq_morgenstern_mn_LDADD= -lm
 seq_morgenstern_mn_SOURCES = seq-morgenstern-mn.c
 seq_morgenstern_mn_LDADD= -lm libmagicsquareutil.la -lpthread
 
-morgenstern_search_type_1_SOURCES = morgenstern-search-type-1.c
-morgenstern_search_type_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_2_SOURCES = morgenstern-search-type-2.c
-morgenstern_search_type_2_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_3_SOURCES = morgenstern-search-type-3.c
-morgenstern_search_type_3_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_4_SOURCES = morgenstern-search-type-4.c
-morgenstern_search_type_4_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_5_SOURCES = morgenstern-search-type-5.c
-morgenstern_search_type_5_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_6_SOURCES = morgenstern-search-type-6.c
-morgenstern_search_type_6_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_7_SOURCES = morgenstern-search-type-7.c
-morgenstern_search_type_7_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_8_SOURCES = morgenstern-search-type-8.c
-morgenstern_search_type_8_LDADD = -lm libmagicsquareutil.la -lpthread
-
 small_morgenstern_search_type_1_SOURCES = small-morgenstern-search-type-1.c
 small_morgenstern_search_type_1_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -336,15 +310,6 @@ combination_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 walk_3sq_progression_SOURCES = walk-3sq-progression.c
 walk_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_34_SOURCES = morgenstern-search-type-34.c
-morgenstern_search_type_34_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_5678_SOURCES = morgenstern-search-type-5678.c
-morgenstern_search_type_5678_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_search_type_3567_SOURCES = morgenstern-search-type-3567.c
-morgenstern_search_type_3567_LDADD = -lm libmagicsquareutil.la -lpthread
 
 morgenstern_search_mnpr_12345678_SOURCES = morgenstern-search-mnpr-12345678.c
 morgenstern_search_mnpr_12345678_LDADD = -lm libmagicsquareutil.la -lpthread
