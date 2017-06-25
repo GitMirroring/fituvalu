@@ -197,22 +197,28 @@ solve_zeroes (mpz_t s[3][3], int (*z)[3][3], mpz_t n)
 static int
 fill_square (struct fv_app_fill_square_t *app, mpz_t s[3][3], FILE *out)
 {
-  mpz_t n;
-  mpz_init (n);
-  if (!check_lines (app, s, n))
-    {
-      mpz_clear (n);
-      return 0;
-    }
-
   int zeroes[3][3];
   memset (zeroes, 0, sizeof (zeroes));
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       zeroes[i][j] = mpz_cmp_si (s[i][j], app->empty) == 0;
 
+  mpz_t n;
+  mpz_init (n);
+  if (!check_lines (app, s, n))
+    {
+      if (zeroes[1][1])
+        {
+          mpz_clear (n);
+          return 0;
+        }
+      //hmm, okay we have a center square
+      //so we have the magic number
+      mpz_add (n, s[1][1], s[1][1]);
+      mpz_add (n, n, s[1][1]);
+    }
   //fill or check center square
-  if (zeroes[1][1])
+  else if (zeroes[1][1])
     {
       zeroes[1][1] = 0;
       //center square is magic number / 3.
@@ -331,7 +337,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 9 numbers representing a partially-filled magic square from the standard input, and try to fill in the zeroes to make it magic.\vThis program only tries to fill in the magic square if there is at least one line already filled-in.",
+  "Accept 9 numbers representing a partially-filled magic square from the standard input, and try to fill in the zeroes to make it magic.\vThis program only tries to fill in the magic square if the center square has a value, or there is a line already filled-in.",
   0
 };
 
