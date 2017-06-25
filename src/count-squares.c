@@ -57,8 +57,12 @@ fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
         {
           for (int i = 0; i < app->num_only_show; i++)
             {
-              if (app->only_show[i] == count ||
-                  (app->only_show[i] >= count && app->gt))
+              if (app->only_show[i] == count)
+                {
+                  disp_record (a, app->num_columns, stdout);
+                  break;
+                }
+              else if (app->gt && count >= app->only_show[i])
                 {
                   disp_record (a, app->num_columns, stdout);
                   break;
@@ -114,6 +118,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
+    case ARGP_KEY_FINI:
+      if (app->gt)
+        {
+        }
       break;
     }
   return 0;
