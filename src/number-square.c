@@ -22,6 +22,8 @@
 
 struct fv_app_display_magic_square_t
 {
+  int preceding_square;
+  int succeeding_square;
   mpz_t *filters;
   int num_filters;
   int showmax;
@@ -119,6 +121,31 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
           display_textual_number (&diff, stdout);
           mpz_clears (mi, ma, diff, NULL);
         }
+      else if (app->preceding_square)
+        {
+          mpz_t sum, root, square;
+          mpz_inits (sum, root, square, NULL);
+          mpz_set (sum, a[0][0]);
+          mpz_add (sum, sum, a[0][1]);
+          mpz_add (sum, sum, a[0][2]);
+          mpz_sqrt (root, sum);
+          mpz_mul (square, root, root);
+          display_textual_number (&square, stdout);
+          mpz_clears (sum, root, square, NULL);
+        }
+      else if (app->succeeding_square)
+        {
+          mpz_t sum, root, square;
+          mpz_inits (sum, root, square, NULL);
+          mpz_set (sum, a[0][0]);
+          mpz_add (sum, sum, a[0][1]);
+          mpz_add (sum, sum, a[0][2]);
+          mpz_sqrt (root, sum);
+          mpz_add_ui (root, root, 1);
+          mpz_mul (square, root, root);
+          display_textual_number (&square, stdout);
+          mpz_clears (sum, root, square, NULL);
+        }
       else
         {
           mpz_t sum;
@@ -146,6 +173,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_display_magic_square_t *app = (struct fv_app_display_magic_square_t *) state->input;
   switch (key)
     {
+    case 's':
+      app->succeeding_square = 1;
+      break;
+    case 'p':
+      app->preceding_square = 1;
+      break;
     case 'f':
       app->filters = realloc (app->filters,
                               sizeof (mpz_t) * (app->num_filters + 1));
@@ -164,6 +197,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'i':
       app->read_square = binary_read_square_from_stream;
       break;
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
     }
   return 0;
 }
@@ -176,6 +212,8 @@ options[] =
   { "min", 'M', 0, 0, "Show the smallest value instead of the magic number"},
   { "diff", 'd', 0, OPTION_HIDDEN, "Show the difference between the largest value and the smallest value"},
   { "filter", 'f', "NUM", 0, "Only show squares with magic number NUM"},
+  { "preceding-square", 'p', 0, 0, "Show the square that precedes the magic number"},
+  { "succeeding-square", 's', 0, 0, "Show the square that succeeds the magic number"},
   { 0 },
 };
 
