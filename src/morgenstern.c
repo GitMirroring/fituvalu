@@ -90,7 +90,7 @@ morgenstern_precalc (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, struct morgenstern_
 }
 
 void
-morgenstern_type_1_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_1_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
 /*
     -----------
@@ -118,25 +118,10 @@ morgenstern_type_1_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[0][2], pt->z1, pt->yx2sum);
   mpz_mul (pt->a[0][2], pt->a[0][2], pt->a[0][2]);
 
-  //B^2 = G^2 + I^2 - E^2;
-  //D^2 = C^2 + I^2 - E^2;
-  //F^2 = G^2 + A^2 - E^2;
-  //H^2 = C^2 + A^2 - E^2;
-  mpz_add (pt->a[0][1], pt->a[2][0], pt->a[2][2]);
-  mpz_sub (pt->a[0][1], pt->a[0][1], pt->a[1][1]);
-
-  mpz_add (pt->a[1][0], pt->a[0][2], pt->a[2][2]);
-  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[1][1]);
-
-  mpz_add (pt->a[1][2], pt->a[2][0], pt->a[0][0]);
-  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[1][1]);
-
-  mpz_add (pt->a[2][1], pt->a[0][2], pt->a[0][0]);
-  mpz_sub (pt->a[2][1], pt->a[2][1], pt->a[1][1]);
 }
 
 void
-morgenstern_type_2_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_2_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
   /*
      -----------
@@ -162,22 +147,10 @@ morgenstern_type_2_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[1][0], pt->yx2dif, pt->z1);
   mpz_mul (pt->a[1][0], pt->a[1][0], pt->a[1][0]);
 
-  //A^2 = (F^2 + H^2) / 2;
-  //C^2 = (D^2 + H^2) / 2;
-  //G^2 = (F^2 + B^2) / 2;
-  //I^2 = (D^2 + B^2) / 2;
-  mpz_add (pt->a[0][0], pt->a[1][2], pt->a[2][1]);
-  mpz_cdiv_q_ui (pt->a[0][0], pt->a[0][0], 2);
-  mpz_add (pt->a[0][2], pt->a[1][0], pt->a[2][1]);
-  mpz_cdiv_q_ui (pt->a[0][2], pt->a[0][2], 2);
-  mpz_add (pt->a[2][0], pt->a[1][2], pt->a[0][1]);
-  mpz_cdiv_q_ui (pt->a[2][0], pt->a[2][0], 2);
-  mpz_add (pt->a[2][2], pt->a[1][0], pt->a[0][1]);
-  mpz_cdiv_q_ui (pt->a[2][2], pt->a[2][2], 2);
 }
 
 void
-morgenstern_type_3_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_3_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
   /*
      -----------
@@ -203,22 +176,10 @@ morgenstern_type_3_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[0][1], pt->yx2dif, pt->z1);
   mpz_mul (pt->a[0][1], pt->a[0][1], pt->a[0][1]);
 
-  // C^2 = H^2 + E^2 - A^2;
-  // D^2 = H^2 + I^2 - A^2;
-  // F^2 = B^2 + A^2 - I^2;
-  // G^2 = B^2 + E^2 - I^2;
-  mpz_add (pt->a[0][2], pt->a[2][1], pt->a[1][1]);
-  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[0][0]);
-  mpz_add (pt->a[1][0], pt->a[2][1], pt->a[2][2]);
-  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[0][0]);
-  mpz_add (pt->a[1][2], pt->a[0][1], pt->a[0][0]);
-  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[2][2]);
-  mpz_add (pt->a[2][0], pt->a[0][1], pt->a[1][1]);
-  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[2][2]);
 }
 
 void
-morgenstern_type_4_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_4_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
   /*
      -----------
@@ -248,25 +209,10 @@ morgenstern_type_4_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[1][0], pt->yx1dif, pt->yx2sum);
   mpz_mul (pt->a[1][0], pt->a[1][0], pt->a[1][0]);
 
-  // A^2 = F^2 + I^2 - B^2;
-  // C^2 = D^2 + G^2 - B^2;
-  // H^2 = D^2 + F^2 - B^2;
-  // E^2 = A^2 + C^2 - H^2;
-  mpz_add (pt->a[0][0], pt->a[1][2], pt->a[2][2]);
-  mpz_sub (pt->a[0][0], pt->a[0][0], pt->a[0][1]);
-
-  mpz_add (pt->a[0][2], pt->a[1][0], pt->a[2][0]);
-  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[0][1]);
-
-  mpz_add (pt->a[2][1], pt->a[1][0], pt->a[1][2]);
-  mpz_sub (pt->a[2][1], pt->a[2][1], pt->a[0][1]);
-
-  mpz_add (pt->a[1][1], pt->a[0][0], pt->a[0][2]);
-  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[2][1]);
 }
 
 void
-morgenstern_type_5_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_5_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
   /*
      -----------
@@ -296,25 +242,10 @@ morgenstern_type_5_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[1][0], pt->yx1sum, pt->yx2dif);
   mpz_mul (pt->a[1][0], pt->a[1][0], pt->a[1][0]);
 
-  // B^2 = D^2 + F^2 - H^2;
-  // G^2 = C^2 + F^2 - H^2;
-  // I^2 = D^2 + A^2 - H^2;
-  // E^2 = G^2 + I^2 - B^2;
-  mpz_add (pt->a[0][1], pt->a[1][0], pt->a[1][2]);
-  mpz_sub (pt->a[0][1], pt->a[0][1], pt->a[2][1]);
-
-  mpz_add (pt->a[2][0], pt->a[0][2], pt->a[1][2]);
-  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[2][1]);
-
-  mpz_add (pt->a[2][2], pt->a[1][0], pt->a[0][0]);
-  mpz_sub (pt->a[2][2], pt->a[2][2], pt->a[2][1]);
-
-  mpz_add (pt->a[1][1], pt->a[2][0], pt->a[2][2]);
-  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[0][1]);
 }
 
 void
-morgenstern_type_6_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_6_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
   /*
      -----------
@@ -344,25 +275,10 @@ morgenstern_type_6_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[2][1], pt->yx1sum, pt->yx2sum);
   mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
 
-  // I^2 = B^2 + A^2 - F^2;
-  // D^2 = B^2 + H^2 - F^2;
-  // C^2 = H^2 + G^2 - F^2;
-  // E^2 = C^2 + I^2 - D^2;
-  mpz_add (pt->a[2][2], pt->a[0][1], pt->a[0][0]);
-  mpz_sub (pt->a[2][2], pt->a[2][2], pt->a[1][2]);
-
-  mpz_add (pt->a[1][0], pt->a[0][1], pt->a[2][1]);
-  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[1][2]);
-
-  mpz_add (pt->a[0][2], pt->a[2][1], pt->a[2][0]);
-  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[1][2]);
-
-  mpz_add (pt->a[1][1], pt->a[0][2], pt->a[2][2]);
-  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[1][0]);
 }
 
 void
-morgenstern_type_7_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_7_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
   /*
      -----------
@@ -392,25 +308,10 @@ morgenstern_type_7_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[2][1], pt->yx2sum, pt->yx1sum);
   mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
 
-  // G^2 = B^2 + C^2 - D^2;
-  // F^2 = B^2 + H^2 - D^2;
-  // A^2 = H^2 + I^2 - D^2;
-  // E^2 = A^2 + G^2 - F^2;
-  mpz_add (pt->a[2][0], pt->a[0][1], pt->a[0][2]);
-  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[1][0]);
-
-  mpz_add (pt->a[1][2], pt->a[0][1], pt->a[2][1]);
-  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[1][0]);
-
-  mpz_add (pt->a[0][0], pt->a[2][1], pt->a[2][2]);
-  mpz_sub (pt->a[0][0], pt->a[0][0], pt->a[1][0]);
-
-  mpz_add (pt->a[1][1], pt->a[0][0], pt->a[2][0]);
-  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[1][2]);
 }
 
 void
-morgenstern_type_8_calc (struct morgenstern_per_thread_data_t *pt)
+morgenstern_type_8_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
   /*
      -----------
@@ -435,6 +336,209 @@ morgenstern_type_8_calc (struct morgenstern_per_thread_data_t *pt)
   mpz_mul (pt->a[2][1], pt->a[2][1], pt->a[2][1]);
   mpz_mul (pt->a[0][1], pt->yx1dif, pt->z2);
   mpz_mul (pt->a[0][1], pt->a[0][1], pt->a[0][1]);
+}
+
+void
+morgenstern_type_1_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+/*
+    -----------
+    A^2  -  C^2
+     -  E^2  - 
+    G^2  -  I^2
+    -----------
+*/
+
+  //B^2 = G^2 + I^2 - E^2;
+  //D^2 = C^2 + I^2 - E^2;
+  //F^2 = G^2 + A^2 - E^2;
+  //H^2 = C^2 + A^2 - E^2;
+  mpz_add (pt->a[0][1], pt->a[2][0], pt->a[2][2]);
+  mpz_sub (pt->a[0][1], pt->a[0][1], pt->a[1][1]);
+
+  mpz_add (pt->a[1][0], pt->a[0][2], pt->a[2][2]);
+  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[1][1]);
+
+  mpz_add (pt->a[1][2], pt->a[2][0], pt->a[0][0]);
+  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[1][1]);
+
+  mpz_add (pt->a[2][1], pt->a[0][2], pt->a[0][0]);
+  mpz_sub (pt->a[2][1], pt->a[2][1], pt->a[1][1]);
+}
+
+void
+morgenstern_type_2_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+  /*
+     -----------
+     -  B^2  - 
+     D^2 E^2 F^2
+     -  H^2  - 
+     -----------
+     */
+
+  //A^2 = (F^2 + H^2) / 2;
+  //C^2 = (D^2 + H^2) / 2;
+  //G^2 = (F^2 + B^2) / 2;
+  //I^2 = (D^2 + B^2) / 2;
+  mpz_add (pt->a[0][0], pt->a[1][2], pt->a[2][1]);
+  mpz_cdiv_q_ui (pt->a[0][0], pt->a[0][0], 2);
+  mpz_add (pt->a[0][2], pt->a[1][0], pt->a[2][1]);
+  mpz_cdiv_q_ui (pt->a[0][2], pt->a[0][2], 2);
+  mpz_add (pt->a[2][0], pt->a[1][2], pt->a[0][1]);
+  mpz_cdiv_q_ui (pt->a[2][0], pt->a[2][0], 2);
+  mpz_add (pt->a[2][2], pt->a[1][0], pt->a[0][1]);
+  mpz_cdiv_q_ui (pt->a[2][2], pt->a[2][2], 2);
+}
+
+void
+morgenstern_type_3_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+  /*
+     -----------
+     A^2 B^2  - 
+     -  E^2  - 
+     -  H^2 I^2
+     -----------
+     */
+
+  // C^2 = H^2 + E^2 - A^2;
+  // D^2 = H^2 + I^2 - A^2;
+  // F^2 = B^2 + A^2 - I^2;
+  // G^2 = B^2 + E^2 - I^2;
+  mpz_add (pt->a[0][2], pt->a[2][1], pt->a[1][1]);
+  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[0][0]);
+  mpz_add (pt->a[1][0], pt->a[2][1], pt->a[2][2]);
+  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[0][0]);
+  mpz_add (pt->a[1][2], pt->a[0][1], pt->a[0][0]);
+  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[2][2]);
+  mpz_add (pt->a[2][0], pt->a[0][1], pt->a[1][1]);
+  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[2][2]);
+}
+
+void
+morgenstern_type_4_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+  /*
+     -----------
+     -  B^2  - 
+     D^2  -  F^2
+     G^2  -  I^2
+     -----------
+     */
+
+  // A^2 = F^2 + I^2 - B^2;
+  // C^2 = D^2 + G^2 - B^2;
+  // H^2 = D^2 + F^2 - B^2;
+  // E^2 = A^2 + C^2 - H^2;
+  mpz_add (pt->a[0][0], pt->a[1][2], pt->a[2][2]);
+  mpz_sub (pt->a[0][0], pt->a[0][0], pt->a[0][1]);
+
+  mpz_add (pt->a[0][2], pt->a[1][0], pt->a[2][0]);
+  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[0][1]);
+
+  mpz_add (pt->a[2][1], pt->a[1][0], pt->a[1][2]);
+  mpz_sub (pt->a[2][1], pt->a[2][1], pt->a[0][1]);
+
+  mpz_add (pt->a[1][1], pt->a[0][0], pt->a[0][2]);
+  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[2][1]);
+}
+
+void
+morgenstern_type_5_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+  /*
+     -----------
+     A^2  -  C^2
+     D^2  -  F^2
+     -  H^2  - 
+     -----------
+     */
+
+  // B^2 = D^2 + F^2 - H^2;
+  // G^2 = C^2 + F^2 - H^2;
+  // I^2 = D^2 + A^2 - H^2;
+  // E^2 = G^2 + I^2 - B^2;
+  mpz_add (pt->a[0][1], pt->a[1][0], pt->a[1][2]);
+  mpz_sub (pt->a[0][1], pt->a[0][1], pt->a[2][1]);
+
+  mpz_add (pt->a[2][0], pt->a[0][2], pt->a[1][2]);
+  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[2][1]);
+
+  mpz_add (pt->a[2][2], pt->a[1][0], pt->a[0][0]);
+  mpz_sub (pt->a[2][2], pt->a[2][2], pt->a[2][1]);
+
+  mpz_add (pt->a[1][1], pt->a[2][0], pt->a[2][2]);
+  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[0][1]);
+}
+
+void
+morgenstern_type_6_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+  /*
+     -----------
+     A^2 B^2  - 
+     -   -  F^2
+     G^2 H^2  - 
+     -----------
+     */
+
+  // I^2 = B^2 + A^2 - F^2;
+  // D^2 = B^2 + H^2 - F^2;
+  // C^2 = H^2 + G^2 - F^2;
+  // E^2 = C^2 + I^2 - D^2;
+  mpz_add (pt->a[2][2], pt->a[0][1], pt->a[0][0]);
+  mpz_sub (pt->a[2][2], pt->a[2][2], pt->a[1][2]);
+
+  mpz_add (pt->a[1][0], pt->a[0][1], pt->a[2][1]);
+  mpz_sub (pt->a[1][0], pt->a[1][0], pt->a[1][2]);
+
+  mpz_add (pt->a[0][2], pt->a[2][1], pt->a[2][0]);
+  mpz_sub (pt->a[0][2], pt->a[0][2], pt->a[1][2]);
+
+  mpz_add (pt->a[1][1], pt->a[0][2], pt->a[2][2]);
+  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[1][0]);
+}
+
+void
+morgenstern_type_7_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+  /*
+     -----------
+     -  B^2 C^2
+     D^2  -   - 
+     -  H^2 I^2
+     -----------
+     */
+
+  // G^2 = B^2 + C^2 - D^2;
+  // F^2 = B^2 + H^2 - D^2;
+  // A^2 = H^2 + I^2 - D^2;
+  // E^2 = A^2 + G^2 - F^2;
+  mpz_add (pt->a[2][0], pt->a[0][1], pt->a[0][2]);
+  mpz_sub (pt->a[2][0], pt->a[2][0], pt->a[1][0]);
+
+  mpz_add (pt->a[1][2], pt->a[0][1], pt->a[2][1]);
+  mpz_sub (pt->a[1][2], pt->a[1][2], pt->a[1][0]);
+
+  mpz_add (pt->a[0][0], pt->a[2][1], pt->a[2][2]);
+  mpz_sub (pt->a[0][0], pt->a[0][0], pt->a[1][0]);
+
+  mpz_add (pt->a[1][1], pt->a[0][0], pt->a[2][0]);
+  mpz_sub (pt->a[1][1], pt->a[1][1], pt->a[1][2]);
+}
+
+void
+morgenstern_type_8_calc_step_2 (struct morgenstern_per_thread_data_t *pt)
+{
+  /*
+     -----------
+     -  B^2 C^2
+     -  E^2  - 
+     G^2 H^2  - 
+     -----------
+     8     
+     */
 
   // A^2 = H^2 + E^2 - C^2;
   // F^2 = H^2 + G^2 - C^2;

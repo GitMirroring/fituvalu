@@ -150,14 +150,22 @@ struct morgenstern_per_thread_data_t
 void * morgenstern_per_thread_init();
 void morgenstern_per_thread_destroy (void *p);
 void morgenstern_precalc (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_1_calc (struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_2_calc (struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_3_calc (struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_4_calc (struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_5_calc (struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_6_calc (struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_7_calc (struct morgenstern_per_thread_data_t *pt);
-void morgenstern_type_8_calc (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_1_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_1_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_2_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_2_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_3_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_3_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_4_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_4_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_5_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_5_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_6_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_6_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_7_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_7_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_8_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_8_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
 int morgenstern_type_1_filter (mpz_t a[3][3], int num_squares);
 int morgenstern_type_2_filter (mpz_t a[3][3], int num_squares);
 int morgenstern_type_3_filter (mpz_t a[3][3], int num_squares);
@@ -166,5 +174,7 @@ int morgenstern_type_5_filter (mpz_t a[3][3], int num_squares);
 int morgenstern_type_6_filter (mpz_t a[3][3], int num_squares);
 int morgenstern_type_7_filter (mpz_t a[3][3], int num_squares);
 int morgenstern_type_8_filter (mpz_t a[3][3], int num_squares);
+void display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out);
+void binary_display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out);
 
 #endif

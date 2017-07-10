@@ -58,7 +58,7 @@ bin_PROGRAMS = \
 	     seq-sdt split-gmp sort-gmp merge-gmp \
 	     walk-3sq-progression \
 	     morgenstern-search-mnpr generate-mnpr \
-	     morgenstern-search fill-square
+	     morgenstern-search fill-square check-3x-sq
 
 noinst_LTLIBRARIES = libmagicsquareutil.la
 
@@ -323,6 +323,8 @@ morgenstern_search_LDADD = -lm libmagicsquareutil.la -lpthread
 fill_square_SOURCES = fill-square.c
 fill_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
+check_3x_sq_SOURCES = check-3x-sq.c
+check_3x_sq_LDADD = -lm libmagicsquareutil.la -lpthread
 AM_CFLAGS=-Wall
 
 EXTRA_DIST = auto-transform-square uniq-squares sort-sdt-results parallel-merge-gmp

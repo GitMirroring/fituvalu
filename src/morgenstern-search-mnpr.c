@@ -39,6 +39,7 @@ struct fv_app_morgenstern_search_mnpr_12345678_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   void (*dump_record) (mpz_t *, FILE *out);
   int (*read_record) (FILE *, mpz_t *, char **, size_t *);
+  void (*display_record) (mpz_t a, mpz_t b, mpz_t c, FILE *out);
   int filter_num_squares;
   int num_args;
   int mnpr;
@@ -50,6 +51,7 @@ struct fv_app_morgenstern_search_mnpr_12345678_t
   int (*filter_square6) (mpz_t s[3][3], int);
   int (*filter_square7) (mpz_t s[3][3], int);
   int (*filter_square8) (mpz_t s[3][3], int);
+  int threesq;
 };
 
 static int
@@ -60,84 +62,156 @@ search_type_12345678 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *
   struct fv_app_morgenstern_search_mnpr_12345678_t *app = (struct fv_app_morgenstern_search_mnpr_12345678_t *) data;
   morgenstern_precalc (m1, n1, m2, n2, pt);
 
-  morgenstern_type_1_calc (pt);
-  if (app->filter_square1 (pt->a, app->filter_num_squares))
+  morgenstern_type_1_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[2][2], pt->a[1][1], pt->a[0][0], app->out);
+      app->display_record (pt->a[2][0], pt->a[1][1], pt->a[0][2], app->out);
+    }
+  else
+    {
+      morgenstern_type_1_calc_step_2 (pt);
+      if (app->filter_square1 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
 
-  morgenstern_type_2_calc (pt);
-  if (app->filter_square2 (pt->a, app->filter_num_squares))
+  morgenstern_type_2_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[0][1], pt->a[1][1], pt->a[2][1], app->out);
+      app->display_record (pt->a[1][0], pt->a[1][1], pt->a[1][2], app->out);
+    }
+  else
+    {
+      morgenstern_type_2_calc_step_2 (pt);
+      if (app->filter_square2 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
 
-  morgenstern_type_3_calc (pt);
-  if (app->filter_square3 (pt->a, app->filter_num_squares))
+  morgenstern_type_3_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[0][1], pt->a[1][1], pt->a[2][1], app->out);
+      app->display_record (pt->a[2][2], pt->a[1][1], pt->a[0][0], app->out);
+    }
+  else
+    {
+      morgenstern_type_3_calc_step_2 (pt);
+      if (app->filter_square3 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
 
-  morgenstern_type_4_calc (pt);
-  if (app->filter_square4 (pt->a, app->filter_num_squares))
+  morgenstern_type_4_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[0][1], pt->a[2][2], pt->a[1][0], app->out);
+      app->display_record (pt->a[0][1], pt->a[2][0], pt->a[1][2], app->out);
+    }
+  else
+    {
+      morgenstern_type_4_calc_step_2 (pt);
+      if (app->filter_square4 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
 
-  morgenstern_type_5_calc (pt);
-  if (app->filter_square5 (pt->a, app->filter_num_squares))
+  morgenstern_type_5_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[1][0], pt->a[0][2], pt->a[2][1], app->out);
+      app->display_record (pt->a[1][2], pt->a[0][0], pt->a[2][1], app->out);
+    }
+  else
+    {
+      morgenstern_type_5_calc_step_2 (pt);
+      if (app->filter_square5 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
 
-  morgenstern_type_6_calc (pt);
-  if (app->filter_square6 (pt->a, app->filter_num_squares))
+  morgenstern_type_6_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[1][2], pt->a[0][0], pt->a[2][1], app->out);
+      app->display_record (pt->a[0][1], pt->a[2][0], pt->a[1][2], app->out);
+    }
+  else
+    {
+      morgenstern_type_6_calc_step_2 (pt);
+      if (app->filter_square6 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
 
-  morgenstern_type_7_calc (pt);
-  if (app->filter_square7 (pt->a, app->filter_num_squares))
+  morgenstern_type_7_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[1][0], pt->a[0][2], pt->a[2][1], app->out);
+      app->display_record (pt->a[0][1], pt->a[2][2], pt->a[1][0], app->out);
+    }
+  else
+    {
+      morgenstern_type_7_calc_step_2 (pt);
+      if (app->filter_square7 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
 
-  morgenstern_type_8_calc (pt);
-  if (app->filter_square8 (pt->a, app->filter_num_squares))
+  morgenstern_type_8_calc_step_1 (pt);
+  if (app->threesq)
     {
-      ret = 1;
-      if (!app->mnpr)
-        app->display_square (pt->a, app->out);
-      else
-        return ret;
+      app->display_record (pt->a[0][1], pt->a[1][1], pt->a[2][1], app->out);
+      app->display_record (pt->a[2][0], pt->a[1][1], pt->a[0][2], app->out);
+    }
+  else
+    {
+      morgenstern_type_8_calc_step_2 (pt);
+      if (app->filter_square8 (pt->a, app->filter_num_squares))
+        {
+          ret = 1;
+          if (!app->mnpr)
+            app->display_square (pt->a, app->out);
+          else
+            return ret;
+        }
     }
   return ret;
 }
@@ -176,6 +250,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "mnpr", 'p', 0, 0, "Show the coprime pair instead of the magic square"},
+  { "3sq", 'q', 0, 0, "Generate 3 square progressions instead of squares"},
   { 0 }
 };
 
@@ -185,6 +260,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_morgenstern_search_mnpr_12345678_t *app = (struct fv_app_morgenstern_search_mnpr_12345678_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->threesq = 1;
+      break;
     case 'p':
       app->mnpr = 1;
       break;
@@ -205,6 +283,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'o':
       app->display_square = display_binary_square_record;
       app->dump_record = display_binary_four_record;
+      app->display_record = binary_display_threesq;
       break;
     case ARGP_KEY_ARG:
       if (app->num_args == 1)
@@ -250,6 +329,7 @@ main (int argc, char **argv)
   app.out = stdout;
   app.read_record = read_four_numbers_from_stream;
   app.dump_record = display_four_record;
+  app.display_record = display_threesq;
   argp_parse (&argp, argc, argv, 0, 0, &app);
 
   return fituvalu_morgenstern_search_mnpr_12345678

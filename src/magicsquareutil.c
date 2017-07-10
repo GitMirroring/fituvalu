@@ -1096,3 +1096,23 @@ morgenstern_search_dual_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t,
     }
   free (in2recs);
 }
+
+void
+display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out)
+{
+  display_textual_number_no_newline (a, out);
+  fprintf (out, ", ");
+  display_textual_number_no_newline (b, out);
+  fprintf (out, ", ");
+  display_textual_number_no_newline (c, out);
+  fprintf (out, "\n");
+}
+
+void
+binary_display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out)
+{
+  mpz_out_raw (out, a);
+  mpz_out_raw (out, b);
+  mpz_out_raw (out, c);
+  fflush (out);
+}
