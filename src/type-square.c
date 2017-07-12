@@ -62,9 +62,6 @@ and so on.
 
 */
 
-static int
-get_type_from_signature (int signature, int num_squares)
-{
   int types[512] =  /* 3x3 means 9 bits total which means a size of 2^9 */
     {
       /* no squares */
@@ -599,7 +596,52 @@ get_type_from_signature (int signature, int num_squares)
       /* nine squares */
       [0b111111111] = 1,
     };
+
+static int
+get_type_from_signature (int signature, int num_squares)
+{
   return types[signature];
+}
+
+static int
+count_set_bits (int i)
+{
+  return __builtin_popcount (i);
+}
+
+static void
+show_type (int num_squares, int type, FILE *out)
+{
+  for (int i = 0; i < 512; i++)
+    {
+      if (count_set_bits (i) == num_squares && types[i] == type)
+        {
+          int num = i;
+          int mask = 256;
+          int s[3][3];
+          memset (s, 0, sizeof (s));
+          int row = 0;
+          for (int j = 0; j < 9; j++)
+            {
+              mask = mask >> 1;
+              s[row][j % 3] = num & mask ? 1 : 0;
+              if (j % 3 == 2)
+                row++;
+            }
+          printf("  +---+---+---+\n");
+          printf("  | %c | %c | %c |\n", s[0][0] ? 'X' : ' ',
+                 s[0][1] ? 'X' : ' ', s[0][2] ? 'X' : ' ');
+          printf("  +---+---+---+\n");
+          printf("  | %c | %c | %c |\n", s[1][0] ? 'X' : ' ',
+                 s[1][1] ? 'X' : ' ', s[1][2] ? 'X' : ' ');
+          printf("  +---+---+---+\n");
+          printf("  | %c | %c | %c |\n", s[2][0] ? 'X' : ' ',
+                 s[2][1] ? 'X' : ' ', s[2][2] ? 'X' : ' ');
+          printf("  +---+---+---+\n");
+
+          break;
+        }
+    }
 }
 
 static error_t
@@ -609,6 +651,13 @@ parse_opt (int key, char *arg, struct argp_state *state)
   int type, square;
   switch (key)
     {
+    case 's':
+      if (sscanf (arg, "%d:%d", &square, &type) != 2)
+        argp_error (state, "bad format in -f.  "
+                    "\"expecting NUM_SQUARES:TYPE\".");
+      show_type (square, type, stdout);
+      exit (1);
+      break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
       break;
@@ -710,8 +759,9 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "-no-show-squares", 'n', 0, 0, "Just show the type, and not the number of squares."},
-  { "filter", 'f', "NUM_SQUARES:TYPE", 0, "Show the magic squares that have this number of perfect squares, and type."},
+  { "-no-show-squares", 'n', 0, 0, "Just show the type, and not the number of squares"},
+  { "filter", 'f', "NUM_SQUARES:TYPE", 0, "Show the magic squares that have this number of perfect squares, and type"},
+  { "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a representation of TYPE"},
   { 0 }
 };
 
