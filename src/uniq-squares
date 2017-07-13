@@ -55,7 +55,7 @@ if [ "x$inbinary" == "x" ]; then
 else
   convert-binary-gmp-records-to-text <&0 | sort -n >$sortfile
 fi
-cat $sortfile | uniq > $uniqfile
+cat $sortfile | check-square | uniq > $uniqfile
 rm $sortfile
 cat $uniqfile | reduce-square | sort -n | uniq >$tmpfile
 rm $uniqfile

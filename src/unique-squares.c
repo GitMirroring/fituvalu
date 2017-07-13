@@ -133,6 +133,34 @@ remove_dups (struct fv_app_unique_squares_t *app)
   if (app->numrecs > 1 &&
       compar (&app->recs[app->numrecs-1], &app->recs[app->numrecs-2]) != 0)
     {
+      if (app->numrecs > 2)
+        {
+          if (compar (&app->recs[app->numrecs-2], &app->recs[app->numrecs-3]) != 0)
+            {
+              newrec = realloc (newrec, (newnumrecs + 1) * sizeof (struct rec));
+              for (int j = 0; j < 9; j++)
+                mpz_init_set (newrec[newnumrecs].sq[j],
+                              app->recs[app->numrecs-2].sq[j]);
+              newnumrecs++;
+            }
+        }
+      else
+        {
+          newrec = realloc (newrec, (newnumrecs + 1) * sizeof (struct rec));
+          for (int j = 0; j < 9; j++)
+            mpz_init_set (newrec[newnumrecs].sq[j],
+                          app->recs[app->numrecs-2].sq[j]);
+          newnumrecs++;
+        }
+      newrec = realloc (newrec, (newnumrecs + 1) * sizeof (struct rec));
+      for (int j = 0; j < 9; j++)
+        mpz_init_set (newrec[newnumrecs].sq[j],
+                      app->recs[app->numrecs-1].sq[j]);
+      newnumrecs++;
+    }
+  else if (app->numrecs > 2 &&
+      compar (&app->recs[app->numrecs-1], &app->recs[app->numrecs-3]) != 0)
+    {
       newrec = realloc (newrec, (newnumrecs + 1) * sizeof (struct rec));
       for (int j = 0; j < 9; j++)
         mpz_init_set (newrec[newnumrecs].sq[j],
@@ -222,6 +250,7 @@ fituvalu_unique_squares (struct fv_app_unique_squares_t *app, FILE *in, FILE *ou
     }
   qsort (irec, numirecs, sizeof (struct irec), compar_irec);
 
+  //is *this* record different than the *next* record?
   int first_found = 0;
   for (int i = 0; i < numirecs - 1; i++)
     {
@@ -231,11 +260,17 @@ fituvalu_unique_squares (struct fv_app_unique_squares_t *app, FILE *in, FILE *ou
           first_found = 1;
         }
     }
-  if (compar_irec (&irec[numirecs-1], &irec[numirecs-2]) != 0)
+  if (compar_irec (&irec[numirecs-1], &irec[numirecs-2]) != 0 && numirecs > 1)
+    {
+      app->display_record (app->recs[irec[numirecs-2].idx].sq, out);
+      first_found = 1;
+    }
+  else if (numirecs > 1)
     {
       app->display_record (app->recs[irec[numirecs-1].idx].sq, out);
       first_found = 1;
     }
+
   if (!first_found)
     app->display_record (app->recs[0].sq, out);
 
