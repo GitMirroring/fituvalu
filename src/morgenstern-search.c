@@ -145,7 +145,7 @@ search_3sq (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
       morgenstern_type_8_calc_step_1 (pt);
       if (app->threads > 1)
         pthread_mutex_lock(&app->display_lock);
-      app->display_record (pt->a[0][1], pt->a[1][1], pt->a[2][1], app->out);
+      app->display_record (pt->a[2][1], pt->a[1][1], pt->a[0][1], app->out);
       app->display_record (pt->a[2][0], pt->a[1][1], pt->a[0][2], app->out);
       if (app->threads > 1)
         pthread_mutex_unlock(&app->display_lock);

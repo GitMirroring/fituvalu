@@ -188,6 +188,21 @@ create_square (struct fv_app_3sq_pair_search_t *app, mpz_t *a, mpz_t *b, FILE *o
       create_morgenstern_type_4 (a, b, s);
       app->display_square (s, out);
     }
+  else if (mpz_cmp (a[2], b[2]) == 0)
+    {
+      mpz_t swap;
+      mpz_init (swap);
+
+      mpz_set (swap, a[0]);
+      mpz_set (a[0], a[2]);
+      mpz_set (a[2], swap);
+      mpz_set (swap, b[0]);
+      mpz_set (b[0], b[2]);
+      mpz_set (b[2], swap);
+      create_morgenstern_type_4 (a, b, s);
+      app->display_square (s, out);
+      mpz_clear (swap);
+    }
   else if (mpz_cmp (a[2], b[0]) == 0)
     {
       mpz_t swap;
@@ -275,9 +290,25 @@ converge_and_create (struct fv_app_3sq_pair_search_t *app, mpz_t *a, mpz_t *b, F
           mpz_set (d[i], b[i]);
         }
       if (mpz_cmp (c[0], d[0]) < 0)
-        converge (app, c, d, 0, out);
+        {
+          converge (app, c, d, 0, out);
+          for (int i = 0; i < 3; i++)
+            {
+              mpz_set (c[i], a[i]);
+              mpz_set (d[i], b[i]);
+            }
+          converge (app, c, d, 2, out);
+        }
       else
-        converge (app, d, c, 0, out);
+        {
+          converge (app, d, c, 0, out);
+          for (int i = 0; i < 3; i++)
+            {
+              mpz_set (c[i], a[i]);
+              mpz_set (d[i], b[i]);
+            }
+          converge (app, d, c, 2, out);
+        }
 
       mpz_add (app->advsq, app->advsq, root);
       mpz_add (app->advsq, app->advsq, root);
