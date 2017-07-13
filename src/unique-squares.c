@@ -130,6 +130,23 @@ remove_dups (struct fv_app_unique_squares_t *app)
       newnumrecs++;
     }
 
+  if (compar (&app->recs[app->numrecs-1], &app->recs[app->numrecs-2]) != 0 && app->numrecs > 1)
+    {
+      newrec = realloc (newrec, (newnumrecs + 1) * sizeof (struct rec));
+      for (int j = 0; j < 9; j++)
+        mpz_init_set (newrec[newnumrecs].sq[j],
+                      app->recs[app->numrecs-1].sq[j]);
+      newnumrecs++;
+    }
+  else if (app->numrecs > 1)
+    {
+      newrec = realloc (newrec, (newnumrecs + 1) * sizeof (struct rec));
+      for (int j = 0; j < 9; j++)
+        mpz_init_set (newrec[newnumrecs].sq[j],
+                      app->recs[app->numrecs-2].sq[j]);
+      newnumrecs++;
+    }
+  /*
   if (app->numrecs > 1 &&
       compar (&app->recs[app->numrecs-1], &app->recs[app->numrecs-2]) != 0)
     {
@@ -167,6 +184,7 @@ remove_dups (struct fv_app_unique_squares_t *app)
                       app->recs[app->numrecs-1].sq[j]);
       newnumrecs++;
     }
+    */
 
   //free old list
   for (int i = 0; i < app->numrecs; i++)
@@ -262,13 +280,13 @@ fituvalu_unique_squares (struct fv_app_unique_squares_t *app, FILE *in, FILE *ou
     }
   if (compar_irec (&irec[numirecs-1], &irec[numirecs-2]) != 0 && numirecs > 1)
     {
-      app->display_record (app->recs[irec[numirecs-2].idx].sq, out);
+      app->display_record (app->recs[irec[numirecs-1].idx].sq, out);
       first_found = 1;
     }
   else if (numirecs > 1)
     {
-      app->display_record (app->recs[irec[numirecs-1].idx].sq, out);
-      first_found = 1;
+       app->display_record (app->recs[irec[numirecs-2].idx].sq, out);
+       first_found = 1;
     }
 
   if (!first_found)
