@@ -23,6 +23,7 @@
 
 struct fv_app_3sq_pair_search_t
 {
+  int pairs;
   int inmem;
   FILE *infile;
   int flipflops;
@@ -180,13 +181,24 @@ create_square (struct fv_app_3sq_pair_search_t *app, mpz_t *a, mpz_t *b, FILE *o
       create_morgenstern_type_3 (a, b, s);
       app->display_square (s, out);
 
-
       mpz_clear (swap);
     }
   else if (mpz_cmp (a[0], b[0]) == 0)
     {
       create_morgenstern_type_4 (a, b, s);
       app->display_square (s, out);
+    }
+  else if (mpz_cmp (a[2], b[0]) == 0)
+    {
+      mpz_t swap;
+      mpz_init (swap);
+
+      mpz_set (swap, a[0]);
+      mpz_set (a[0], a[2]);
+      mpz_set (a[2], swap);
+      create_morgenstern_type_4 (a, b, s);
+      app->display_square (s, out);
+      mpz_clear (swap);
     }
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
@@ -197,6 +209,11 @@ static void
 converge (struct fv_app_3sq_pair_search_t *app, mpz_t *a, mpz_t *b, int j, FILE *out)
 {
   if (mpz_cmp (a[j], b[j]) == 0)
+    {
+      create_square (app, a, b, out);
+      return;
+    }
+  if (mpz_cmp (a[2], b[0]) == 0)
     {
       create_square (app, a, b, out);
       return;
@@ -301,6 +318,36 @@ pair_search (struct fv_app_3sq_pair_search_t *app, FILE *in, FILE *out)
   return 0;
 }
 
+static int
+pair_search2 (struct fv_app_3sq_pair_search_t *app, FILE *in, FILE *out)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3], b[3];
+
+  for (int i = 0; i < 3; i++)
+    mpz_inits (a[i], b[i], NULL);
+
+  while (1)
+    {
+      read = app->read_tuple (in, a, &line, &len);
+      if (read == -1)
+        break;
+      read = app->read_tuple (in, b, &line, &len);
+      if (read == -1)
+        break;
+      converge_and_create (app, a, b, out);
+    }
+
+  for (int i = 0; i < 3; i++)
+    mpz_clears (a[i], b[i], NULL);
+
+  if (line)
+    free (line);
+  return 0;
+}
+
 static void
 _pair_search_file (struct fv_app_3sq_pair_search_t *app, mpz_t *a, FILE *out)
 {
@@ -359,6 +406,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'p':
+      app->pairs = 1;
+      break;
     case 'm':
       app->inmem = 1;
       break;
@@ -394,21 +444,21 @@ parse_opt (int key, char *arg, struct argp_state *state)
           app->num_args++;
         }
       break;
-    case ARGP_KEY_NO_ARGS:
-      argp_error (state, "missing argument");
-      break;
     case ARGP_KEY_INIT:
       mpz_init (app->advsq);
       mpz_set_str (app->advsq, "4", 10);
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
-      if (app->num_args > 3 && !app->infile)
-        argp_error (state, "too many arguments");
-      else if (app->num_args < 3 && !app->infile)
-        argp_error (state, "too few arguments");
-      else if (!app->infile && app->num_args != 3)
-        argp_error (state, "missing argument");
+      if (!app->pairs)
+        {
+          if (app->num_args > 3 && !app->infile)
+            argp_error (state, "too many arguments");
+          else if (app->num_args < 3 && !app->infile)
+            argp_error (state, "too few arguments");
+          else if (!app->infile && app->num_args != 3)
+            argp_error (state, "missing argument");
+        }
       break;
     }
   return 0;
@@ -487,6 +537,10 @@ fituvalu_3sq_pair_search (struct fv_app_3sq_pair_search_t *app, FILE *in, FILE *
       else
         return -1;
     }
+  else if (app->pairs)
+    {
+      return pair_search2 (app, in, out);
+    }
   else
     {
       if (!app->infile)
@@ -505,6 +559,7 @@ options[] =
   { "advance", 'a', "NUM", OPTION_HIDDEN, "Advance the values by this square"},
   { "flip-flops", 'f', "NUM", OPTION_HIDDEN, "Try this many flip-flops"},
   { "mem", 'm', 0, 0, "Load numbers from FILE into memory"},
+  { "pairs", 'p', 0, 0, "Read in pairs of three square progressions"},
   { 0 }
 };
 

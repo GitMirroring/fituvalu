@@ -23,6 +23,7 @@
 
 struct fv_app_scissor_square_t
 {
+  int pairs;
   int filter;
   int inmem;
   FILE *infile;
@@ -210,6 +211,57 @@ generate_scissor_square (mpz_t sq[3][3], mpz_t *a, mpz_t *b)
 }
 
 static int
+pair_search2 (struct fv_app_scissor_square_t *app, FILE *in, FILE *out)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3], b[3];
+  mpz_t sq[3][3];
+
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (sq[i][j]);
+  for (int i = 0; i < 3; i++)
+    {
+      mpz_init (a[i]);
+      mpz_init (b[i]);
+    }
+
+  while (1)
+    {
+      read = app->read_tuple (in, a, &line, &len);
+      if (read == -1)
+        break;
+      read = app->read_tuple (in, b, &line, &len);
+      if (read == -1)
+        break;
+      if (generate_scissor_square (sq, a, b))
+        app->display_square (sq, out);
+      if (!app->no_warbird)
+        {
+          if (generate_warbird_square1 (sq, a, b))
+            app->display_square (sq, out);
+          if (generate_warbird_square2 (sq, a, b))
+            app->display_square (sq, out);
+        }
+    }
+
+  for (int i = 0; i < 3; i++)
+    {
+      mpz_clear (a[i]);
+      mpz_clear (b[i]);
+    }
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (sq[i][j]);
+
+  if (line)
+    free (line);
+  return 0;
+}
+
+static int
 pair_search (struct fv_app_scissor_square_t *app, mpz_t *target, FILE *in, FILE *out)
 {
   char *line = NULL;
@@ -323,6 +375,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_scissor_square_t *app = (struct fv_app_scissor_square_t *) state->input;
   switch (key)
     {
+    case 'p':
+      app->pairs = 1;
+      break;
     case 'f':
       app->filter = atoi (arg);
       break;
@@ -362,12 +417,15 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case ARGP_KEY_FINI:
       if (app->filter == -1)
         {
-          if (app->num_args > 3 && !app->infile)
-            argp_error (state, "too many arguments");
-          else if (app->num_args < 3 && !app->infile)
-            argp_error (state, "too few arguments");
-          else if (!app->infile && app->num_args != 3)
-            argp_error (state, "missing argument");
+          if (!app->pairs)
+            {
+              if (app->num_args > 3 && !app->infile)
+                argp_error (state, "too many arguments");
+              else if (app->num_args < 3 && !app->infile)
+                argp_error (state, "too few arguments");
+              else if (!app->infile && app->num_args != 3)
+                argp_error (state, "missing argument");
+            }
         }
       break;
     }
@@ -446,6 +504,7 @@ pair_mem_search (struct fv_app_scissor_square_t *app, struct rec *recs, int numr
     free (line);
   return 0;
 }
+
 int
 fituvalu_scissor_square (struct fv_app_scissor_square_t *app, FILE *in, FILE *out)
 {
@@ -465,6 +524,10 @@ fituvalu_scissor_square (struct fv_app_scissor_square_t *app, FILE *in, FILE *ou
       else
         return -1;
     }
+  else if (app->pairs)
+    {
+      return pair_search2 (app, in, out);
+    }
   else
     {
       if (!app->infile)
@@ -482,6 +545,7 @@ options[] =
   { "no-warbird", 'n', 0, 0, "Only try the scissor square method"},
   { "mem", 'm', 0, 0, "Load numbers from FILE into memory"},
   { "filter", 'f', "TYPE", 0, "Read in magic squares and only show squares of type 1 (scissor) or type 2 (warbird)"},
+  { "pairs", 'p', 0, 0, "Read in pairs of three square progressions"},
   { 0 }
 };
 
