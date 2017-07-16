@@ -25,7 +25,7 @@ struct fv_app_display_square_t
   int simple;
   int show_sums;
   int csvthree;
-  int magic_number;
+  int magic_number; //0 = no show, 1 = show on right, 2 = show on bottom
   int number_line;
   int cr_no_lf;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
@@ -87,7 +87,7 @@ get_magic_number_string (mpz_t a[3][3])
   mpz_add (sum, sum, a[0][2]);
   char buf[mpz_sizeinbase (sum, 10) + 2];
   mpz_get_str (buf, 10, sum);
-  asprintf (&s, "\tmagic number = %s", buf);
+  asprintf (&s, "magic number = %s", buf);
   mpz_clear (sum);
   return s;
 }
@@ -147,7 +147,7 @@ display_row (struct fv_app_display_square_t *app, int width, mpz_t a[3][3], int 
         count++;
       }
   if (extra)
-    fprintf (out, "|%s\n", extra);
+    fprintf (out, "|\t%s\n", extra);
   else
     fprintf (out, "|\n");
 }
@@ -163,12 +163,27 @@ display (struct fv_app_display_square_t *app, mpz_t a[3][3], FILE *out)
   display_row_border (width, out);
   display_row (app, width, a, 0, out, NULL);
   display_row_border (width, out);
-  display_row (app, width, a, 1, out, extra);
-  if (extra)
-    free (extra);
+  display_row (app, width, a, 1, out, app->magic_number == 1 ? extra : NULL);
   display_row_border (width, out);
   display_row (app, width, a, 2, out, NULL);
   display_row_border (width, out);
+  if (app->magic_number == 2)
+    {
+      int max = width * 3;
+      int len = strlen (extra);
+      if (len > max)
+        fprintf (out, "%s", extra);
+      else
+        {
+          int c = (max / 2) - (len / 2);
+          for (int i = 0; i < c; i++)
+            fprintf (out, " ");
+          fprintf (out, "%s", extra);
+        }
+      fprintf (out, "\n");
+    }
+  if (extra)
+    free (extra);
 }
 
 static void
@@ -436,6 +451,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_display_square_t *app = (struct fv_app_display_square_t *) state->input;
   switch (key)
     {
+    case 'b':
+      app->magic_number = 2;
+      break;
     case 'h':
       app->nohat = 1;
       break;
@@ -473,6 +491,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "simple", 'S', 0, 0, "Use simple formatting"},
   { "no-magic-number", 'N', 0, 0, "Don't show the magic number"},
+  { "magic-number-below", 'b', 0, 0, "Show the magic number below the square"},
   { "show-sums", 's', 0, 0, "Show row and column totals"},
   { "number-line", 'n', 0, 0, "Chart the numbers"},
   { "cr-no-lf", 'c', 0, 0, "With -n, redraw on the same line"},
