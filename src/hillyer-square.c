@@ -248,7 +248,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Generate a nearly-magic 3x3 square according to Lee Morgenstern's algorithm that employes hillyer's formula on multimagie.com.  These squares are generated from two input values on the standard input, K and L, separated by a comma.",
+  "Generate a nearly-magic 3x3 square according to Lee Morgenstern's algorithm that employs hillyer's formula on multimagie.com.  These squares are generated from two input values on the standard input, K and L, separated by a comma.",
   0
 };
 
