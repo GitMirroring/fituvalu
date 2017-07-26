@@ -20,8 +20,19 @@
 #include <gmp.h>
 #include "magicsquareutil.h"
 
+
+struct transform_rec
+{
+  int target_x, target_y;
+  int indices[2][2];
+};
 struct fv_app_fill_square_t
 {
+  FILE *transform_infile;
+  struct transform_rec * transforms;
+  int num_transforms;
+
+  int display_solution;
   int (*read_square)(FILE *, mpz_t (*s)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int empty;
@@ -84,7 +95,7 @@ check_lines (struct fv_app_fill_square_t *app, mpz_t s[3][3], mpz_t outsum)
 
 //fill in the zero at i,j
 static int
-solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n)
+solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n, int disp, FILE *out)
 {
   int count = 0;
   mpz_t sum;
@@ -107,6 +118,18 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n)
     {
       mpz_sub (s[i][j], n, sum);
       mpz_clear (sum);
+      if (disp)
+        {
+          for (int k = 0; k < 3; k++)
+            {
+              if (j == k)
+                continue;
+              if (z[i][k])
+                continue;
+              fprintf (out, "%d, %d, ", i, k);
+            }
+          fprintf (out, "%d, %d,\n", i, j);
+        }
       return 1;
     }
 
@@ -127,6 +150,18 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n)
     {
       mpz_sub (s[i][j], n, sum);
       mpz_clear (sum);
+      if (disp)
+        {
+          for (int k = 0; k < 3; k++)
+            {
+              if (j == k)
+                continue;
+              if (z[k][j])
+                continue;
+              fprintf (out, "%d, %d, ", k, j);
+            }
+          fprintf (out, "%d, %d,\n", i, j);
+        }
       return 1;
     }
   //do main diagonal
@@ -147,6 +182,18 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n)
         {
           mpz_sub (s[i][j], n, sum);
           mpz_clear (sum);
+          if (disp)
+            {
+              for (int k = 0; k < 3; k++)
+                {
+                  if (k == i && k == j)
+                    continue;
+                  if (z[k][k])
+                    continue;
+                  fprintf (out, "%d, %d, ", k, k);
+                }
+              fprintf (out, "%d, %d,\n", i, j);
+            }
           return 1;
         }
     }
@@ -168,6 +215,18 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n)
         {
           mpz_sub (s[i][j], n, sum);
           mpz_clear (sum);
+          if (disp)
+            {
+              for (int k = 0, l = 2; k < 3; k++, l--)
+                {
+                  if (k == i && l == j)
+                    continue;
+                  if (z[k][l])
+                    continue;
+                  fprintf (out, "%d, %d, ", k, l);
+                }
+              fprintf (out, "%d, %d,\n", i, j);
+            }
           return 1;
         }
     }
@@ -177,14 +236,14 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n)
 
 //fill in a zero, and return 1 if we did.
 static int
-solve_zeroes (mpz_t s[3][3], int (*z)[3][3], mpz_t n)
+solve_zeroes (mpz_t s[3][3], int (*z)[3][3], mpz_t n, int disp, FILE *out)
 {
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       {
         if ((*z)[i][j])
           {
-            if (solve_zero (s, *z, i, j, n))
+            if (solve_zero (s, *z, i, j, n, disp, out))
               {
                 (*z)[i][j] = 0;
                 return 1;
@@ -194,9 +253,78 @@ solve_zeroes (mpz_t s[3][3], int (*z)[3][3], mpz_t n)
   return 0;
 }
 
+static void
+get_magic_number (struct fv_app_fill_square_t *app, mpz_t s[3][3], mpz_t num)
+{
+  //we need the magic number. it is either s[1][1] times 3 or
+  //the sum of a row/column
+  if (mpz_cmp_si (s[1][1], app->empty) != 0)
+    {
+      mpz_mul_ui (num, s[1][1], 3);
+      return;
+    }
+  int zeroes[3][3];
+  memset (zeroes, 0, sizeof (zeroes));
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      zeroes[i][j] = mpz_cmp_si (s[i][j], app->empty) == 0;
+  //top row
+  if (zeroes[0][0] && zeroes[0][1] && zeroes[0][2])
+    {
+      for (int i = 0; i < 3; i++)
+        mpz_add (num, num, s[0][i]);
+      return;
+    }
+  //bottom row
+  if (zeroes[2][0] && zeroes[2][1] && zeroes[2][2])
+    {
+      for (int i = 0; i < 3; i++)
+        mpz_add (num, num, s[2][i]);
+      return;
+    }
+  //leftmost column
+  if (zeroes[0][0] && zeroes[1][0] && zeroes[2][0])
+    {
+      for (int i = 0; i < 3; i++)
+        mpz_add (num, num, s[i][0]);
+      return;
+    }
+  //rightmost column
+  if (zeroes[0][2] && zeroes[1][2] && zeroes[2][2])
+    {
+      for (int i = 0; i < 3; i++)
+        mpz_add (num, num, s[i][2]);
+      return;
+    }
+}
+
+static void
+transform_square (struct fv_app_fill_square_t *app, mpz_t s[3][3])
+{
+  mpz_t num;
+  mpz_init (num);
+  get_magic_number (app, s, num);
+
+  for (int i = 0; i < app->num_transforms; i++)
+    {
+      struct transform_rec *rec = &app->transforms[i];
+      mpz_set (s[rec->target_x][rec->target_y], num);
+      for (int j = 0; j < 2; j++)
+        mpz_sub (s[rec->target_x][rec->target_y],
+                 s[rec->target_x][rec->target_y],
+                 s[rec->indices[j][0]][rec->indices[j][1]]);
+    }
+  mpz_clear (num);
+}
+
 static int
 fill_square (struct fv_app_fill_square_t *app, mpz_t s[3][3], FILE *out)
 {
+  if (app->num_transforms)
+    {
+      transform_square (app, s);
+      return is_magic_square (s, 1);
+    }
   int zeroes[3][3];
   memset (zeroes, 0, sizeof (zeroes));
   for (int i = 0; i < 3; i++)
@@ -266,7 +394,7 @@ fill_square (struct fv_app_fill_square_t *app, mpz_t s[3][3], FILE *out)
     }
   while (1)
     {
-      if (!solve_zeroes (s, &zeroes, n))
+      if (!solve_zeroes (s, &zeroes, n, app->display_solution, out))
         break;
     }
   mpz_clear (n);
@@ -289,7 +417,7 @@ fituvalu_fill_square (struct fv_app_fill_square_t *app, FILE *stream, FILE *out)
       read = app->read_square (stream, &s, &line, &len);
       if (read == -1)
         break;
-      if (fill_square (app, s, out))
+      if (fill_square (app, s, out) && !app->display_solution)
         app->display_square (s, out);
     }
 
@@ -302,12 +430,71 @@ fituvalu_fill_square (struct fv_app_fill_square_t *app, FILE *stream, FILE *out)
   return 0;
 }
 
+static void
+read_in_transformations (struct fv_app_fill_square_t *app, FILE *in)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+
+  while (!feof (in))
+    {
+      app->transforms = realloc (app->transforms,
+                                 (app->num_transforms + 1) * sizeof (struct transform_rec));
+      for (int i = 0; i < 6; i++)
+        {
+          if (i == 6 - 1)
+            read = fv_getline (&line, &len, in);
+          else
+            read = fv_getdelim (&line, &len, ',', in);
+          if (read == -1)
+            break;
+          char *end = strpbrk (line, ",\n");
+          if (end)
+            *end = '\0';
+          switch (i)
+            {
+            case 0:
+              app->transforms[app->num_transforms].indices[0][0] = atoi (line);
+              break;
+            case 1:
+              app->transforms[app->num_transforms].indices[0][1] = atoi (line);
+              break;
+            case 2:
+              app->transforms[app->num_transforms].indices[1][0] = atoi (line);
+              break;
+            case 3:
+              app->transforms[app->num_transforms].indices[1][1] = atoi (line);
+              break;
+            case 4:
+              app->transforms[app->num_transforms].target_x = atoi (line);
+              break;
+            case 5:
+              app->transforms[app->num_transforms].target_y = atoi (line);
+              break;
+            }
+        }
+      app->num_transforms++;
+    }
+  app->num_transforms--;
+  free (line);
+}
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_fill_square_t *app = (struct fv_app_fill_square_t *) state->input;
   switch (key)
     {
+    case 't':
+      app->transform_infile = fopen (arg, "r");
+      if (!app->transform_infile)
+        argp_error (state, "could not open `%s' for reading (%m)", arg);
+      read_in_transformations (app, app->transform_infile);
+      break;
+    case 'd':
+      app->display_solution = 1;
+      break;
     case 'e':
       app->empty = atoi (arg);
       break;
@@ -327,9 +514,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "display-solution", 'd', 0, 0, "Display order in which cells are solved"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "empty", 'e', "NUM", 0, "Values marked as empty are NUM instead of zero"},
+  { "transform", 't', "FILE", 0, "Manually fill the square according to FILE"},
   { 0 }
 };
 
@@ -337,7 +526,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 9 numbers representing a partially-filled magic square from the standard input, and try to fill in the zeroes to make it magic.\vThis program only tries to fill in the magic square if the center square has a value, or there is a line already filled-in.",
+  "Accept 9 numbers representing a partially-filled magic square from the standard input, and try to fill in the zeroes to make it magic.\vThis program only tries to fill in the magic square if the center square has a value, or there is a line already filled-in.  --display-solution shows the order in which cells (represented by x,y pairs) are summed and then subtracted from the magic number.  This option provides the input data for the --transform option.",
   0
 };
 
