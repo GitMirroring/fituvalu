@@ -1,0 +1,30 @@
+#!/bin/bash
+# Copyright (C) 2017 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+cat << EOF >$expected
+1849, 11449, 9409, 15129, 7569, 9, 5729, 3689, 13289, 
+EOF
+
+
+#generating our results
+
+tmpfile=`mktemp`
+echo "0,0,0,15129,7569,9,5729,0,0" | $bindir/fill-square -d > $tmpfile
+echo "0,0,0,15129,7569,9,5729,0,0" | $bindir/fill-square -t $tmpfile
+
+#0094.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0094.log
+retval=$?
+
+#cleanup
+rm $tmpfile
+rm $expected
+exit $retval
