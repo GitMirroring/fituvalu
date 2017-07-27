@@ -21,6 +21,7 @@
 
 struct fv_app_search_six_two_t
 {
+  int empty;
   int num_args;
   FILE *infile;
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
@@ -33,6 +34,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_six_two_t *app = (struct fv_app_search_six_two_t *) state->input;
   switch (key)
     {
+    case 'e':
+      app->empty = atoi (arg);
+      break;
     case 'i':
       app->read_numbers = binary_read_numbers_from_stream;
       break;
@@ -51,6 +55,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_NO_ARGS:
       app->infile = stdin;
+      break;
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     }
   return 0;
@@ -84,11 +91,11 @@ sq_seq (struct fv_app_search_six_two_t *app, mpz_t start, mpz_t finish, mpz_t s[
 }
 
 static void
-clear_square (mpz_t s[3][3])
+clear_square (struct fv_app_search_six_two_t *app, mpz_t s[3][3])
 {
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
-      mpz_set_ui (s[i][j], 0);
+      mpz_set_si (s[i][j], app->empty);
 }
 
 static void
@@ -102,13 +109,13 @@ create_square (struct fv_app_search_six_two_t *app, mpz_t a[3], mpz_t s[3][3], F
   mpz_set (s[1][1], a[1]);
   mpz_set (s[0][2], a[2]);
   sq_seq (app, one, a[0], s, out, 1, 2);
-  mpz_set_ui (s[1][2], 0);
+  mpz_set_si (s[1][2], app->empty);
 
   mpz_set (s[2][0], a[0]);
   mpz_set (s[1][1], a[1]);
   mpz_set (s[0][2], a[2]);
   sq_seq (app, one, a[0], s, out, 1, 0);
-  mpz_set_ui (s[1][0], 0);
+  mpz_set_si (s[1][0], app->empty);
 
   mpz_clear (one);
 }
@@ -125,7 +132,7 @@ fituvalu_search_six_two (struct fv_app_search_six_two_t *app, FILE *out)
     for (int j = 0; j < 3; j++)
       mpz_init (s[i][j]);
 
-  clear_square (s);
+  clear_square (app, s);
   for (int i = 0; i < 3; i++)
     mpz_init (a[i]);
   while (1)
@@ -151,6 +158,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "empty", 'e', "NUM", 0, "Values marked as empty are NUM instead of zero"},
   { 0 }
 };
 
