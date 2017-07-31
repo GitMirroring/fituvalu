@@ -33,11 +33,21 @@ fituvalu_generate_abc (struct fv_app_generate_abc_t *app, FILE *in, FILE *out)
   mpz_t a[3];
   mpz_inits (a[0], a[1], a[2], NULL);
   for (mpz_set_ui (a[0], 2); mpz_cmp (a[0], app->max) < 0; mpz_add_ui (a[0], a[0], 2))
-    for (mpz_set_ui (a[1], 2); mpz_cmp (a[1], app->max) < 0; mpz_add_ui (a[1], a[1], 2))
-      for (mpz_set_ui (a[2], 1); mpz_cmp (a[2], app->max) < 0; mpz_add_ui (a[2], a[2], 2))
+    {
+      for (mpz_set_ui (a[1], 2); mpz_cmp (a[1], app->max) < 0; mpz_add_ui (a[1], a[1], 2))
         {
-          app->display_numbers (a, 3, out);
+          if (mpz_cmp (a[0], a[1]) == 0)
+            continue;
+          for (mpz_set_ui (a[2], 1); mpz_cmp (a[2], app->max) < 0; mpz_add_ui (a[2], a[2], 2))
+            {
+              if (mpz_cmp (a[2], a[1]) == 0)
+                continue;
+              if (mpz_cmp (a[2], a[0]) == 0)
+                continue;
+              app->display_numbers (a, 3, out);
+            }
         }
+    }
   mpz_clears (a[0], a[1], a[2], NULL);
   return 0;
 }
