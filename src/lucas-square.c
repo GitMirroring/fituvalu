@@ -22,6 +22,7 @@
 
 struct fv_app_lucas_square_t
 {
+  int sixormore;
   int invert;
   int show_abc;
   int from_abc;
@@ -138,6 +139,65 @@ lucas_square (struct fv_app_lucas_square_t *app, FILE *in, FILE *out)
   return 0;
 }
 
+static int
+generate_six_lucas_square (mpz_t a[3][3], mpz_t *abc)
+{
+  int count = 0;
+  mpz_t absum, abdif;
+  mpz_inits (absum, abdif, NULL);
+  mpz_add (absum, abc[0], abc[1]);
+  mpz_sub (abdif, abc[0], abc[1]);
+  mpz_set (a[1][1], abc[2]);
+  if (mpz_perfect_square_p (a[1][1]))
+    count++;
+  mpz_sub (a[0][0], abc[2], abc[1]);
+  if (mpz_perfect_square_p (a[0][0]))
+    count++;
+  mpz_add (a[0][1], abc[2], absum);
+  if (mpz_perfect_square_p (a[0][1]))
+    count++;
+  mpz_sub (a[0][2], abc[2], abc[0]);
+  if (mpz_perfect_square_p (a[0][2]))
+    count++;
+  mpz_sub (a[1][0], abc[2], abdif);
+  if (mpz_perfect_square_p (a[1][0]))
+    count++;
+  if (count < 2)
+    {
+      mpz_clears (absum, abdif, NULL);
+      return 0;
+    }
+  mpz_add (a[1][2], abc[2], abdif);
+  if (mpz_perfect_square_p (a[1][2]))
+    count++;
+  if (count < 3)
+    {
+      mpz_clears (absum, abdif, NULL);
+      return 0;
+    }
+  mpz_add (a[2][0], abc[2], abc[0]);
+  if (mpz_perfect_square_p (a[2][0]))
+    count++;
+  if (count < 4)
+    {
+      mpz_clears (absum, abdif, NULL);
+      return 0;
+    }
+  mpz_sub (a[2][1], abc[2], absum);
+  if (mpz_perfect_square_p (a[2][1]))
+    count++;
+  if (count < 5)
+    {
+      mpz_clears (absum, abdif, NULL);
+      return 0;
+    }
+  mpz_add (a[2][2], abc[2], abc[1]);
+  if (mpz_perfect_square_p (a[2][2]))
+    count++;
+  mpz_clears (absum, abdif, NULL);
+  return count >= 6;
+}
+
 static void
 generate_lucas_square (mpz_t a[3][3], mpz_t *abc)
 {
@@ -194,12 +254,55 @@ generate_lucas_squares (struct fv_app_lucas_square_t *app, FILE *in, FILE *out)
   return 0;
 }
 
+static int
+generate_six_lucas_squares (struct fv_app_lucas_square_t *app, FILE *in, FILE *out)
+{
+  int count = 0;
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3][3];
+  mpz_t abc[3];
+
+  int i, j;
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+
+  for (i = 0; i < 3; i++)
+    mpz_init (abc[i]);
+  while (1)
+    {
+      read = app->read_numbers (in, abc, &line, &len);
+      if (read == -1)
+        break;
+      if (generate_six_lucas_square (a, abc))
+        app->display_square (a, out);
+    }
+
+  for (i = 0; i < 3; i++)
+    mpz_clear (abc[i]);
+
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+
+  if (line)
+    free (line);
+  return 0;
+}
+
+
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_lucas_square_t *app = (struct fv_app_lucas_square_t *) state->input;
   switch (key)
     {
+    case '6':
+      app->sixormore = 1;
+      break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
       app->read_numbers = binary_read_three_numbers_from_stream;
@@ -223,8 +326,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
 int
 fituvalu_lucas_square (struct fv_app_lucas_square_t *app, FILE *in, FILE *out)
 {
-  if (app->from_abc)
+  if (app->from_abc && !app->sixormore)
     generate_lucas_squares (app, in, out);
+  else if (app->from_abc && app->sixormore)
+    generate_six_lucas_squares (app, in, out);
   else
     return lucas_square (app, in, out);
   return 0;
@@ -238,6 +343,7 @@ options[] =
   { "inverse", 'v', 0, 0, "Show the squares that are not in the lucas family"},
   { "show-abc", 'a', 0, 0, "Instead of the showing the square, show the A, B, and C values"},
   { "from-abc", 'f', 0, 0, "Make a square from A, B, C values"},
+  { "six-or-more", '6', 0, 0, "With -f, show squares with 6+ perfect squares"},
   { 0 }
 };
 
