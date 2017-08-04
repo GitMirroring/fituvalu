@@ -59,7 +59,7 @@ bin_PROGRAMS = \
 	     walk-3sq-progression \
 	     morgenstern-search-mnpr generate-mnpr \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
-	     no-two-same gen-abc
+	     no-two-same
 
 noinst_LTLIBRARIES = libmagicsquareutil.la
 
@@ -326,9 +326,6 @@ fill_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 no_two_same_SOURCES = no-two-same.c
 no_two_same_LDADD = -lm libmagicsquareutil.la -lpthread
-
-gen_abc_SOURCES = gen-abc.c
-gen_abc_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_diag_unfilled_square_SOURCES = gen-diag-unfilled-square.c
 gen_diag_unfilled_square_LDADD = -lm libmagicsquareutil.la -lpthread
