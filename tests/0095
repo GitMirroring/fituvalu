@@ -1,0 +1,29 @@
+#!/bin/bash
+# Copyright (C) 2017 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+datafile=`mktemp $builddir/fituvalu.XXXXXX`
+$bindir/seq-morgenstern-mn 100 > $datafile
+numlines=`cat $datafile | wc -l`
+
+
+seq $numlines | $bindir/morgenstern-search -1 -2 -3 -4 -5 -6 -7 -8 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump | sort -n | uniq > $expected
+
+#generating our results
+seq $numlines | $bindir/morgenstern-search -8 -7 -6 -5 -4 -3 -2 -1 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump | sort -n | uniq
+rm $datafile
+
+#0095.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0095.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

@@ -146,6 +146,7 @@ struct morgenstern_per_thread_data_t
   mpz_t a[3][3];
   mpz_t x1, _y1, z1, m12, n12, x2, y2, z2, m22, n22,
         yx1dif, yx1sum, yx2dif, yx2sum;
+  int prev_type;
 };
 void * morgenstern_per_thread_init();
 void morgenstern_per_thread_destroy (void *p);
