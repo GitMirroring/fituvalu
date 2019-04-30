@@ -112,9 +112,8 @@ process_records (struct fv_app_find_3sq_sdt_t *app, struct tuple_t *records, int
                     display_binary_number (&records[k].diff, out);
                   else
                     {
-                      char buf[mpz_sizeinbase (records[k].diff, 10) + 2];
-                      mpz_get_str (buf, 10, records[k].diff);
-                      fprintf (out, "%s, ", buf);
+                      display_textual_number_no_newline (records[k].diff, out);
+                      fprintf (out, ", ");
                     }
                 }
               app->dump_func (a, &root, out);

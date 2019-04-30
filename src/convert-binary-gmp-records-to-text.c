@@ -26,6 +26,7 @@ struct fv_app_convert_records_t
   int to_binary;
   int ull;
   int num_columns;
+  char delim;
 };
 
 static void
@@ -49,7 +50,7 @@ convert_binary_gmp_records (struct fv_app_convert_records_t *app, FILE *in, FILE
       read = mpz_inp_raw (i, in);
       if (!read)
         break;
-      dump_num (&i, out);
+      display_textual_number_no_newline (i, out);
       fprintf (out, ", ");
       if (count == app->num_columns)
         {
@@ -94,12 +95,12 @@ convert_text_records_to_gmp (struct fv_app_convert_records_t *app, FILE *in, FIL
       for (int i = 0; i < app->num_columns; i++)
         {
           if (i < app->num_columns - 1)
-            read = fv_getdelim (&line, &len, ',', in);
+            read = fv_getdelim (&line, &len, app->delim, in);
           else
             read = fv_getline (&line, &len, in);
           if (read == -1)
             break;
-          char *comma = strchr (line, ',');
+          char *comma = strchr (line, app->delim);
           if (comma)
             *comma = '\0';
           mpz_set_str (n, line, 10);
@@ -127,13 +128,13 @@ convert_text_records_to_ull (struct fv_app_convert_records_t *app, FILE *in, FIL
       for (int i = 0; i < app->num_columns; i++)
         {
           if (i < app->num_columns - 1)
-            read = fv_getdelim (&line, &len, ',', in);
+            read = fv_getdelim (&line, &len, app->delim, in);
           else
             read = fv_getline (&line, &len, in);
           if (read == -1)
             break;
 
-          char *comma = strchr (line, ',');
+          char *comma = strchr (line, app->delim);
           if (comma)
             *comma = '\0';
           n = strtoull (line, &end, 10);
@@ -162,8 +163,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'n':
       app->num_columns = atoi (arg);
       break;
+    case 'd':
+      app->delim = arg[0];
+      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      app->delim = ',';
       break;
     }
   return 0;
@@ -195,6 +200,7 @@ options[] =
   { "num-columns", 'n', "NUM", 0, "A record has NUM columns (default 9)"},
   { "inverse", 'i', 0, 0, "Convert to binary instead"},
   { "ull", 'l', 0, 0, "Instead of GMP numbers use unsigned long longs"},
+  { "delimiter", 'd', "DELIM", 0, "Numbers are separated by DELIM rather than comma." },
   { 0 }
 };
 

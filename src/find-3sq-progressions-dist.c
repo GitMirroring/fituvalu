@@ -69,9 +69,8 @@ gen_3sq (struct fv_app_find_3sq_progressions_dist_t *app, FILE *out)
                     mpz_out_raw (out, sum);
                   else
                     {
-                      char buf[mpz_sizeinbase (sum, 10) + 2];
-                      mpz_get_str (buf, 10, sum);
-                      fprintf (out, "%s, ", buf);
+                      display_textual_number_no_newline (sum, out);
+                      fprintf (out, ", ");
                     }
                   mpz_clear (sum);
                 }
@@ -82,9 +81,8 @@ gen_3sq (struct fv_app_find_3sq_progressions_dist_t *app, FILE *out)
                     mpz_out_raw (out, app->distance);
                   else
                     {
-                      char buf[mpz_sizeinbase (app->distance, 10) + 2];
-                      mpz_get_str (buf, 10, app->distance);
-                      fprintf (out, "%s, ", buf);
+                      display_textual_number_no_newline (app->distance, out);
+                      fprintf (out, ", ");
                     }
                 }
               if (app->showroot)

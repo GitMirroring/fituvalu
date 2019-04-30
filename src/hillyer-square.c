@@ -151,15 +151,11 @@ hillyer (struct fv_app_hillyer_square_t *app, FILE *in, FILE *out)
           mpf_clears (sum1f, sum2f, ratio, NULL);
 
             {
-              char buf[mpz_sizeinbase (k, 10) + 2];
-              mpz_get_str (buf, 10, k);
-              fprintf (out, "%s, ", buf);
+              display_textual_number_no_newline (k, out);
+              fprintf (out, ", ");
             }
             {
-              char buf[mpz_sizeinbase (l, 10) + 2];
-              mpz_get_str (buf, 10, l);
-              fprintf (out, "%s\n", buf);
-              fflush (out);
+              display_textual_number (&l, out);
             }
           mpz_clears (sum1, sum2, NULL);
         }

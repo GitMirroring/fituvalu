@@ -111,6 +111,11 @@ is_magic_square (mpz_t a[3][3], int distinct)
 int
 read_square_from_stream (FILE *stream, mpz_t (*a)[3][3], char **line, size_t *len)
 {
+  char s[3];
+  char delim = ',';
+  s[0] = delim;
+  s[1] = '\n';
+  s[2] = '\0';
   int i, j;
   ssize_t read;
   for (i = 0; i < 3; i++)
@@ -120,10 +125,10 @@ read_square_from_stream (FILE *stream, mpz_t (*a)[3][3], char **line, size_t *le
           if (i == 2 && j == 2)
             read = fv_getline (line, len, stream);
           else
-            read = fv_getdelim (line, len, ',', stream);
+            read = fv_getdelim (line, len, delim, stream);
           if (read == -1)
             break;
-          char *end = strpbrk (*line, ",\n");
+          char *end = strpbrk (*line, s);
           if (end)
             *end = '\0';
           mpz_set_str ((*a)[i][j], *line, 10);
@@ -155,9 +160,13 @@ binary_read_square_from_stream (FILE *stream, mpz_t (*a)[3][3], char **s, size_t
   return read;
 }
 
-int
-read_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, size_t *len)
+static int
+read_numbers_from_stream_delim (FILE *stream, mpz_t *a, int size, char **line, size_t *len, char delim)
 {
+  char s[3];
+  s[0] = delim;
+  s[1] = '\n';
+  s[2] = '\0';
   int i;
   ssize_t read = 0;
   for (i = 0; i < size; i++)
@@ -165,15 +174,27 @@ read_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, size_t 
       if (i == size - 1)
         read = fv_getline (line, len, stream);
       else
-        read = fv_getdelim (line, len, ',', stream);
+        read = fv_getdelim (line, len, delim, stream);
       if (read == -1)
         break;
-      char *end = strpbrk (*line, ",\n");
+      char *end = strpbrk (*line, s);
       if (end)
         *end = '\0';
       mpz_set_str (a[i], *line, 10);
     }
   return read;
+}
+
+int
+read_tabbed_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, size_t *len)
+{
+  return read_numbers_from_stream_delim (stream, a, size, line, len, '\t');
+}
+
+int
+read_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, size_t *len)
+{
+  return read_numbers_from_stream_delim (stream, a, size, line, len, ',');
 }
 
 int
@@ -190,6 +211,18 @@ binary_read_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, 
   if (!read)
     read = -1;
   return read;
+}
+
+int
+read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len)
+{
+  return read_numbers_from_stream (stream, a, 2, line, len);
+}
+
+int
+binary_read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len)
+{
+  return binary_read_numbers_from_stream (stream, a, 2, line, len);
 }
 
 int
@@ -354,11 +387,12 @@ loop_and_run (void (*iterfunc)(mpz_t, mpz_t, mpz_t, unsigned long long, void (*)
 }
 
 static void
-dump_num (mpz_t *i, FILE *out)
+dump_num_to_stream (mpz_t *i, FILE *out)
 {
-  char buf[mpz_sizeinbase (*i, 10) + 2];
+  char *buf = malloc (mpz_sizeinbase (*i, 10) + 2);
   mpz_get_str (buf, 10, *i);
   fprintf (out, "%s", buf);
+  free (buf);
 }
 
 void
@@ -366,7 +400,7 @@ disp_record (mpz_t *vec, int size, FILE *out)
 {
   for (int i = 0; i < size; i++)
     {
-      dump_num (&vec[i], out);
+      dump_num_to_stream (&vec[i], out);
       fprintf (out, ", ");
     }
   fprintf (out, "\n");
@@ -378,6 +412,7 @@ disp_binary_record (mpz_t *vec, int size, FILE *out)
 {
   for (int i = 0; i < size; i++)
     mpz_out_raw (out, vec[i]);
+  fflush (out);
 }
 void
 display_three_record (mpz_t *progression, FILE *out)
@@ -403,12 +438,12 @@ display_three_record_with_root (mpz_t *progression, mpz_t *root, FILE *out)
 {
   for (int i = 0; i < 3; i++)
     {
-      dump_num (&progression[i], out);
+      dump_num_to_stream (&progression[i], out);
       fprintf (out, ", ");
     }
   if (mpz_cmp_ui (*root, 0) != 0)
     {
-      dump_num (root, out);
+      dump_num_to_stream (root, out);
       fprintf (out, ", ");
     }
   fprintf (out, "\n");
@@ -435,6 +470,7 @@ void
 display_nine_record (mpz_t *progression, FILE *out)
 {
   disp_record (progression, 9, out);
+  fflush (out);
 }
 
 void
@@ -448,9 +484,9 @@ display_binary_two_record (mpz_t *one, mpz_t *two, FILE *out)
 void
 display_two_record (mpz_t *one, mpz_t *two, FILE *out)
 {
-  dump_num (one, out);
+  dump_num_to_stream (one, out);
   fprintf (out, ", ");
-  dump_num (two, out);
+  dump_num_to_stream (two, out);
   fprintf (out, "\n");
   fflush (out);
 }
@@ -467,7 +503,7 @@ display_square_record (mpz_t s[3][3], FILE *out)
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       {
-        dump_num (&s[i][j], out);
+        dump_num_to_stream (&s[i][j], out);
         fprintf (out, ", ");
       }
   fprintf (out, "\n");
@@ -693,7 +729,7 @@ morgenstern_search_dual_binary (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz
 void
 display_textual_number (mpz_t *i, FILE *out)
 {
-  dump_num (i, out);
+  dump_num_to_stream (i, out);
   fprintf (out, "\n");
   fflush (out);
 }
@@ -701,9 +737,10 @@ display_textual_number (mpz_t *i, FILE *out)
 void
 display_textual_number_no_newline (mpz_t i, FILE *out)
 {
-  char buf[mpz_sizeinbase (i, 10) + 2];
+  char *buf = malloc (mpz_sizeinbase (i, 10) + 2);
   mpz_get_str (buf, 10, i);
   fprintf (out, "%s", buf);
+  free (buf);
   fflush (out);
 }
 
@@ -1058,12 +1095,22 @@ _morgenstern_search_dual_mem (void *arg)
       i = strtoull (line, &end, 10);
       if (i >= num_in2recs)
         continue;
-      if (i <= low_limit)
-        continue;
       for (unsigned long long j = 0; j < i; j++)
         {
           if (i <= low_limit)
             continue;
+          if (low_limit)
+            {
+              int nope = 1;
+              if (mpz_cmp_ui (in2recs[j].mn[0], low_limit) >= 0 ||
+                  mpz_cmp_ui (in2recs[j].mn[1], low_limit) >= 0 ||
+                  mpz_cmp_ui (in2recs[i].mn[0], low_limit) >= 0 ||
+                  mpz_cmp_ui (in2recs[i].mn[1], low_limit) >= 0)
+                nope = 0;
+              if (nope)
+                continue;
+            }
+
           if (rec_rev)
             search (in2recs[j].mn[0], in2recs[j].mn[1],
                     in2recs[i].mn[0], in2recs[i].mn[1], data, pt);

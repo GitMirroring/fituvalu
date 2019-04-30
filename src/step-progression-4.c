@@ -163,5 +163,7 @@ main (int argc, char **argv)
   app.out = stdout;
   argp_parse (&argp, argc, argv, 0, 0, &app);
 
-  return fituvalu_step_progression4 (&app);
+  int ret = fituvalu_step_progression4 (&app);
+  mpz_clears (app.start, app.finish, NULL);
+  return ret;
 }

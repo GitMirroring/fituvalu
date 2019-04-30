@@ -34,10 +34,11 @@ dump_binary_num (mpz_t *i, FILE *out)
 static void
 dump_num (mpz_t *i, FILE *out)
 {
-  char buf[mpz_sizeinbase (*i, 10) + 2];
+  char *buf = malloc (mpz_sizeinbase (*i, 10) + 2);
   mpz_get_str (buf, 10, *i);
   fprintf (out, "%s", buf);
   fprintf (out, "\n");
+  free (buf);
 }
 
 static int

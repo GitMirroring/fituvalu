@@ -163,5 +163,7 @@ main (int argc, char **argv)
   app.display_record = display_nine_record;
   app.out = stdout;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_fulcrum_progression5 (&app);
+  int ret = fituvalu_fulcrum_progression5 (&app);
+  mpz_clears (app.start, app.finish, NULL);
+  return ret;
 }

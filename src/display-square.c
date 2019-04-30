@@ -85,9 +85,10 @@ get_magic_number_string (mpz_t a[3][3])
   mpz_set (sum, a[0][0]);
   mpz_add (sum, sum, a[0][1]);
   mpz_add (sum, sum, a[0][2]);
-  char buf[mpz_sizeinbase (sum, 10) + 2];
+  char *buf = malloc (mpz_sizeinbase (sum, 10) + 2);
   mpz_get_str (buf, 10, sum);
   asprintf (&s, "magic number = %s", buf);
+  free (buf);
   mpz_clear (sum);
   return s;
 }
@@ -104,31 +105,34 @@ get_number_string (int nohat, mpz_t i, int width)
       mpz_t root;
       mpz_init (root);
       mpz_sqrt (root, i);
-      char buf[mpz_sizeinbase (root, 10) + 2];
+      char *buf = malloc (mpz_sizeinbase (root, 10) + 2);
       mpz_get_str (buf, 10, root);
       int length = mpz_sizeinbase (root, 10) + 1;
       int place = (width - length) / 2;
       strncpy (&s[place], buf, strlen (buf));
       strncpy (&s[place + strlen (buf)], "^2", strlen ("^2"));
       mpz_clear (root);
+      free (buf);
     }
   else
     {
       if (mpz_cmp_ui (i, 0) < 0)
         {
-          char buf[mpz_sizeinbase (i, 10) + 2];
+          char *buf = malloc (mpz_sizeinbase (i, 10) + 2);
           mpz_get_str (buf, 10, i);
           int length = mpz_sizeinbase (i, 10) + 1;
           int place = (width - length) / 2;
           strncpy (&s[place], buf, strlen (buf));
+          free (buf);
         }
       else
         {
-          char buf[mpz_sizeinbase (i, 10) + 2];
+          char *buf = malloc (mpz_sizeinbase (i, 10) + 2);
           mpz_get_str (buf, 10, i);
           int length = mpz_sizeinbase (i, 10) + 1;
           int place = (width - length) / 2;
           strncpy (&s[place + 1], buf, strlen (buf));
+          free (buf);
         }
     }
   return strdup (s);
@@ -250,13 +254,14 @@ static char *
 get_num_space_str (int num_spaces, mpz_t num)
 {
   char *s = NULL;
-  char buf[mpz_sizeinbase (num, 10) + 2];
+  char *buf = malloc (mpz_sizeinbase (num, 10) + 2);
   mpz_get_str (buf, 10, num);
   char *spaces = malloc (num_spaces + 1);
   memset (spaces, ' ', num_spaces);
   spaces[num_spaces] = '\0';
   asprintf (&s, "%s%s", spaces, buf);
   free (spaces);
+  free (buf);
   return s;
 }
 

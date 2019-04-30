@@ -196,7 +196,7 @@ fwd_4sq_progression1 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
   mpz_clears (progression[0], progression[1], progression[2],
               progression[3], progression[4], progression[5],
               progression[6], progression[7], progression[8], NULL);
-  mpz_clears (lastroot, j, k, NULL);
+  mpz_clears (lastroot, j, k, jroot, NULL);
 }
 
 void
@@ -256,7 +256,7 @@ fwd_4sq_progression2 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
   mpz_clears (progression[0], progression[1], progression[2],
               progression[3], progression[4], progression[5],
               progression[6], progression[7], progression[8], NULL);
-  mpz_clears (j, k, lastroot, NULL);
+  mpz_clears (j, k, lastroot, jroot, NULL);
 }
 
 void
@@ -310,7 +310,7 @@ fwd_4sq_progression3 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
   mpz_clears (progression[0], progression[1], progression[2],
               progression[3], progression[4], progression[5],
               progression[6], progression[7], progression[8], NULL);
-  mpz_clears (j, k, lastroot, NULL);
+  mpz_clears (j, k, lastroot, jroot, NULL);
 }
 
 void
@@ -338,11 +338,12 @@ fwd_4sq_progression4 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
   inc (&nexti, &iroot, incr);
   mpz_sqrt (jroot, nexti);
   mpz_clear (iroot);
+      
+  mpz_t diff;
+  mpz_init (diff);
   for (mpz_set (j, nexti); mpz_cmp (jroot, lastroot) < 0;)
     {
       inc (&j, &jroot, incr);
-      mpz_t diff;
-      mpz_init (diff);
       mpz_sub (diff, j, i);
       if (!mpz_divisible_ui_p (diff, 24))
         continue;
@@ -367,13 +368,13 @@ fwd_4sq_progression4 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
             }
           mpz_clear (kroot);
         }
-      mpz_clear (diff);
     }
+  mpz_clear (diff);
   mpz_clear (nexti);
   mpz_clears (progression[0], progression[1], progression[2],
               progression[3], progression[4], progression[5],
               progression[6], progression[7], progression[8], NULL);
-  mpz_clears (lastroot, j, k, NULL);
+  mpz_clears (lastroot, j, k, jroot, NULL);
 }
 
 void
@@ -393,11 +394,11 @@ fwd_4sq_progression5 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
   mpz_t jroot;
   mpz_init (jroot);
   mpz_sqrt (jroot, i);
+  mpz_t diff;
+  mpz_init (diff);
   for (mpz_set (j, i); mpz_cmp (jroot, lastroot) < 0;)
     {
       inc (&j, &jroot, incr);
-      mpz_t diff;
-      mpz_init (diff);
       mpz_sub (diff, j, i);
       if (mpz_cmp_ui (diff, 0) > 0)
         {
@@ -433,12 +434,12 @@ fwd_4sq_progression5 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
           mpz_clear (next);
           mpz_clears (kroot, lastkroot, NULL);
         }
-      mpz_clear (diff);
     }
+  mpz_clear (diff);
   mpz_clears (progression[0], progression[1], progression[2],
               progression[3], progression[4], progression[5],
               progression[6], progression[7], progression[8], NULL);
-  mpz_clears (lastroot, j, k, NULL);
+  mpz_clears (lastroot, j, k, jroot, NULL);
 }
 
 void
@@ -500,7 +501,7 @@ fwd_4sq_progression6 (mpz_t i, mpz_t start, mpz_t finish, unsigned long long inc
   mpz_clears (progression[0], progression[1], progression[2],
               progression[3], progression[4], progression[5],
               progression[6], progression[7], progression[8], NULL);
-  mpz_clears (lastroot, j, k, nexti, NULL);
+  mpz_clears (lastroot, j, k, nexti, jroot, NULL);
 }
 
 

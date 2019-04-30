@@ -36,6 +36,7 @@ int count_squares (mpz_t a[3][3]);
 int read_square_from_stream (FILE *stream, mpz_t (*a)[3][3], char **line, size_t *len);
 int binary_read_square_from_stream (FILE *stream, mpz_t (*a)[3][3], char **s, size_t *len);
 int read_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, size_t *len);
+int read_tabbed_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, size_t *len);
 int binary_read_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, size_t *len);
 void small_read_square_and_run (FILE *, void (*)(unsigned long long, unsigned long long, unsigned long long, void (*)(unsigned long long *, unsigned long long, unsigned long long, unsigned long long, unsigned long long, void*), void *), void (*)(unsigned long long *, unsigned long long, unsigned long long, unsigned long long, unsigned long long, void *), unsigned long long, unsigned long long, void*);
 void read_square_and_run (FILE *, void (*)(mpz_t,mpz_t, mpz_t, unsigned long long, void (*)(mpz_t *, mpz_t, mpz_t, mpz_t, mpz_t, void *), void*), void (*)(mpz_t *, mpz_t, mpz_t, mpz_t, mpz_t, void *), mpz_t, mpz_t, unsigned long long, void*);
@@ -123,6 +124,8 @@ extern nine_progression_t nine_progressions[];
 
 int small_morgenstern_search (unsigned long long max, FILE *in, void (*search) (unsigned long long, unsigned long long, unsigned long long, unsigned long long, void*), void *data);
 void reduce_three_square_progression (mpz_t *progression);
+int binary_read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
+int read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int binary_read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_four_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);

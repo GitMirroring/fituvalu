@@ -27,7 +27,7 @@ struct fv_app_count_squares_t
   int *only_show;
   int num_only_show;
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
-  void (*display_square) (mpz_t s[3][3], FILE *out);
+  void (*disp_record) (mpz_t *vec, int size, FILE *out);
 };
 
 int
@@ -59,12 +59,12 @@ fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
             {
               if (app->only_show[i] == count)
                 {
-                  disp_record (a, app->num_columns, stdout);
+                  app->disp_record (a, app->num_columns, stdout);
                   break;
                 }
               else if (app->gt && count >= app->only_show[i])
                 {
-                  disp_record (a, app->num_columns, stdout);
+                  app->disp_record (a, app->num_columns, stdout);
                   break;
                 }
             }
@@ -100,7 +100,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->read_numbers = binary_read_numbers_from_stream;
       break;
     case 'o':
-      app->display_square = display_binary_square_record;
+      app->disp_record = disp_binary_record;
       break;
     case 'f':
         {
@@ -154,7 +154,7 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.num_columns = 9;
   app.read_numbers = read_numbers_from_stream;
-  app.display_square = display_square_record;
+  app.disp_record = disp_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_display_square_count (&app, stdin);
 }

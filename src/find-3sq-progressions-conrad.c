@@ -76,9 +76,8 @@ fituvalu_find_3sq_progression_conrad (struct fv_app_find_3sq_progressions_conrad
             mpz_out_raw (out, diff);
           else
             {
-              char buf[mpz_sizeinbase (diff, 10) + 2];
-              mpz_get_str (buf, 10, diff);
-              fprintf (out, "%s, ", buf);
+              display_textual_number_no_newline (diff, out);
+              fprintf (out, ", ");
             }
         }
       if (app->showroot)

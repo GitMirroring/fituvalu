@@ -166,9 +166,10 @@ get_ith_square_num (mpz_t *max, mpz_t *sq)
 static void
 dump_num (mpz_t *i, FILE *out)
 {
-  char buf[mpz_sizeinbase (*i, 10) + 2];
+  char *buf = malloc (mpz_sizeinbase (*i, 10) + 2);
   mpz_get_str (buf, 10, *i);
   fprintf (out, "%s, ", buf);
+  free (buf);
 }
 
 int

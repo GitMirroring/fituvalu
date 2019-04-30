@@ -163,7 +163,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[MAX-DIST]",
-  "Find differences of every two squares up to MAX-DIST.  This progra mgenerates records of the form: difference, square 1, square 2.\vWhen MAX-DIST is not provided, the following records are accepted on the standard input: the row number of the triangle, the value of that number, and the value to stop the column at.  The `seq-sdt' program generates these records.",
+  "Find differences of every two squares up to MAX-DIST.  This program generates records of the form: difference, square 1, square 2.\vWhen MAX-DIST is not provided, the following records are accepted on the standard input: the row number of the triangle, the value of that number, and the value to stop the column at.  The `seq-sdt' program generates these records.",
   0
 };
 

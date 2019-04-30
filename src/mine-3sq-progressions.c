@@ -63,9 +63,8 @@ void combinationUtil (mpz_t arr[], mpz_t data[], int start, int end,
       int match = mpz_cmp (diff1, diff2) == 0;
       if (app->show_diff && match)
         {
-          char buf[mpz_sizeinbase (diff1, 10) + 2];
-          mpz_get_str (buf, 10, diff1);
-          fprintf (app->out, "%s, ", buf);
+          display_textual_number_no_newline (diff1, app->out);
+          fprintf (app->out, ", ");
         }
       mpz_clears (diff1, diff2, NULL);
       if (!match)
@@ -76,25 +75,22 @@ void combinationUtil (mpz_t arr[], mpz_t data[], int start, int end,
           mpz_init (sum);
           for (int j = 0; j < r; j++)
             mpz_add (sum, sum, data[j]);
-          char buf[mpz_sizeinbase (sum, 10) + 2];
-          mpz_get_str (buf, 10, sum);
-          fprintf (app->out, "%s, ", buf);
+          display_textual_number_no_newline (sum, app->out);
+          fprintf (app->out, ", ");
           mpz_clear (sum);
         }
       for (int j = 0; j < r; j++)
         {
-          char buf[mpz_sizeinbase (data[j], 10) + 2];
-          mpz_get_str (buf, 10, data[j]);
-          fprintf (app->out, "%s, ", buf);
+          display_textual_number_no_newline (data[j], app->out);
+          fprintf (app->out, ", ");
         }
       if (app->show_root)
         {
           mpz_t root;
           mpz_init (root);
           mpz_sqrt (root, data[r-1]);
-          char buf[mpz_sizeinbase (root, 10) + 2];
-          mpz_get_str (buf, 10, root);
-          fprintf (app->out, "%s, ", buf);
+          display_textual_number_no_newline (root, app->out);
+          fprintf (app->out, ", ");
           mpz_clear (root);
         }
       fprintf (app->out, "\n");
@@ -113,9 +109,8 @@ check (mpz_t one, mpz_t two, mpz_t three, mpz_t diff, struct fv_app_mine_3sq_pro
 {
   if (app->show_diff)
     {
-      char buf[mpz_sizeinbase (diff, 10) + 2];
-      mpz_get_str (buf, 10, diff);
-      fprintf (app->out, "%s, ", buf);
+      display_textual_number_no_newline (diff, app->out);
+      fprintf (app->out, ", ");
     }
   if (app->show_sum)
     {
@@ -124,34 +119,29 @@ check (mpz_t one, mpz_t two, mpz_t three, mpz_t diff, struct fv_app_mine_3sq_pro
       mpz_add (sum, sum, one);
       mpz_add (sum, sum, two);
       mpz_add (sum, sum, three);
-      char buf[mpz_sizeinbase (sum, 10) + 2];
-      mpz_get_str (buf, 10, sum);
-      fprintf (app->out, "%s, ", buf);
+      display_textual_number_no_newline (sum, app->out);
+      fprintf (app->out, ", ");
       mpz_clear (sum);
     }
     {
-      char buf[mpz_sizeinbase (one, 10) + 2];
-      mpz_get_str (buf, 10, one);
-      fprintf (app->out, "%s, ", buf);
+      display_textual_number_no_newline (one, app->out);
+      fprintf (app->out, ", ");
     }
     {
-      char buf[mpz_sizeinbase (two, 10) + 2];
-      mpz_get_str (buf, 10, two);
-      fprintf (app->out, "%s, ", buf);
+      display_textual_number_no_newline (two, app->out);
+      fprintf (app->out, ", ");
     }
     {
-      char buf[mpz_sizeinbase (three, 10) + 2];
-      mpz_get_str (buf, 10, three);
-      fprintf (app->out, "%s, ", buf);
+      display_textual_number_no_newline (three, app->out);
+      fprintf (app->out, ", ");
     }
   if (app->show_root)
     {
       mpz_t root;
       mpz_init (root);
       mpz_sqrt (root, three);
-      char buf[mpz_sizeinbase (root, 10) + 2];
-      mpz_get_str (buf, 10, root);
-      fprintf (app->out, "%s, ", buf);
+      display_textual_number_no_newline (root, app->out);
+      fprintf (app->out, ", ");
       mpz_clear (root);
     }
   fprintf (app->out, "\n");

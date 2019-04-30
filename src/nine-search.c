@@ -256,7 +256,7 @@ static void generate_progression (struct fv_app_nine_search_t *app, mpz_t num, F
             continue;
           else
             {
-              char buf[mpz_sizeinbase (app->sq, 10) + 2];
+              char *buf = malloc (mpz_sizeinbase (app->sq, 10) + 2);
               mpz_get_str (buf, 10, app->sq);
               if (mpz_cmp_si (prevr, -1) == 0)
                 {
@@ -274,6 +274,7 @@ static void generate_progression (struct fv_app_nine_search_t *app, mpz_t num, F
                   fprintf (out, "got %s as 1 mod 24, continuing by 2s and 4s\n", buf);
                   i = 2;
                 }
+              free (buf);
             }
         }
       else if (i == 2)
@@ -290,19 +291,16 @@ static void generate_progression (struct fv_app_nine_search_t *app, mpz_t num, F
       if (mpz_perfect_square_p (j))
         {
             {
-              char buf[mpz_sizeinbase (j, 10) + 2];
-              mpz_get_str (buf, 10, j);
-              fprintf (out, "%s, ", buf);
+              display_textual_number_no_newline (j, out);
+              fprintf (out, ", ");
             }
             {
-              char buf[mpz_sizeinbase (num, 10) + 2];
-              mpz_get_str (buf, 10, num);
-              fprintf (out, "%s, ", buf);
+              display_textual_number_no_newline (num, out);
+              fprintf (out, ", ");
             }
             {
-              char buf[mpz_sizeinbase (app->sq, 10) + 2];
-              mpz_get_str (buf, 10, app->sq);
-              fprintf (out, "%s\n", buf);
+              display_textual_number_no_newline (app->sq, out);
+              fprintf (out, "\n");
             }
         }
     }
@@ -321,9 +319,8 @@ fituvalu_nine_search (struct fv_app_nine_search_t *app, FILE *out)
   mpz_inits (a, c, NULL);
   calculate_middle_square (c);
     {
-      char buf[mpz_sizeinbase (c, 10) + 2];
-      mpz_get_str (buf, 10, c);
-      fprintf (out, "Using a center square value of:\n%s\n", buf);
+      fprintf (out, "Using a center square value of:\n");
+      display_textual_number (&c, out);
     }
   for (int i = 0; i < MAX; i++)
     mpz_init (sqs[i]);
@@ -376,9 +373,8 @@ fituvalu_nine_search (struct fv_app_nine_search_t *app, FILE *out)
 
 void intHandler(int dummy)
 {
-  char buf[mpz_sizeinbase (g->lastsq, 10) + 2];
-  mpz_get_str (buf, 10, g->lastsq);
-  fprintf (stderr, "\nStopped searching at square: %s\n", buf);
+  fprintf (stderr, "\nStopped searching at square: ");
+  display_textual_number (&g->lastsq, stderr);
   exit (1);
 }
 

@@ -148,9 +148,8 @@ gutierrez (struct fv_app_find_gutierrez_progressions_t *app, FILE *out)
                 mpz_out_raw (out, delta1);
               else
                 {
-                  char buf[mpz_sizeinbase (delta1, 10) + 2];
-                  mpz_get_str (buf, 10, delta1);
-                  fprintf (out, "%s, ", buf);
+                  display_textual_number_no_newline (delta1, out);
+                  fprintf (out, ", ");
                 }
             }
           app->display_record (progression, &root, out);
@@ -291,9 +290,8 @@ fituvalu_find_gutierrez_progressions (struct fv_app_find_gutierrez_progressions_
                 mpz_out_raw (out, delta1);
               else
                 {
-                  char buf[mpz_sizeinbase (delta1, 10) + 2];
-                  mpz_get_str (buf, 10, delta1);
-                  fprintf (out, "%s, ", buf);
+                  display_textual_number_no_newline (delta1, out);
+                  fprintf (out, ", ");
                 }
             }
           app->display_record (progression, &root, out);
