@@ -24,6 +24,7 @@ struct fv_app_reduce_progression_t
 {
   void (*display_tuple) (mpz_t s[3], FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
+  int filter;
 };
 
 int
@@ -42,8 +43,11 @@ fituvalu_reduce_progression (struct fv_app_reduce_progression_t *app, FILE *in, 
       read = app->read_tuple (in, a, &line, &len);
       if (read == -1)
         break;
-      reduce_three_square_progression (a);
-      app->display_tuple (a, out);
+      int reduced = reduce_three_square_progression (a);
+      if (reduced && app->filter)
+        ;
+      else
+        app->display_tuple (a, out);
     }
 
   for (int i = 0; i < 3; i++)
@@ -60,6 +64,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_reduce_progression_t *app = (struct fv_app_reduce_progression_t *) state->input;
   switch (key)
     {
+    case 'f':
+      app->filter = 1;
+      break;
     case 'i':
       app->read_tuple = binary_read_three_numbers_from_stream;
       break;
@@ -75,6 +82,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "filter", 'f', 0, 0, "Only show records that don't reduce"},
   { 0 }
 };
 

@@ -123,7 +123,7 @@ extern four_square_progression_t four_square_progressions[];
 extern nine_progression_t nine_progressions[];
 
 int small_morgenstern_search (unsigned long long max, FILE *in, void (*search) (unsigned long long, unsigned long long, unsigned long long, unsigned long long, void*), void *data);
-void reduce_three_square_progression (mpz_t *progression);
+int reduce_three_square_progression (mpz_t *progression);
 int binary_read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int binary_read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);

@@ -26,8 +26,10 @@ bin_PROGRAMS = \
 	     small-reverse-fulcrum-progression-1 reverse-fulcrum-progression-1 \
              \
 	     permute-square transform-square count-squares reduce-square \
+	     expand-square \
 	     rotate-square type-square sort-square number-square \
              check-square progression-type-square display-square sq-seq \
+	     find-2sq-progressions \
 	     4sq complete-4sq-progression gen-progression lucas-square \
 	     convert-binary-gmp-records-to-text morgenstern-five-type \
              \
@@ -43,16 +45,18 @@ bin_PROGRAMS = \
              \
 	     mine-3sq-progressions \
 	     find-3sq-progressions-mn find-3sq-progressions \
+	     find-2sq-progressions-mn \
 	     small-find-3sq-progressions-gutierrez \
 	     find-3sq-progressions-gutierrez \
 	     find-3sq-progressions-dist \
 	     find-3sq-progressions-conrad \
 	     find-3sq-progressions-dist-sdt \
 	     complete-3sq-progression reduce-3sq-progression \
+	     reduce-2sq-progression coprime-pair \
 	     nine-search 3sq-pair-search 3sq-pair-search-62 \
 	     3sq-pair-search-61 3sq-pair-search-63 3sq-pair-search-64 \
 	     3sq-pair-search-68 3sq-pair-search-614 3sq-pair-search-65 \
-	     odd-square \
+	     odd-square 2sq-search-616 \
 	     \
 	     siamese-square gutierrez-square check-divisors \
 	     hillyer-square multiply-3sq-progression scissor-square \
@@ -146,6 +150,9 @@ count_squares_LDADD = -lm libmagicsquareutil.la -lpthread
 reduce_square_SOURCES = reduce-square.c
 reduce_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
+expand_square_SOURCES = expand-square.c
+expand_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
 rotate_square_SOURCES = rotate-square.c
 rotate_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -169,6 +176,9 @@ display_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 sq_seq_SOURCES = sq-seq.c
 sq_seq_LDADD = -lm
+
+find_2sq_progressions_SOURCES = find-2sq-progressions.c
+find_2sq_progressions_LDADD = -lm
 
 seq_mul_SOURCES = seq-mul.c
 seq_mul_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -224,6 +234,9 @@ mine_3sq_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
 find_3sq_progressions_mn_SOURCES = find-3sq-progressions-mn.c
 find_3sq_progressions_mn_LDADD = -lm libmagicsquareutil.la -lpthread
 
+find_2sq_progressions_mn_SOURCES = find-2sq-progressions-mn.c
+find_2sq_progressions_mn_LDADD = -lm libmagicsquareutil.la -lpthread
+
 find_3sq_progressions_dist_SOURCES = find-3sq-progressions-dist.c
 find_3sq_progressions_dist_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -244,6 +257,12 @@ complete_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
 
 reduce_3sq_progression_SOURCES = reduce-3sq-progression.c
 reduce_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
+
+reduce_2sq_progression_SOURCES = reduce-2sq-progression.c
+reduce_2sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
+
+coprime_pair_SOURCES = coprime-pair.c
+coprime_pair_LDADD = -lm libmagicsquareutil.la -lpthread
 
 lucas_square_SOURCES = lucas-square.c
 lucas_square_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -275,6 +294,9 @@ nine_search_LDADD = -lm libmagicsquareutil.la -lpthread
 
 3sq_pair_search_614_SOURCES = 3sq-pair-search-614.c
 3sq_pair_search_614_LDADD = -lm libmagicsquareutil.la -lpthread
+
+2sq_search_616_SOURCES = 2sq-search-616.c
+2sq_search_616_LDADD = -lm libmagicsquareutil.la -lpthread
 
 3sq_pair_search_65_SOURCES = 3sq-pair-search-65.c
 3sq_pair_search_65_LDADD = -lm libmagicsquareutil.la -lpthread

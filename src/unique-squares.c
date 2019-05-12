@@ -117,6 +117,8 @@ get_squares (struct fv_app_unique_squares_t *app, FILE *in)
 static void
 remove_dups (struct fv_app_unique_squares_t *app)
 {
+  if (app->numrecs == 1)
+    return;
   qsort (app->recs, app->numrecs, sizeof (struct rec), compar);
   struct rec *newrec = NULL;
   int newnumrecs = 0;
@@ -243,6 +245,13 @@ int
 fituvalu_unique_squares (struct fv_app_unique_squares_t *app, FILE *in, FILE *out)
 {
   get_squares (app, in);
+  if (app->numrecs == 0)
+    return 0;
+  if (app->numrecs == 1)
+    {
+      app->display_record (app->recs[0].sq, out);
+      return 0;
+    }
   qsort (app->recs, app->numrecs, sizeof (struct rec), compar);
 
   remove_dups (app);

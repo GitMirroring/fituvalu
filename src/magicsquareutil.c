@@ -581,9 +581,10 @@ small_morgenstern_search (unsigned long long max, FILE *in, void (*search) (unsi
   return 0;
 }
 
-void
+int
 reduce_three_square_progression (mpz_t *progression)
 {
+  int reduced = 0;
   //progression must already be sorted
   //and all 3 numbers must be perfect squares
   mpz_t gcd;
@@ -609,11 +610,13 @@ reduce_three_square_progression (mpz_t *progression)
       mpz_clear (d);
       if (squares_retained)
         {
+          reduced = 1;
           for (int i = 0; i < 3; i++)
             mpz_cdiv_q (progression[i], progression[i], gcd);
         }
     }
   mpz_clear (gcd);
+  return reduced;
 }
 
 static void
