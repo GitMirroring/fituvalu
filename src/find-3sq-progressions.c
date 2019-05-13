@@ -23,6 +23,7 @@
 
 struct fv_app_find_3sq_progressions_t
 {
+  int filter;
   int showroot;
   unsigned long long incr;
   unsigned long long max_tries;
@@ -136,6 +137,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'f':
+      app->filter = 1;
+      break;
     case 'd':
       app->show_diff = 1;
       break;
@@ -161,24 +165,93 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_NO_ARGS:
-      argp_error (state, "missing argument");
+      if (!app->filter)
+        argp_error (state, "missing argument");
       break;
     }
   return 0;
 }
 
 int
+filter_3sq (struct fv_app_find_3sq_progressions_t *app, FILE *in, FILE *out,
+            int (*read_tuple) (FILE *, mpz_t *, char **, size_t *))
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3];
+  mpz_t diff[2], root;
+
+  mpz_init_set_ui (root, 0);
+  for (int i = 0; i < 3; i++)
+    mpz_init (a[i]);
+  for (int i = 0; i < 2; i++)
+    mpz_init (diff[i]);
+
+  while (1)
+    {
+      read = read_tuple (in, a, &line, &len);
+      if (read == -1)
+        break;
+      int square = 1;
+      for (int i = 0; i < 3; i++)
+        {
+          if (mpz_perfect_square_p (a[i]) == 0)
+            {
+              square = 0;
+              break;
+            }
+        }
+      //must be squares
+      if (!square)
+        continue;
+      //must be ascending
+      if (mpz_cmp (a[1], a[0]) <= 0)
+        continue;
+      if (mpz_cmp (a[2], a[1]) <= 0)
+        continue;
+      //must be a progression
+      mpz_sub (diff[0], a[1], a[0]);
+      mpz_sub (diff[1], a[2], a[1]);
+      if (mpz_cmp (diff[0], diff[1]) != 0)
+        continue;
+      app->display_record (a, &root, out);
+    }
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (a[i]);
+  for (int i = 0; i < 2; i++)
+    mpz_clear (diff[i]);
+  mpz_clear (root);
+
+  if (line)
+    free (line);
+  return 0;
+}
+
+int
 fituvalu_find_3sq_progressions (struct fv_app_find_3sq_progressions_t *app, FILE *in, FILE *out)
 {
-  if (app->in_binary)
-    return gen_binary_3sq (app, in, out);
+  if (app->filter)
+    {
+      if (app->in_binary)
+        return filter_3sq (app, in, out, binary_read_three_numbers_from_stream);
+      else
+        return filter_3sq (app, in, out, read_three_numbers_from_stream);
+    }
   else
-    return gen_3sq (app, in, out);
+    {
+      if (app->in_binary)
+        return gen_binary_3sq (app, in, out);
+      else
+        return gen_3sq (app, in, out);
+    }
 }
 
 static struct argp_option
 options[] =
 {
+  { "filter", 'f', 0, 0, "Accept 3 numbers and show square progressions"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "increment", 'I', "NUM", 0, "Advance by NUM squares instead of 1"},
