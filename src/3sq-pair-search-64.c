@@ -20,6 +20,8 @@
 #include <gmp.h>
 #include <unistd.h>
 #include "magicsquareutil.h"
+#include "linecount.h"
+int linecount;
 
 struct fv_app_3sq_pair_search_64_t
 {
@@ -135,7 +137,7 @@ pair_search (struct fv_app_3sq_pair_search_64_t *app, FILE *in, struct rec *recs
   for (int i = 0; i < 2; i++)
     mpz_init (b[i]);
 
-  for (int i = 0; i < numrecs; i++)
+  for (int i = 0; i < numrecs; i++, update_linecount (&linecount))
     search_for_matching_middle (app, b, &recs[i], out);
   for (int i = 0; i < 2; i++)
     mpz_clear (b[i]);
@@ -234,6 +236,7 @@ argp =
 int
 main (int argc, char **argv)
 {
+  init_linecount (&linecount);
   struct fv_app_3sq_pair_search_64_t app;
   memset (&app, 0, sizeof (app));
 

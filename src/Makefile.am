@@ -69,7 +69,7 @@ bin_PROGRAMS = \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same
 
-noinst_LTLIBRARIES = libmagicsquareutil.la
+noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
 bin_SCRIPTS = auto-transform-square uniq-squares sort-sdt-results parallel-merge-gmp
 
@@ -278,6 +278,8 @@ libmagicsquareutil_la_SOURCES=magicsquareutil.c magicsquareutil.h \
 			      4sq-progressions.c nine-progressions.c \
 			      morgenstern.c
 
+liblinecount_la_SOURCES=linecount.c linecount.h
+
 nine_search_SOURCES = nine-search.c
 nine_search_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -285,28 +287,28 @@ nine_search_LDADD = -lm libmagicsquareutil.la -lpthread
 3sq_pair_search_LDADD = -lm libmagicsquareutil.la -lpthread
 
 3sq_pair_search_62_SOURCES = 3sq-pair-search-62.c
-3sq_pair_search_62_LDADD = -lm libmagicsquareutil.la -lpthread
+3sq_pair_search_62_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_61_SOURCES = 3sq-pair-search-61.c
-3sq_pair_search_61_LDADD = -lm libmagicsquareutil.la -lpthread
+3sq_pair_search_61_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_63_SOURCES = 3sq-pair-search-63.c
-3sq_pair_search_63_LDADD = -lm libmagicsquareutil.la -lpthread
+3sq_pair_search_63_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_64_SOURCES = 3sq-pair-search-64.c
-3sq_pair_search_64_LDADD = -lm libmagicsquareutil.la -lpthread
+3sq_pair_search_64_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_68_SOURCES = 3sq-pair-search-68.c
-3sq_pair_search_68_LDADD = -lm libmagicsquareutil.la -lpthread
+3sq_pair_search_68_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_614_SOURCES = 3sq-pair-search-614.c
-3sq_pair_search_614_LDADD = -lm libmagicsquareutil.la -lpthread
+3sq_pair_search_614_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 2sq_search_616_SOURCES = 2sq-search-616.c
-2sq_search_616_LDADD = -lm libmagicsquareutil.la -lpthread
+2sq_search_616_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_65_SOURCES = 3sq-pair-search-65.c
-3sq_pair_search_65_LDADD = -lm libmagicsquareutil.la -lpthread
+3sq_pair_search_65_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 odd_square_SOURCES = odd-square.c
 odd_square_LDADD = -lm libmagicsquareutil.la -lpthread

@@ -20,6 +20,8 @@
 #include <gmp.h>
 #include <unistd.h>
 #include "magicsquareutil.h"
+#include "linecount.h"
+int linecount;
 
 struct fv_app_3sq_pair_search_62_t
 {
@@ -135,7 +137,7 @@ pair_search (struct fv_app_3sq_pair_search_62_t *app, FILE *in, struct rec *recs
 
   mpz_t diff;
   mpz_init (diff);
-  for (int i = 0; i < numrecs; i++)
+  for (int i = 0; i < numrecs; i++, update_linecount (&linecount))
     {
       mpz_sub (diff, recs[i].ap[2], recs[i].ap[0]);
       search_for_diff (app, diff, b, &recs[i], out);
@@ -240,6 +242,7 @@ main (int argc, char **argv)
 {
   struct fv_app_3sq_pair_search_62_t app;
   memset (&app, 0, sizeof (app));
+  init_linecount (&linecount);
 
   app.display_square = display_square_record;
   app.read_tuple = read_three_numbers_from_stream;

@@ -20,6 +20,8 @@
 #include <gmp.h>
 #include <unistd.h>
 #include "magicsquareutil.h"
+#include "linecount.h"
+int linecount;
 
 struct fv_app_2sq_search_616_t
 {
@@ -307,6 +309,7 @@ fituvalu_2sq_search_616 (struct fv_app_2sq_search_616_t *app, FILE *in, FILE *ou
       read = app->read_pair (in, rec.ap, &line, &len);
       if (read == -1)
         break;
+      update_linecount (&linecount);
       if (app->positive)
         pair_search2 (app, in, &rec, b, c, diff, &middle, &sum, out);
       else
@@ -354,6 +357,7 @@ argp =
 int
 main (int argc, char **argv)
 {
+  init_linecount (&linecount);
   struct fv_app_2sq_search_616_t app;
   memset (&app, 0, sizeof (app));
 
