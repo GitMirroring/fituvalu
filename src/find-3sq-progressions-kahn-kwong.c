@@ -36,18 +36,34 @@ struct fv_app_find_3sq_progressions_kk_t
 //  A4 = 24b - 15a - 8c    B4 = 33b - 20a - 12c  C4 = 40b - 24a - 15c
 
 static void
-generate_progression (struct fv_app_find_3sq_progressions_kk_t *app, mpz_t *progression)
+generate_progression (struct fv_app_find_3sq_progressions_kk_t *app, mpz_t *progression, int sign1, int sign2, int sign3, int sign4)
 {
-  mpz_t threea, threeb, twoa, fourb, r1, r2, r3;
-  mpz_inits (threea, threeb, twoa, fourb, NULL);
+  mpz_t threea, threeb, twoa, fourb, r1, r2, r3, a, b;
+  mpz_inits (threea, threeb, twoa, fourb, a, b, NULL);
   mpz_inits (r1, r2, r3, NULL);
-  mpz_sqrt (r1, app->n1);
-  mpz_sqrt (r2, app->n2);
-  mpz_sqrt (r3, app->n3);
-  mpz_mul_ui (threeb, r2, 3);
-  mpz_mul_ui (twoa, r1, 2);
-  mpz_mul_ui (fourb, r2, 4);
-  mpz_mul_ui (threea, r1, 3);
+  mpz_sqrt (r1, progression[0]);
+  mpz_sqrt (r2, progression[1]);
+  mpz_sqrt (r3, progression[2]);
+  if (sign1 > 0)
+    mpz_abs (b, r2);
+  else
+    mpz_neg (b, r2);
+  mpz_mul_ui (threeb, b, 3);
+  if (sign2 > 0)
+    mpz_abs (a, r1);
+  else
+    mpz_neg (a, r1);
+  mpz_mul_ui (twoa, a, 2);
+  if (sign3 > 0)
+    mpz_abs (b, r2);
+  else
+    mpz_neg (b, r2);
+  mpz_mul_ui (fourb, b, 4);
+  if (sign4 > 0)
+    mpz_abs (a, r1);
+  else
+    mpz_neg (a, r1);
+  mpz_mul_ui (threea, a, 3);
   mpz_set (progression[0], r3);
   mpz_sub (progression[1], threeb, twoa);
   mpz_sub (progression[2], fourb, threea);
@@ -57,21 +73,25 @@ generate_progression (struct fv_app_find_3sq_progressions_kk_t *app, mpz_t *prog
   mpz_set (app->n1, progression[0]);
   mpz_set (app->n2, progression[1]);
   mpz_set (app->n3, progression[2]);
-  mpz_clears (threea, threeb, twoa, fourb, NULL);
+  mpz_clears (threea, threeb, twoa, fourb, a, b, NULL);
   mpz_clears (r1, r2, r3, NULL);
 }
 
 int
 fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app, FILE *out)
 {
-  mpz_t progression[3], root, diff;
-  mpz_inits (progression[0], progression[1], progression[2], root, diff, NULL);
+  mpz_t progression[3], n[3], o[3], root, diff;
+  mpz_inits (progression[0], progression[1], progression[2], root, diff, n[0], n[1], n[2], o[0], o[1], o[2], NULL);
   mpz_set (progression[0], app->n1);
   mpz_set (progression[1], app->n2);
   mpz_set (progression[2], app->n3);
   for (int i = 0; i < app->max; i++)
     {
-      generate_progression (app, progression);
+      for (int j = 0; j < 3; j++)
+        mpz_set (o[j], progression[j]);
+      generate_progression (app, progression, 1, 1, 1, 1);
+      for (int j = 0; j < 3; j++)
+        mpz_set (n[j], progression[j]);
       if (app->show_diff)
         {
           mpz_sub (diff, progression[1], progression[0]);
@@ -86,8 +106,28 @@ fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app,
       if (app->showroot)
         mpz_sqrt (root, progression[2]);
       app->display_record (progression, &root, out);
+
+      for (int j = 0; j < 3; j++)
+        mpz_set (progression[j], o[j]);
+      generate_progression (app, progression, -1, 1, -1, 1);
+      if (app->show_diff)
+        {
+          mpz_sub (diff, progression[1], progression[0]);
+          if (app->display_record == display_binary_three_record_with_root)
+            mpz_out_raw (out, diff);
+          else
+            {
+              display_textual_number_no_newline (diff, out);
+              fprintf (out, ", ");
+            }
+        }
+      if (app->showroot)
+        mpz_sqrt (root, progression[2]);
+      app->display_record (progression, &root, out);
+      for (int j = 0; j < 3; j++)
+        mpz_set (progression[j], n[j]);
     }
-  mpz_clears (progression[0], progression[1], progression[2], root, diff, NULL);
+  mpz_clears (progression[0], progression[1], progression[2], root, diff, n[0], n[1], n[2], o[0], o[1], o[2], NULL);
   return 0;
 }
 
@@ -160,7 +200,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "N1 N2 N3 [NUM]",
-  "Find an arithmetic progression consisting of three squares.\vN1..N3 is an existing primative arithmetic progression of squares.  Iterate the loop NUM times.\"kahn-kwong\" refers to M. A. Khan, and Harris Kwong, and their paper 'Arithmetic Progressions With Square Entries'.  Try input N1..3 as 1 25 49.",
+  "Find an arithmetic progression consisting of three squares.\vN1..N3 is an existing primative arithmetic progression of squares.  Iterate the loop NUM times.\"kahn-kwong\" refers to M. A. Khan, and Harris Kwong, and their paper 'Arithmetic Progressions With Square Entries'.  Try arguments 1 25 49.",
   0
 };
 
