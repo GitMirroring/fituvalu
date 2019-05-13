@@ -50,6 +50,7 @@ bin_PROGRAMS = \
 	     find-3sq-progressions-gutierrez \
 	     find-3sq-progressions-dist \
 	     find-3sq-progressions-conrad \
+	     find-3sq-progressions-kahn-kwong \
 	     find-3sq-progressions-dist-sdt \
 	     complete-3sq-progression reduce-3sq-progression \
 	     reduce-2sq-progression coprime-pair \
@@ -245,6 +246,9 @@ find_3sq_progressions_dist_LDADD = -lm libmagicsquareutil.la -lpthread
 
 find_3sq_progressions_conrad_SOURCES = find-3sq-progressions-conrad.c
 find_3sq_progressions_conrad_LDADD = -lm libmagicsquareutil.la -lpthread
+
+find_3sq_progressions_kahn_kwong_SOURCES = find-3sq-progressions-kahn-kwong.c
+find_3sq_progressions_kahn_kwong_LDADD = -lm libmagicsquareutil.la -lpthread
 
 find_3sq_progressions_SOURCES = find-3sq-progressions.c
 find_3sq_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
