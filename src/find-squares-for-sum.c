@@ -30,7 +30,6 @@ struct fv_app_find_squares_for_sum_t
 int
 fituvalu_find_squares_for_sum (struct fv_app_find_squares_for_sum_t *app, FILE *out)
 {
-  int found = 0;
   mpz_t i, iroot, diff, limit;
   mpz_inits (i, iroot, diff, limit, NULL);
   mpz_cdiv_q_ui (limit, app->sum, 2);
@@ -61,7 +60,6 @@ fituvalu_find_squares_for_sum (struct fv_app_find_squares_for_sum_t *app, FILE *
       mpz_add_ui (iroot, iroot, 1);
     }
   mpz_clears (i, iroot, diff, limit, NULL);
-  return found;
   return 0;
 }
 

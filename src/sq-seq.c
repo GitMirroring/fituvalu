@@ -92,6 +92,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->dump_func = dump_num;
       for (int i = 0; i < 3; i++)
         mpz_init (app->args[i]);
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_NO_ARGS:
       argp_error (state, "missing argument.");
@@ -119,9 +120,6 @@ fituvalu_sq_seq (struct fv_app_sq_seq_t *app, FILE *out)
       break;
     case 3:
       ret = sq_seq (app, app->args[0], app->args[2], app->args[1], out);
-      break;
-    case ARGP_KEY_INIT:
-      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     }
 

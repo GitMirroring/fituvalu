@@ -126,6 +126,8 @@ int small_morgenstern_search (unsigned long long max, FILE *in, void (*search) (
 int reduce_three_square_progression (mpz_t *progression);
 int binary_read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
+int binary_read_one_number_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
+int read_one_number_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int binary_read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_four_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);

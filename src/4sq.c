@@ -235,7 +235,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "START FINISH\nFINISH",
-  "Generate progressions of 4 perfect squares.  If only FINISH is specified, read the starting perfect square from the standard input.  Continue iterating until the progression reaches FINISH.\vAn arithmetic progression of 4 squares in a row is impossible (e.g. the distance between the squares is the same), so we iterate over 4 squares with a different gap between one or more of the squares.  --type must be one of:%s",
+  "Generate sequences 4 perfect squares.  If only FINISH is specified, read the starting perfect square from the standard input.  Continue iterating until the progression reaches FINISH.\vAn arithmetic progression of 4 squares in a row is impossible (e.g. the distance between the squares is the same), so we iterate over 4 squares with a different gap between one or more of the squares.  --type must be one of:%s",
   0,
   help_filter
 };

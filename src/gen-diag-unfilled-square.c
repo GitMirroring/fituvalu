@@ -108,13 +108,13 @@ create_square (struct fv_app_search_six_two_t *app, mpz_t a[3], mpz_t s[3][3], F
   mpz_set (s[2][0], a[0]);
   mpz_set (s[1][1], a[1]);
   mpz_set (s[0][2], a[2]);
-  sq_seq (app, one, a[0], s, out, 1, 2);
+  sq_seq (app, one, a[2], s, out, 1, 2);
   mpz_set_si (s[1][2], app->empty);
 
   mpz_set (s[2][0], a[0]);
   mpz_set (s[1][1], a[1]);
   mpz_set (s[0][2], a[2]);
-  sq_seq (app, one, a[0], s, out, 1, 0);
+  sq_seq (app, one, a[2], s, out, 1, 0);
   mpz_set_si (s[1][0], app->empty);
 
   mpz_clear (one);

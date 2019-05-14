@@ -214,6 +214,18 @@ binary_read_numbers_from_stream (FILE *stream, mpz_t *a, int size, char **line, 
 }
 
 int
+read_one_number_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len)
+{
+  return read_numbers_from_stream (stream, a, 1, line, len);
+}
+
+int
+binary_read_one_number_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len)
+{
+  return binary_read_numbers_from_stream (stream, a, 1, line, len);
+}
+
+int
 read_two_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len)
 {
   return read_numbers_from_stream (stream, a, 2, line, len);

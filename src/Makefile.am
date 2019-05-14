@@ -45,7 +45,7 @@ bin_PROGRAMS = \
              \
 	     mine-3sq-progressions mine-2sq-progressions \
 	     find-3sq-progressions-mn find-3sq-progressions \
-	     find-2sq-progressions-mn \
+	     find-2sq-progressions-mn find-3sq-progressions-sq \
 	     small-find-3sq-progressions-gutierrez \
 	     find-3sq-progressions-gutierrez \
 	     find-3sq-progressions-dist \
@@ -57,7 +57,7 @@ bin_PROGRAMS = \
 	     nine-search 3sq-pair-search 3sq-pair-search-62 \
 	     3sq-pair-search-61 3sq-pair-search-63 3sq-pair-search-64 \
 	     3sq-pair-search-68 3sq-pair-search-614 3sq-pair-search-65 \
-	     odd-square 2sq-search-616  3sq-pair-search-611 \
+	     odd-square 2sq-search-616  3sq-search-611 \
 	     \
 	     siamese-square gutierrez-square check-divisors \
 	     hillyer-square multiply-3sq-progression scissor-square \
@@ -68,7 +68,7 @@ bin_PROGRAMS = \
 	     morgenstern-search-mnpr generate-mnpr \
 	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
-	     no-two-same
+	     no-two-same gen-middle-squares
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -239,6 +239,9 @@ mine_2sq_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
 find_3sq_progressions_mn_SOURCES = find-3sq-progressions-mn.c
 find_3sq_progressions_mn_LDADD = -lm libmagicsquareutil.la -lpthread
 
+find_3sq_progressions_sq_SOURCES = find-3sq-progressions-sq.c
+find_3sq_progressions_sq_LDADD = -lm libmagicsquareutil.la -lpthread
+
 find_2sq_progressions_mn_SOURCES = find-2sq-progressions-mn.c
 find_2sq_progressions_mn_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -305,8 +308,8 @@ nine_search_LDADD = -lm libmagicsquareutil.la -lpthread
 3sq_pair_search_614_SOURCES = 3sq-pair-search-614.c
 3sq_pair_search_614_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-3sq_pair_search_611_SOURCES = 3sq-pair-search-611.c
-3sq_pair_search_611_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_search_611_SOURCES = 3sq-search-611.c
+3sq_search_611_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 2sq_search_616_SOURCES = 2sq-search-616.c
 2sq_search_616_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
@@ -388,6 +391,9 @@ fill_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 no_two_same_SOURCES = no-two-same.c
 no_two_same_LDADD = -lm libmagicsquareutil.la -lpthread
+
+gen_middle_squares_SOURCES = gen-middles.c
+gen_middle_squares_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_diag_unfilled_square_SOURCES = gen-diag-unfilled-square.c
 gen_diag_unfilled_square_LDADD = -lm libmagicsquareutil.la -lpthread
