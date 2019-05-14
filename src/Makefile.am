@@ -66,6 +66,7 @@ bin_PROGRAMS = \
 	     seq-sdt split-gmp sort-gmp merge-gmp \
 	     walk-3sq-progression \
 	     morgenstern-search-mnpr generate-mnpr \
+	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same
 
@@ -375,6 +376,9 @@ morgenstern_search_mnpr_LDADD = -lm libmagicsquareutil.la -lpthread
 
 generate_mnpr_SOURCES = generate-mnpr.c
 generate_mnpr_LDADD = -lm libmagicsquareutil.la -lpthread
+
+find_squares_for_sum_SOURCES = find-squares-for-sum.c
+find_squares_for_sum_LDADD = -lm libmagicsquareutil.la -lpthread
 
 morgenstern_search_SOURCES = morgenstern-search.c
 morgenstern_search_LDADD = -lm libmagicsquareutil.la -lpthread
