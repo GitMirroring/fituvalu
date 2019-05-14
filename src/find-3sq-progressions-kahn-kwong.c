@@ -26,6 +26,7 @@ struct fv_app_find_3sq_progressions_kk_t
   int show_diff;
   int max;
   int from_stdin;
+  int high;
   void (*display_record) (mpz_t *, mpz_t*, FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
   mpz_t n1, n2, n3;
@@ -78,16 +79,16 @@ generate_progression (struct fv_app_find_3sq_progressions_kk_t *app, mpz_t *prog
   mpz_clears (threea, threeb, twoa, fourb, a, b, NULL);
   mpz_clears (r1, r2, r3, NULL);
 }
+
 static void
-generate_two_progressions (struct fv_app_find_3sq_progressions_kk_t *app, mpz_t *progression, FILE *out)
+generate_progression_and_show (struct fv_app_find_3sq_progressions_kk_t *app, mpz_t *progression, FILE *out)
 {
-  mpz_t n[3], o[3], root, diff;
-  mpz_inits (root, diff, n[0], n[1], n[2], o[0], o[1], o[2], NULL);
-  for (int j = 0; j < 3; j++)
-    mpz_set (o[j], progression[j]);
-  generate_progression (app, progression, 1, 1, 1, 1);
-  for (int j = 0; j < 3; j++)
-    mpz_set (n[j], progression[j]);
+  mpz_t root, diff;
+  mpz_inits (root, diff, NULL);
+  if (app->high)
+    generate_progression (app, progression, -1, 1, -1, 1);
+  else
+    generate_progression (app, progression, 1, 1, 1, 1);
   if (app->show_diff)
     {
       mpz_sub (diff, progression[1], progression[0]);
@@ -103,26 +104,7 @@ generate_two_progressions (struct fv_app_find_3sq_progressions_kk_t *app, mpz_t 
     mpz_sqrt (root, progression[2]);
   app->display_record (progression, &root, out);
 
-  for (int j = 0; j < 3; j++)
-    mpz_set (progression[j], o[j]);
-  generate_progression (app, progression, -1, 1, -1, 1);
-  if (app->show_diff)
-    {
-      mpz_sub (diff, progression[1], progression[0]);
-      if (app->display_record == display_binary_three_record_with_root)
-        mpz_out_raw (out, diff);
-      else
-        {
-          display_textual_number_no_newline (diff, out);
-          fprintf (out, ", ");
-        }
-    }
-  if (app->showroot)
-    mpz_sqrt (root, progression[2]);
-  app->display_record (progression, &root, out);
-  for (int j = 0; j < 3; j++)
-    mpz_set (progression[j], n[j]);
-  mpz_clears (root, diff, n[0], n[1], n[2], o[0], o[1], o[2], NULL);
+  mpz_clears (root, diff, NULL);
 }
 
 int
@@ -142,7 +124,7 @@ fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app,
           if (read == -1)
             break;
           for (int i = 0; i < app->max; i++)
-            generate_two_progressions (app, progression, out);
+            generate_progression_and_show (app, progression, out);
         }
 
       if (line)
@@ -154,7 +136,7 @@ fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app,
       mpz_set (progression[1], app->n2);
       mpz_set (progression[2], app->n3);
       for (int i = 0; i < app->max; i++)
-        generate_two_progressions (app, progression, out);
+        generate_progression_and_show (app, progression, out);
     }
   mpz_clears (progression[0], progression[1], progression[2], NULL);
   return 0;
@@ -166,6 +148,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_3sq_progressions_kk_t *app = (struct fv_app_find_3sq_progressions_kk_t *) state->input;
   switch (key)
     {
+    case 'h':
+      app->high = 1;
+      break;
     case 'i':
       app->read_tuple = binary_read_three_numbers_from_stream;
       break;
@@ -230,6 +215,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "no-root", 'n', 0, 0, "Don't show the root of the fourth number"},
   { "show-diff", 'd', 0, 0, "Also show the diff"},
+  { "high", 'h', 0, 0, "Use an alternative higher value sequence"},
   { 0 }
 };
 
