@@ -85,10 +85,7 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_kk_t *app, mp
 {
   mpz_t root, diff;
   mpz_inits (root, diff, NULL);
-  if (app->high)
-    generate_progression (app, progression, -1, 1, -1, 1);
-  else
-    generate_progression (app, progression, 1, 1, 1, 1);
+  generate_progression_kahn_kwong (progression, app->high);
   if (app->show_diff)
     {
       mpz_sub (diff, progression[1], progression[0]);

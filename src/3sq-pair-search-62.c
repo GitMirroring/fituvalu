@@ -128,7 +128,7 @@ search_for_diff (struct fv_app_3sq_pair_search_62_t *app, mpz_t match, mpz_t *b,
 }
 
 static int
-pair_search (struct fv_app_3sq_pair_search_62_t *app, FILE *in, struct rec *recs, int numrecs, FILE *out)
+pair_search (struct fv_app_3sq_pair_search_62_t *app, struct rec *recs, int numrecs, FILE *out)
 {
   mpz_t b[2];
 
@@ -165,7 +165,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case ARGP_KEY_ARG:
       if (app->infile)
         argp_error (state, "too many arguments");
-      app->infile = fopen (arg, "r");
+      if (strcmp (arg, "-") == 0)
+        app->infile = stdin;
+      else
+        app->infile = fopen (arg, "r");
       if (!app->infile)
         argp_error (state, "could not open `%s' for reading", arg);
       break;
@@ -202,12 +205,12 @@ load_recs (struct fv_app_3sq_pair_search_62_t *app, FILE *in, struct rec **recs,
 }
 
 int
-fituvalu_3sq_pair_search_62 (struct fv_app_3sq_pair_search_62_t *app, FILE *in, FILE *out)
+fituvalu_3sq_pair_search_62 (struct fv_app_3sq_pair_search_62_t *app, FILE *out)
 {
   struct rec *recs = NULL;
   int numrecs = 0;
   load_recs (app, app->infile, &recs, &numrecs);
-  int ret = pair_search (app, in, recs, numrecs, out);
+  int ret = pair_search (app, recs, numrecs, out);
   for (int i = 0; i < numrecs; i++)
     mpz_clears (recs[i].ap[0], recs[i].ap[1], recs[i].ap[2], NULL);
   free (recs);
@@ -226,7 +229,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Try to make a 3x3 magic square with 5 or more perfect squares by giving it a series of 3 square progressions in FILE.  The program iterates over pairs of squares to find two squares that have the correct difference.\vEach square is laid out like:\n\
+  "Try to make a 3x3 magic square with 5 or more perfect squares by giving it a series of 3 square progressions in FILE.  The program iterates over pairs of squares to find two squares that have the correct difference.\vWhen FILE is `-' it is read from the standard input.  Each square is laid out like:\n\
   +------+------+------+\n\
   |      |      |  X3  |\n\
   +------+------+------+\n\
@@ -246,7 +249,8 @@ main (int argc, char **argv)
 
   app.display_square = display_square_record;
   app.read_tuple = read_three_numbers_from_stream;
+  app.infile = stdin;
 
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_3sq_pair_search_62 (&app, stdin, stdout);
+  return fituvalu_3sq_pair_search_62 (&app, stdout);
 }

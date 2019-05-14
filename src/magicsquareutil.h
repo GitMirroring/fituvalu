@@ -180,5 +180,6 @@ int morgenstern_type_7_filter (mpz_t a[3][3], int num_squares);
 int morgenstern_type_8_filter (mpz_t a[3][3], int num_squares);
 void display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out);
 void binary_display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out);
+void generate_progression_kahn_kwong (mpz_t *progression, int high);
 
 #endif

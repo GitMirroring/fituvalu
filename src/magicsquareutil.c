@@ -1166,3 +1166,47 @@ binary_display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out)
   mpz_out_raw (out, c);
   fflush (out);
 }
+
+void
+generate_progression_kahn_kwong (mpz_t *progression, int high)
+{
+  int sign1 = 1, sign2 = 1, sign3 = 1, sign4 = 1;
+  if (high)
+    {
+      sign1 = -1; sign2 = 1; sign3 = -1; sign4 = 1;
+    }
+  mpz_t threea, threeb, twoa, fourb, r1, r2, r3, a, b;
+  mpz_inits (threea, threeb, twoa, fourb, a, b, NULL);
+  mpz_inits (r1, r2, r3, NULL);
+  mpz_sqrt (r1, progression[0]);
+  mpz_sqrt (r2, progression[1]);
+  mpz_sqrt (r3, progression[2]);
+  if (sign1 > 0)
+    mpz_abs (b, r2);
+  else
+    mpz_neg (b, r2);
+  mpz_mul_ui (threeb, b, 3);
+  if (sign2 > 0)
+    mpz_abs (a, r1);
+  else
+    mpz_neg (a, r1);
+  mpz_mul_ui (twoa, a, 2);
+  if (sign3 > 0)
+    mpz_abs (b, r2);
+  else
+    mpz_neg (b, r2);
+  mpz_mul_ui (fourb, b, 4);
+  if (sign4 > 0)
+    mpz_abs (a, r1);
+  else
+    mpz_neg (a, r1);
+  mpz_mul_ui (threea, a, 3);
+  mpz_set (progression[0], r3);
+  mpz_sub (progression[1], threeb, twoa);
+  mpz_sub (progression[2], fourb, threea);
+  mpz_mul (progression[0], progression[0], progression[0]);
+  mpz_mul (progression[1], progression[1], progression[1]);
+  mpz_mul (progression[2], progression[2], progression[2]);
+  mpz_clears (threea, threeb, twoa, fourb, a, b, NULL);
+  mpz_clears (r1, r2, r3, NULL);
+}

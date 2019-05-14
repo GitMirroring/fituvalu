@@ -137,7 +137,7 @@ search_for_diff (struct fv_app_2sq_search_616_t *app, mpz_t match, mpz_t *b, mpz
 }
 
 static int
-pair_search2 (struct fv_app_2sq_search_616_t *app, FILE *in, struct rec *rec, mpz_t *b, mpz_t *c, mpz_t match, mpz_t *middle, mpz_t *sum, FILE *out)
+pair_search2 (struct fv_app_2sq_search_616_t *app, struct rec *rec, mpz_t *b, mpz_t *c, mpz_t match, mpz_t *middle, mpz_t *sum, FILE *out)
 {
   int found = 0;
   mpz_t i, iroot, j, jroot, diff, limiter, targetsum;
@@ -217,7 +217,7 @@ pair_search2 (struct fv_app_2sq_search_616_t *app, FILE *in, struct rec *rec, mp
 }
 
 static int
-pair_search (struct fv_app_2sq_search_616_t *app, FILE *in, struct rec *rec, mpz_t *b, mpz_t *c, mpz_t *diff, mpz_t *middle, mpz_t *sum, FILE *out)
+pair_search (struct fv_app_2sq_search_616_t *app, struct rec *rec, mpz_t *b, mpz_t *c, mpz_t *diff, mpz_t *middle, mpz_t *sum, FILE *out)
 {
   mpz_sub (*diff, rec->ap[1], rec->ap[0]);
   mpz_cdiv_q_ui (*diff, *diff, 2);
@@ -287,7 +287,7 @@ load_recs (struct fv_app_2sq_search_616_t *app, FILE *in, struct rec **recs, int
 }
 
 int
-fituvalu_2sq_search_616 (struct fv_app_2sq_search_616_t *app, FILE *in, FILE *out)
+fituvalu_2sq_search_616 (struct fv_app_2sq_search_616_t *app, FILE *out)
 {
   char *line = NULL;
   size_t len = 0;
@@ -306,14 +306,14 @@ fituvalu_2sq_search_616 (struct fv_app_2sq_search_616_t *app, FILE *in, FILE *ou
   mpz_inits (diff, middle, sum, NULL);
   while (1)
     {
-      read = app->read_pair (in, rec.ap, &line, &len);
+      read = app->read_pair (app->infile, rec.ap, &line, &len);
       if (read == -1)
         break;
       update_linecount (&linecount);
       if (app->positive)
-        pair_search2 (app, in, &rec, b, c, diff, &middle, &sum, out);
+        pair_search2 (app, &rec, b, c, diff, &middle, &sum, out);
       else
-        pair_search (app, in, &rec, b, c, &diff, &middle, &sum, out);
+        pair_search (app, &rec, b, c, &diff, &middle, &sum, out);
     }
   if (line)
     free (line);
@@ -364,7 +364,8 @@ main (int argc, char **argv)
   app.display_square = display_square_record;
   app.read_pair = read_two_numbers_from_stream;
   app.display_pair = display_two_record;
+  app.infile = stdin;
 
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_2sq_search_616 (&app, stdin, stdout);
+  return fituvalu_2sq_search_616 (&app, stdout);
 }
