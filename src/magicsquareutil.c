@@ -1223,3 +1223,98 @@ generate_progression_kahn_kwong (mpz_t *progression, int high)
   mpz_clears (threea, threeb, twoa, fourb, a, b, NULL);
   mpz_clears (r1, r2, r3, NULL);
 }
+
+void
+rotate_square (mpz_t (*result)[3][3])
+{
+  //rotates left
+  int i, j;
+  mpz_t a[3][3];
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+
+  mpz_set (a[0][0],(*result)[0][0]);
+  mpz_set (a[0][1],(*result)[0][1]);
+  mpz_set (a[0][2],(*result)[0][2]);
+  mpz_set (a[1][0],(*result)[1][0]);
+  mpz_set (a[1][1],(*result)[1][1]);
+  mpz_set (a[1][2],(*result)[1][2]);
+  mpz_set (a[2][0],(*result)[2][0]);
+  mpz_set (a[2][1],(*result)[2][1]);
+  mpz_set (a[2][2],(*result)[2][2]);
+  mpz_set ((*result)[0][0], a[0][2]);
+  mpz_set ((*result)[0][1], a[1][2]);
+  mpz_set ((*result)[0][2], a[2][2]);
+  mpz_set ((*result)[1][0], a[0][1]);
+  mpz_set ((*result)[1][1], a[1][1]);
+  mpz_set ((*result)[1][2], a[2][1]);
+  mpz_set ((*result)[2][0], a[0][0]);
+  mpz_set ((*result)[2][1], a[1][0]);
+  mpz_set ((*result)[2][2], a[2][0]);
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+}
+
+void
+flip_square_horizontally (mpz_t (*result)[3][3])
+{
+  int i, j;
+  mpz_t a[3][3];
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+  mpz_set (a[0][0], (*result)[0][2]);
+  mpz_set (a[0][1], (*result)[0][1]);
+  mpz_set (a[0][2], (*result)[0][0]);
+  mpz_set (a[1][0], (*result)[1][2]);
+  mpz_set (a[1][1], (*result)[1][1]);
+  mpz_set (a[1][2], (*result)[1][0]);
+  mpz_set (a[2][0], (*result)[2][2]);
+  mpz_set (a[2][1], (*result)[2][1]);
+  mpz_set (a[2][2], (*result)[2][0]);
+  mpz_set ((*result)[0][0], a[0][0]);
+  mpz_set ((*result)[0][1], a[0][1]);
+  mpz_set ((*result)[0][2], a[0][2]);
+  mpz_set ((*result)[1][0], a[1][0]);
+  mpz_set ((*result)[1][1], a[1][1]);
+  mpz_set ((*result)[1][2], a[1][2]);
+  mpz_set ((*result)[2][0], a[2][0]);
+  mpz_set ((*result)[2][1], a[2][1]);
+  mpz_set ((*result)[2][2], a[2][2]);
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+}
+
+void
+flip_square_vertically (mpz_t (*result)[3][3])
+{
+  int i, j;
+  mpz_t a[3][3];
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+  mpz_set (a[0][0], (*result)[2][0]);
+  mpz_set (a[0][1], (*result)[2][1]);
+  mpz_set (a[0][2], (*result)[2][2]);
+  mpz_set (a[1][0], (*result)[1][0]);
+  mpz_set (a[1][1], (*result)[1][1]);
+  mpz_set (a[1][2], (*result)[1][2]);
+  mpz_set (a[2][0], (*result)[0][0]);
+  mpz_set (a[2][1], (*result)[0][1]);
+  mpz_set (a[2][2], (*result)[0][2]);
+  mpz_set ((*result)[0][0], a[0][0]);
+  mpz_set ((*result)[0][1], a[0][1]);
+  mpz_set ((*result)[0][2], a[0][2]);
+  mpz_set ((*result)[1][0], a[1][0]);
+  mpz_set ((*result)[1][1], a[1][1]);
+  mpz_set ((*result)[1][2], a[1][2]);
+  mpz_set ((*result)[2][0], a[2][0]);
+  mpz_set ((*result)[2][1], a[2][1]);
+  mpz_set ((*result)[2][2], a[2][2]);
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+}

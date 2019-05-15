@@ -22,103 +22,11 @@
 
 struct fv_app_rotate_square_t
 {
+  int one;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
 };
 
-static void
-rotate (mpz_t (*result)[3][3])
-{
-  int i, j;
-  mpz_t a[3][3];
-  for (i = 0; i < 3; i++)
-    for (j = 0; j < 3; j++)
-      mpz_init (a[i][j]);
-
-  mpz_set (a[0][0],(*result)[0][0]);
-  mpz_set (a[0][1],(*result)[0][1]);
-  mpz_set (a[0][2],(*result)[0][2]);
-  mpz_set (a[1][0],(*result)[1][0]);
-  mpz_set (a[1][1],(*result)[1][1]);
-  mpz_set (a[1][2],(*result)[1][2]);
-  mpz_set (a[2][0],(*result)[2][0]);
-  mpz_set (a[2][1],(*result)[2][1]);
-  mpz_set (a[2][2],(*result)[2][2]);
-  mpz_set ((*result)[0][0], a[0][2]);
-  mpz_set ((*result)[0][1], a[1][2]);
-  mpz_set ((*result)[0][2], a[2][2]);
-  mpz_set ((*result)[1][0], a[0][1]);
-  mpz_set ((*result)[1][1], a[1][1]);
-  mpz_set ((*result)[1][2], a[2][1]);
-  mpz_set ((*result)[2][0], a[0][0]);
-  mpz_set ((*result)[2][1], a[1][0]);
-  mpz_set ((*result)[2][2], a[2][0]);
-  for (i = 0; i < 3; i++)
-    for (j = 0; j < 3; j++)
-      mpz_clear (a[i][j]);
-}
-
-static void
-flip_horizontally (mpz_t (*result)[3][3])
-{
-  int i, j;
-  mpz_t a[3][3];
-  for (i = 0; i < 3; i++)
-    for (j = 0; j < 3; j++)
-      mpz_init (a[i][j]);
-  mpz_set (a[0][0], (*result)[0][2]);
-  mpz_set (a[0][1], (*result)[0][1]);
-  mpz_set (a[0][2], (*result)[0][0]);
-  mpz_set (a[1][0], (*result)[1][2]);
-  mpz_set (a[1][1], (*result)[1][1]);
-  mpz_set (a[1][2], (*result)[1][0]);
-  mpz_set (a[2][0], (*result)[2][2]);
-  mpz_set (a[2][1], (*result)[2][1]);
-  mpz_set (a[2][2], (*result)[2][0]);
-  mpz_set ((*result)[0][0], a[0][0]);
-  mpz_set ((*result)[0][1], a[0][1]);
-  mpz_set ((*result)[0][2], a[0][2]);
-  mpz_set ((*result)[1][0], a[1][0]);
-  mpz_set ((*result)[1][1], a[1][1]);
-  mpz_set ((*result)[1][2], a[1][2]);
-  mpz_set ((*result)[2][0], a[2][0]);
-  mpz_set ((*result)[2][1], a[2][1]);
-  mpz_set ((*result)[2][2], a[2][2]);
-  for (i = 0; i < 3; i++)
-    for (j = 0; j < 3; j++)
-      mpz_clear (a[i][j]);
-}
-
-static void
-flip_vertically (mpz_t (*result)[3][3])
-{
-  int i, j;
-  mpz_t a[3][3];
-  for (i = 0; i < 3; i++)
-    for (j = 0; j < 3; j++)
-      mpz_init (a[i][j]);
-  mpz_set (a[0][0], (*result)[2][0]);
-  mpz_set (a[0][1], (*result)[2][1]);
-  mpz_set (a[0][2], (*result)[2][2]);
-  mpz_set (a[1][0], (*result)[1][0]);
-  mpz_set (a[1][1], (*result)[1][1]);
-  mpz_set (a[1][2], (*result)[1][2]);
-  mpz_set (a[2][0], (*result)[0][0]);
-  mpz_set (a[2][1], (*result)[0][1]);
-  mpz_set (a[2][2], (*result)[0][2]);
-  mpz_set ((*result)[0][0], a[0][0]);
-  mpz_set ((*result)[0][1], a[0][1]);
-  mpz_set ((*result)[0][2], a[0][2]);
-  mpz_set ((*result)[1][0], a[1][0]);
-  mpz_set ((*result)[1][1], a[1][1]);
-  mpz_set ((*result)[1][2], a[1][2]);
-  mpz_set ((*result)[2][0], a[2][0]);
-  mpz_set ((*result)[2][1], a[2][1]);
-  mpz_set ((*result)[2][2], a[2][2]);
-  for (i = 0; i < 3; i++)
-    for (j = 0; j < 3; j++)
-      mpz_clear (a[i][j]);
-}
 
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
@@ -126,6 +34,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_rotate_square_t *app = (struct fv_app_rotate_square_t *) state->input;
   switch (key)
     {
+    case '1':
+      app->one = 1;
+      break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
       break;
@@ -134,6 +45,73 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     }
   return 0;
+}
+
+static int
+compare_square (mpz_t (*l)[3][3], mpz_t (*r)[3][3])
+{
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      {
+        int ret = mpz_cmp ((*l)[i][j], (*r)[i][j]);
+        if (ret)
+          return ret;
+      }
+  return 0;
+}
+
+static void
+normalize_square (mpz_t (*a)[3][3])
+{
+  mpz_t squares[12][3][3];
+  int i = 0, j, k, l;
+  for (; i < 12; i++)
+    for (j = 0; j < 3; j++)
+      for (k = 0; k < 3; k++)
+        mpz_init (squares[i][j][k]);
+
+  i = 0;
+  for (l = 0; l < 4; l++, i++)
+    {
+      rotate_square (a);
+      for (j = 0; j < 3; j++)
+        for (k = 0; k < 3; k++)
+          mpz_set (squares[i][j][k], (*a)[j][k]);
+    }
+
+  flip_square_horizontally (a);
+  for (l = 0; l < 4; l++, i++)
+    {
+      rotate_square (a);
+      for (j = 0; j < 3; j++)
+        for (k = 0; k < 3; k++)
+          mpz_set (squares[i][j][k], (*a)[j][k]);
+    }
+
+  flip_square_vertically (a);
+  for (l = 0; l < 4; l++, i++)
+    {
+      rotate_square (a);
+      for (j = 0; j < 3; j++)
+        for (k = 0; k < 3; k++)
+          mpz_set (squares[i][j][k], (*a)[j][k]);
+    }
+
+  int low = 0;
+  for (i = 1; i < 12; i++)
+    {
+      if (compare_square (&squares[i], &squares[low]) < 0)
+        low = i;
+    }
+
+  for (j = 0; j < 3; j++)
+    for (k = 0; k < 3; k++)
+      mpz_set ((*a)[j][k], squares[low][j][k]);
+
+  for (i = 0; i < 12; i++)
+    for (j = 0; j < 3; j++)
+      for (k = 0; k < 3; k++)
+        mpz_clear (squares[i][j][k]);
 }
 
 int
@@ -159,32 +137,41 @@ fituvalu_rotate_square (struct fv_app_rotate_square_t *app, FILE *in, FILE *out)
   for (j = 0; j < 3; j++)
     for (k = 0; k < 3; k++)
       mpz_set (result[j][k], a[j][k]);
-  for (j = 0; j < 4; j++)
+  if (app->one)
     {
-      rotate (&result);
+      normalize_square (&result);
       app->display_square (result, out);
     }
-  flip_horizontally (&result);
-  for (j = 0; j < 4; j++)
+  else
     {
-      rotate (&result);
-      app->display_square (result, out);
+      for (j = 0; j < 4; j++)
+        {
+          rotate_square (&result);
+          app->display_square (result, out);
+        }
+      flip_square_horizontally (&result);
+      for (j = 0; j < 4; j++)
+        {
+          rotate_square (&result);
+          app->display_square (result, out);
+        }
+      flip_square_vertically (&result);
+      for (j = 0; j < 4; j++)
+        {
+          rotate_square (&result);
+          app->display_square (result, out);
+        }
+      for (i = 0; i < 3; i++)
+        for (j = 0; j < 3; j++)
+          mpz_clears (a[i][j], result[i][j], NULL);
     }
-  flip_vertically (&result);
-  for (j = 0; j < 4; j++)
-    {
-      rotate (&result);
-      app->display_square (result, out);
-    }
-  for (i = 0; i < 3; i++)
-    for (j = 0; j < 3; j++)
-      mpz_clears (a[i][j], result[i][j], NULL);
   return 0;
 }
 
 static struct argp_option
 options[] =
 {
+  { "one", '1', 0, 0, "Show the square with the smallest values in order" },
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
     { 0 }

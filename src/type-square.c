@@ -759,9 +759,9 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "-no-show-squares", 'n', 0, 0, "Just show the type, and not the number of squares"},
+  { "no-show-squares", 'n', 0, 0, "Just show the type, and not the number of squares"},
   { "filter", 'f', "NUM_SQUARES:TYPE", 0, "Show the magic squares that have this number of perfect squares, and type"},
-  { "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a representation of TYPE"},
+  { "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a picture of TYPE"},
   { 0 }
 };
 
