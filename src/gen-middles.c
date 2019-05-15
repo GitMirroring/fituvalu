@@ -17,9 +17,11 @@
 #include <argp.h>
 #include <string.h>
 #include <stdlib.h>
+#include "magicsquareutil.h"
 
 struct fv_app_gen_middles_t
 {
+  mpz_t stop;
   void (*dump_func) (mpz_t *, FILE *);
 };
 
@@ -45,6 +47,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_gen_middles_t *app = (struct fv_app_gen_middles_t *) state->input;
   switch (key)
     {
+    case 's':
+      mpz_set_str (app->stop, arg, 10);
+      break;
     case 'o':
       app->dump_func = dump_binary_num;
       break;
@@ -53,6 +58,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_INIT:
       app->dump_func = dump_num;
+      mpz_init (app->stop);
       break;
     }
   return 0;
@@ -149,8 +155,8 @@ has_gcd_one (mpz_t num)
   return found;
 }
 
-int
-fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *out)
+static int
+middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
 {
   int incr;
   int flipflop = 1;
@@ -178,6 +184,8 @@ fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *out)
           mpz_add_ui (i, i, 1);
           mpz_add_ui (root, root, 1);
         }
+      if (mpz_cmp_ui (app->stop, 0) > 0 && mpz_cmp (i, app->stop) > 0)
+        break;
       if (has_a_pair (i))
         {
           if (has_gcd_one (i))
@@ -188,10 +196,18 @@ fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *out)
   return 0;
 }
 
+int
+fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
+{
+  return middle_seq (app, out);
+}
+
 static struct argp_option
 options[] =
 {
+  { "stop", 's', "NUM", 0, "Stop when we exceed NUM"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { 0 }
 };
 
@@ -209,6 +225,6 @@ main (int argc, char **argv)
   struct fv_app_gen_middles_t app;
   memset (&app, 0, sizeof (app));
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_gen_middles (&app, stdout);
+  return fituvalu_gen_middles (&app, stdin, stdout);
 
 }
