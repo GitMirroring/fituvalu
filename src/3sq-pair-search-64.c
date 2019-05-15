@@ -75,25 +75,6 @@ create_square (struct fv_app_3sq_pair_search_64_t *app, struct rec *rec, mpz_t *
 }
 
 static int
-check_suitable (mpz_t *b, struct rec *rec)
-{
-  mpz_t sub1, sub2;
-  mpz_inits (sub1, sub2, NULL);
-  if (mpz_cmp (b[1], b[0]) > 0)
-  mpz_sub (sub1, b[1], b[0]);
-  else
-  mpz_sub (sub1, b[0], b[1]);
-  if (mpz_cmp (rec->ap[2], rec->ap[0]) > 0)
-    mpz_sub (sub2, rec->ap[2], rec->ap[0]);
-  else
-    mpz_sub (sub2, rec->ap[0], rec->ap[1]);
-  int ret = mpz_cmp (sub1, sub2);
-  mpz_clears (sub1, sub2, NULL);
-  return ret == 0;
-}
-
-
-static int
 search_for_matching_middle (struct fv_app_3sq_pair_search_64_t *app, mpz_t *b, struct rec *rec, FILE *out)
 {
   //a middle of new 3sq progression needs to match rec->ap[0]
