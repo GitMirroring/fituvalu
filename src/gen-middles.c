@@ -18,11 +18,15 @@
 #include <string.h>
 #include <stdlib.h>
 #include "magicsquareutil.h"
+#include "avl.h"
 
 struct fv_app_gen_middles_t
 {
+  int filter;
   mpz_t stop;
   void (*dump_func) (mpz_t *, FILE *);
+  void (*display_tuple) (mpz_t s[3], FILE *out);
+  int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
 };
 
 static void
@@ -44,19 +48,28 @@ dump_num (mpz_t *i, FILE *out)
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_gen_middles_t *app = (struct fv_app_gen_middles_t *) state->input;
+  struct fv_app_gen_middles_t *app =
+    (struct fv_app_gen_middles_t *) state->input;
   switch (key)
     {
+    case 'f':
+      app->filter = 1;
+      break;
     case 's':
       mpz_set_str (app->stop, arg, 10);
       break;
     case 'o':
       app->dump_func = dump_binary_num;
+      app->display_tuple = display_binary_three_record;
+      break;
+    case 'i':
+      app->read_tuple = binary_read_three_numbers_from_stream;
       break;
     case ARGP_KEY_ARG:
       argp_error (state, "too many arguments");
       break;
     case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       app->dump_func = dump_num;
       mpz_init (app->stop);
       break;
@@ -197,14 +210,163 @@ middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
 }
 
 int
+compare_mpzs (const void *lhs, const void *rhs, void *hook)
+{
+  const mpz_t *l = (const mpz_t *) lhs;
+  const mpz_t *r = (const mpz_t *) rhs;
+  return mpz_cmp (*l, *r);
+}
+
+static void
+add_item (struct avl_table *t, char *number)
+{
+  mpz_t *item = malloc (sizeof (mpz_t));
+  mpz_init_set_str (*item, number, 10);
+  avl_probe (t, item);
+}
+
+extern char *middle_numbers[];
+
+static struct avl_table *
+setup_avl_tree ()
+{
+  struct avl_table *tree =
+    avl_create (compare_mpzs, NULL, NULL);
+
+  char **n = middle_numbers;
+  while (*n != 0)
+    {
+      add_item (tree, *n);
+      *n++;
+    }
+  return tree;
+}
+
+void
+delete_mpz (void *item, void *hook)
+{
+  mpz_t *i = (mpz_t *)item;
+  mpz_clear (*i);
+  free (i);
+}
+
+static void
+tear_down_avl_tree (struct avl_table *t)
+{
+  avl_destroy (t, delete_mpz);
+}
+
+static void
+assign_max_generated_middle (struct avl_table *t, mpz_t *max)
+{
+  struct avl_traverser trav;
+  mpz_t *last = avl_t_last (&trav, t);
+  if (last)
+    mpz_set (*max, *last);
+}
+
+static int
+middle_find (struct fv_app_gen_middles_t *app, mpz_t num, int flip, mpz_t max, FILE *out )
+{
+  int found = 0;
+  int incr;
+  int flipflop = flip;
+  mpz_t i, root;
+  mpz_inits (i, root, NULL);
+  mpz_set (i, max);
+  mpz_sqrt (root, i);
+
+  while (1)
+    {
+      if (flipflop)
+        incr = 8;
+      else
+        incr = 4;
+      flipflop = !flipflop;
+      for (int j = 0; j < incr; j++)
+        {
+          mpz_add (i, i, root);
+          mpz_add (i, i, root);
+          mpz_add_ui (i, i, 1);
+          mpz_add_ui (root, root, 1);
+        }
+      int ret = mpz_cmp (i, num);
+      if (ret > 0)
+        break;
+      else if (ret == 0)
+        {
+          if (has_a_pair (i))
+            {
+              if (has_gcd_one (i))
+                found = 1;
+            }
+          break;
+        }
+    }
+  mpz_clears (i, root, NULL);
+  return found;
+}
+
+static int
+middle_filter (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3], max_generated_middle;
+
+  for (int i = 0; i < 3; i++)
+    mpz_init (a[i]);
+
+  mpz_init (max_generated_middle);
+
+  struct avl_table *t = setup_avl_tree ();
+  assign_max_generated_middle (t, &max_generated_middle);
+  
+  while (1)
+    {
+      read = app->read_tuple (in, a, &line, &len);
+      if (read == -1)
+        break;
+      //is the middle in our list?
+      if (mpz_cmp (a[1], max_generated_middle) < 0)
+        {
+          if (avl_find (t, &a[1]))
+            app->display_tuple (a, out);
+        }
+      else
+        {
+          //do it the hard way
+          if (middle_find (app, a[1], t->avl_count % 2,
+                           max_generated_middle, out))
+            app->display_tuple (a, out);
+        }
+    }
+
+  tear_down_avl_tree (t);
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (a[i]);
+  mpz_clear (max_generated_middle);
+
+  if (line)
+    free (line);
+  return 0;
+}
+
+int
 fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
 {
-  return middle_seq (app, out);
+  if (app->filter)
+    return middle_filter (app, in, out);
+  else
+    return middle_seq (app, out);
 }
 
 static struct argp_option
 options[] =
 {
+  { "filter", 'f', 0, 0, "Accept three square progressions and show records with matching middles"},
   { "stop", 's', "NUM", 0, "Stop when we exceed NUM"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
@@ -215,7 +377,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "",
-  "Compute a sequence of middle square for a three square progression.\vThis pattern emerged in the middles of the three square progressions that form 3x3 magic squares with 6 perfect squares.",
+  "Compute a sequence of middle squares for three square progressions.\vThis pattern emerged in the middles of the three square progressions that form 3x3 magic squares with 6 perfect squares.",
   0
 };
 
@@ -224,6 +386,8 @@ main (int argc, char **argv)
 {
   struct fv_app_gen_middles_t app;
   memset (&app, 0, sizeof (app));
+  app.display_tuple = display_three_record;
+  app.read_tuple = read_three_numbers_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_gen_middles (&app, stdin, stdout);
 

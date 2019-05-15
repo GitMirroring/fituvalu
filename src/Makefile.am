@@ -58,6 +58,7 @@ bin_PROGRAMS = \
 	     3sq-pair-search-61 3sq-pair-search-63 3sq-pair-search-64 \
 	     3sq-pair-search-68 3sq-pair-search-614 3sq-pair-search-65 \
 	     odd-square 2sq-search-616  3sq-search-611 3sq-pair-search-611 \
+	     3sq-pair-search-611b \
 	     \
 	     siamese-square gutierrez-square check-divisors \
 	     hillyer-square multiply-3sq-progression scissor-square \
@@ -311,6 +312,9 @@ nine_search_LDADD = -lm libmagicsquareutil.la -lpthread
 3sq_pair_search_611_SOURCES = 3sq-pair-search-611.c
 3sq_pair_search_611_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
+3sq_pair_search_611b_SOURCES = 3sq-pair-search-611b.c
+3sq_pair_search_611b_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+
 3sq_search_611_SOURCES = 3sq-search-611.c
 3sq_search_611_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
@@ -395,7 +399,7 @@ fill_square_LDADD = -lm libmagicsquareutil.la -lpthread
 no_two_same_SOURCES = no-two-same.c
 no_two_same_LDADD = -lm libmagicsquareutil.la -lpthread
 
-gen_middle_squares_SOURCES = gen-middles.c
+gen_middle_squares_SOURCES = gen-middles.c avl.c avl.h middle-numbers.c
 gen_middle_squares_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_diag_unfilled_square_SOURCES = gen-diag-unfilled-square.c

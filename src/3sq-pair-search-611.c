@@ -84,6 +84,7 @@ search_for_pairs (struct fv_app_3sq_pair_search_611_t *app, mpz_t *b, struct rec
   mpz_t i, iroot, j, jroot, diff, diff2, max;
   mpz_inits (i, iroot, j, jroot, diff, diff2, max, NULL);
   mpz_set (i, rec->ap[2]);
+  mpz_add (i, i, rec->ap[1]);
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
@@ -96,7 +97,7 @@ search_for_pairs (struct fv_app_3sq_pair_search_611_t *app, mpz_t *b, struct rec
   mpz_add (max, rec->ap[0], rec->ap[1]);
   mpz_add (max, max, rec->ap[2]);
 
-  mpz_mul_ui (max, max, 4);
+  mpz_mul_ui (max, max, 4); //it's a pretty random limiter
   while (1)
     {
       mpz_sub (diff2, i, rec->ap[2]);
@@ -240,7 +241,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Try to make a 3x3 magic square with 5 or more perfect squares by giving it a series of 3 square progressions in FILE.  The program iterates over pairs of squares to find two squares whose middle-point is the same as X1.\vWhen FILE is `-' it is read from the standard input.  Each square is laid out like:\n\
+  "Try to make a 3x3 magic square with 5 or more perfect squares by giving it a series of 3 square progressions in FILE.  The program finds a three square iteration from X3 to Y1 to Y2.\vWhen FILE is `-' it is read from the standard input.  Each square is laid out like:\n\
   +------+------+------+\n\
   |      |  X1  |  Y2  |\n\
   +------+------+------+\n\
