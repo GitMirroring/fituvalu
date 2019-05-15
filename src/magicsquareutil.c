@@ -1182,6 +1182,7 @@ binary_display_threesq (mpz_t a, mpz_t b, mpz_t c, FILE *out)
 void
 generate_progression_kahn_kwong (mpz_t *progression, int high)
 {
+  //https://www.fq.math.ca/Papers1/43-2/paper43-2-1.pdf
   int sign1 = 1, sign2 = 1, sign3 = 1, sign4 = 1;
   if (high)
     {
