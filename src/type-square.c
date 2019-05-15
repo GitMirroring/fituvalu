@@ -617,7 +617,7 @@ show_type (int num_squares, int type, FILE *out)
       if (count_set_bits (i) == num_squares && types[i] == type)
         {
           int num = i;
-          int mask = 256;
+          int mask = 512;
           int s[3][3];
           memset (s, 0, sizeof (s));
           int row = 0;
@@ -761,7 +761,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "-no-show-squares", 'n', 0, 0, "Just show the type, and not the number of squares"},
   { "filter", 'f', "NUM_SQUARES:TYPE", 0, "Show the magic squares that have this number of perfect squares, and type"},
-  //{ "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a representation of TYPE"},
+  { "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a representation of TYPE"},
   { 0 }
 };
 
