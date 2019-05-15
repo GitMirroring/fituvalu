@@ -32,6 +32,7 @@ void display_binary_square_record (mpz_t s[3][3], FILE *out);
 void is_magic_square_init ();
 int is_magic_square (mpz_t a[3][3], int diag);
 int is_distinct (mpz_t a[3][3]);
+void is_magic_square_fini ();
 int count_squares (mpz_t a[3][3]);
 int read_square_from_stream (FILE *stream, mpz_t (*a)[3][3], char **line, size_t *len);
 int binary_read_square_from_stream (FILE *stream, mpz_t (*a)[3][3], char **s, size_t *len);
