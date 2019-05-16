@@ -172,10 +172,10 @@ static int
 middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
 {
   int incr;
-  int flipflop = 1;
+  int flipflop = 0;
   mpz_t i, root;
   mpz_inits (i, root, NULL);
-  mpz_set_ui (i, 25);
+  mpz_set_ui (i, 1);
   mpz_sqrt (root, i);
   if (mpz_cmp_ui (root, 0) == 0)
     mpz_add_ui (root, root, 1);
