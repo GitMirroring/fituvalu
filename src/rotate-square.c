@@ -127,43 +127,48 @@ fituvalu_rotate_square (struct fv_app_rotate_square_t *app, FILE *in, FILE *out)
         mpz_init (result[i][j]);
       }
 
-  char *line = NULL;
-  size_t len = 0;
-  ssize_t read = app->read_square (in, &a, &line, &len);
-  free (line);
-  if (read == -1)
-    return 0;
+  while (1)
+    {
+      char *line = NULL;
+      size_t len = 0;
+      ssize_t read = app->read_square (in, &a, &line, &len);
+      free (line);
+      if (read == -1)
+        return 0;
 
-  for (j = 0; j < 3; j++)
-    for (k = 0; k < 3; k++)
-      mpz_set (result[j][k], a[j][k]);
-  if (app->one)
-    {
-      normalize_square (&result);
-      app->display_square (result, out);
-    }
-  else
-    {
-      for (j = 0; j < 4; j++)
+      for (j = 0; j < 3; j++)
+        for (k = 0; k < 3; k++)
+          mpz_set (result[j][k], a[j][k]);
+      if (app->one)
         {
-          rotate_square (&result);
+          normalize_square (&result);
           app->display_square (result, out);
         }
-      flip_square_horizontally (&result);
-      for (j = 0; j < 4; j++)
+      else
         {
-          rotate_square (&result);
-          app->display_square (result, out);
+          for (j = 0; j < 4; j++)
+            {
+              rotate_square (&result);
+              app->display_square (result, out);
+            }
+          flip_square_horizontally (&result);
+          for (j = 0; j < 4; j++)
+            {
+              rotate_square (&result);
+              app->display_square (result, out);
+            }
+          flip_square_vertically (&result);
+          for (j = 0; j < 4; j++)
+            {
+              rotate_square (&result);
+              app->display_square (result, out);
+            }
+          for (i = 0; i < 3; i++)
+            for (j = 0; j < 3; j++)
+              mpz_clears (a[i][j], result[i][j], NULL);
         }
-      flip_square_vertically (&result);
-      for (j = 0; j < 4; j++)
-        {
-          rotate_square (&result);
-          app->display_square (result, out);
-        }
-      for (i = 0; i < 3; i++)
-        for (j = 0; j < 3; j++)
-          mpz_clears (a[i][j], result[i][j], NULL);
+      if (app->one == 0)
+        break;
     }
   return 0;
 }
