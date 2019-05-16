@@ -336,9 +336,9 @@ middle_filter (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
         }
       else
         {
-          //do it the hard way
-          if (middle_find (app, a[1], t->avl_count % 2,
-                           max_generated_middle, out))
+          //do it the hard way, we start on incrementing squares by 4,
+          //so flip is 0.  we figure this out manually.
+          if (middle_find (app, a[1], 0, max_generated_middle, out))
             app->display_tuple (a, out);
         }
     }
