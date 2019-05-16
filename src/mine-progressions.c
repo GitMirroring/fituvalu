@@ -74,7 +74,7 @@ mine_progressions_from_square (struct fv_app_mine_progressions_t *app, mpz_t s[3
   dump_progression (app, p, out);
   fill_progression (s, 0,1, 2,2, 1,0, p);
   dump_progression (app, p, out);
-  fill_progression (s, 1,2, 2,0, 0,2, p);
+  fill_progression (s, 1,2, 2,0, 0,1, p);
   dump_progression (app, p, out);
 
   mpz_clears (p[0], p[1], p[2], NULL);
