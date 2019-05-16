@@ -22,10 +22,12 @@
 
 struct fv_app_count_squares_t
 {
+  int only_check;
   int gt;
   int num_columns;
   int *only_show;
   int num_only_show;
+  int check[3][3];
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
   void (*disp_record) (mpz_t *vec, int size, FILE *out);
 };
@@ -48,10 +50,26 @@ fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
       if (read == -1)
         break;
       int count = 0;
-      for (i = 0; i < app->num_columns; i++)
+      if (app->num_columns == 9)
         {
-          if (mpz_perfect_square_p (a[i]))
-            count++;
+          for (i = 0; i < app->num_columns; i++)
+            {
+              int y = i / 3;
+              int x = i % 3;
+              if (app->check[y][x])
+                {
+                  if (mpz_perfect_square_p (a[i]))
+                    count++;
+                }
+            }
+        }
+      else
+        {
+          for (i = 0; i < app->num_columns; i++)
+            {
+              if (mpz_perfect_square_p (a[i]))
+                count++;
+            }
         }
       if (app->num_only_show)
         {
@@ -84,12 +102,37 @@ fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
   return 0;
 }
 
+static int
+get_coord (char *s, int *y, int *x)
+{
+  int retval = sscanf (s, "%d,%d", y, x);
+  if (retval != 2)
+    return 0;
+  if (*y < 0 || *y > 2)
+    return 0;
+  if (*x < 0 || *x > 2)
+    return 0;
+  return 1;
+}
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
+  int y = 0, x = 0;
   struct fv_app_count_squares_t *app = (struct fv_app_count_squares_t *) state->input;
   switch (key)
     {
+    case 'c':
+        {
+          if (app->only_check == 0)
+            memset (app->check, 0, sizeof (app->check));
+          app->only_check = 1;
+          if (get_coord (arg, &y, &x))
+            app->check[y][x] = 1;
+          else
+            argp_error (state, "%s is an invalid cell coordinate", arg);
+        }
+      break;
     case 'g':
       app->gt = 1;
       break;
@@ -120,9 +163,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
-      if (app->gt)
-        {
-        }
+      if (app->only_check && app->num_columns != 9)
+        argp_error (state, "can't use option -c with -n");
       break;
     }
   return 0;
@@ -131,6 +173,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "check", 'c', "X,Y", 0, "Check cell X,Y instead of all cells for squares" },
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "NUM-SQUARES", 0, "Instead of showing the count, show the magic square if it has NUM-SQUARES perfect squares"},
@@ -143,7 +186,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 9 numbers from the standard input, and determine if it is a magic square.  If it is, display the number of perfect squares.\vThe nine values must be separated by a comma and terminated by a newline.  Whereas other programs with the \"-squares\" suffix refers to magic squares, in this program it refers to perfect squares.  We are counting the perfect squares.  --out-binary is only used with --filter.",
+  "Accept 9 numbers from the standard input and count the perfect squares.\vThe nine values must be separated by a comma and terminated by a newline.  Whereas other programs with the \"-squares\" suffix refers to magic squares, in this program it refers to perfect squares.  We are counting the perfect squares.  Option --out-binary is only used with --filter.  Option --check cannot be used with --num-columns.  For argument X,Y a value of 0,0 is the top left corner, and 2,2 is the bottom right corner.",
   0
 };
 
@@ -155,6 +198,10 @@ main (int argc, char **argv)
   app.num_columns = 9;
   app.read_numbers = read_numbers_from_stream;
   app.disp_record = disp_record;
+  //by default we check all cells.
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      app.check[i][j] = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_display_square_count (&app, stdin);
 }
