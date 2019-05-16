@@ -377,7 +377,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "",
-  "Compute a sequence of middle squares for three square progressions.\vThis pattern emerged in the middles of the three square progressions that form 3x3 magic squares with 6 perfect squares.",
+  "Compute a sequence of middle squares for three square progressions.\vThis pattern emerged in the middles of the three square progressions that form 3x3 magic squares with 6 perfect squares.  Or put another way, if a number is in this list, the number is probably a center value in a three square progression that is in a 3x3 magic square with 6 perfect squares.  Use find-3sq-progressions-sq to see the possible progressions.",
   0
 };
 
