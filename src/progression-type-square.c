@@ -191,6 +191,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->filter_types[app->num_filters] = atoi (arg);
       app->num_filters++;
       break;
+
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
     }
   return 0;
 }
