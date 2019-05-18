@@ -22,12 +22,17 @@
 
 struct fv_app_gen_middles_t
 {
+  int start_flipflop;
+  mpz_t start;
+  int center;
   int flipflop;
   int filter;
   mpz_t stop;
   void (*dump_func) (mpz_t *, FILE *);
   void (*display_tuple) (mpz_t s[3], FILE *out);
+  void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
+  int (*read_square) (FILE *stream, mpz_t (*a)[3][3], char **line, size_t *len);
 };
 
 static void
@@ -46,6 +51,21 @@ dump_num (mpz_t *i, FILE *out)
   free (buf);
 }
 
+static int
+parse_start (struct fv_app_gen_middles_t *app, char *s)
+{
+  char *num = NULL;
+  int flip = 0;
+  int retval = sscanf (s, "%ms,%d", &num, &flip);
+  if (retval != 2)
+    return 0;
+  mpz_set_str (app->start, num, 10);
+  free (num);
+  if (mpz_cmp_si (app->start, 0) <= 0)
+    return 0;
+  app->start_flipflop = flip;
+}
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
@@ -53,6 +73,13 @@ parse_opt (int key, char *arg, struct argp_state *state)
     (struct fv_app_gen_middles_t *) state->input;
   switch (key)
     {
+    case 'S':
+      if (!parse_start (app, arg))
+        argp_error (state, "invalid start %s", arg);
+      break;
+    case 'c':
+      app->center = 1;
+      break;
     case 'F':
       app->flipflop = 1;
       mpz_set_str (app->stop, arg, 10);
@@ -66,9 +93,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'o':
       app->dump_func = dump_binary_num;
       app->display_tuple = display_binary_three_record;
+      app->display_square = display_binary_square_record;
       break;
     case 'i':
       app->read_tuple = binary_read_three_numbers_from_stream;
+      app->read_square = binary_read_square_from_stream;
       break;
     case ARGP_KEY_ARG:
       argp_error (state, "too many arguments");
@@ -76,7 +105,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       app->dump_func = dump_num;
-      mpz_init (app->stop);
+      mpz_inits (app->stop, app->start, NULL);
       break;
     }
   return 0;
@@ -134,7 +163,10 @@ middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
   int flipflop = 0;
   mpz_t i, root;
   mpz_inits (i, root, NULL);
-  mpz_set_ui (i, 1);
+  if (app->center)
+    mpz_set_ui (i, 625);
+  else
+    mpz_set_ui (i, 1);
   mpz_sqrt (root, i);
   if (mpz_cmp_ui (root, 0) == 0)
     mpz_add_ui (root, root, 1);
@@ -145,9 +177,9 @@ middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
   while (1)
     {
       if (flipflop)
-        incr = 8;
+        incr = app->center ? 20 : 8;
       else
-        incr = 4;
+        incr = app->center ? 40 : 4;
       flipflop = !flipflop;
       for (int j = 0; j < incr; j++)
         {
@@ -182,14 +214,15 @@ add_item (struct avl_table *t, char *number)
 }
 
 extern char *middle_numbers[];
+extern char *center_numbers[];
 
 static struct avl_table *
-setup_avl_tree ()
+setup_avl_tree (int m)
 {
   struct avl_table *tree =
     avl_create (compare_mpzs, NULL, NULL);
 
-  char **n = middle_numbers;
+  char **n = m ? center_numbers : middle_numbers;
   while (*n != 0)
     {
       add_item (tree, *n);
@@ -235,9 +268,9 @@ middle_find (struct fv_app_gen_middles_t *app, mpz_t num, int flip, mpz_t max, F
   while (1)
     {
       if (flipflop)
-        incr = 8;
+        incr = app->center ? 20 : 8;
       else
-        incr = 4;
+        incr = app->center ? 40 : 4;
       flipflop = !flipflop;
       for (int j = 0; j < incr; j++)
         {
@@ -266,33 +299,58 @@ middle_filter (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
   char *line = NULL;
   size_t len = 0;
   ssize_t read;
-  mpz_t a[3], max_generated_middle;
+  mpz_t a[3], s[3][3], max_generated;
 
   for (int i = 0; i < 3; i++)
     mpz_init (a[i]);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (s[i][j]);
 
-  mpz_init (max_generated_middle);
+  mpz_init (max_generated);
 
-  struct avl_table *t = setup_avl_tree ();
-  assign_max_generated_middle (t, &max_generated_middle);
-  
+  struct avl_table *t = setup_avl_tree (app->center);
+  assign_max_generated_middle (t, &max_generated);
+
   while (1)
     {
-      read = app->read_tuple (in, a, &line, &len);
-      if (read == -1)
-        break;
-      //is the middle in our list?
-      if (mpz_cmp (a[1], max_generated_middle) < 0)
+      if (app->center)
         {
-          if (avl_find (t, &a[1]))
-            app->display_tuple (a, out);
+          read = app->read_square (in, &s, &line, &len);
+          if (read == -1)
+            break;
+          //is the middle in our list?
+          if (mpz_cmp (s[1][1], max_generated) < 0)
+            {
+              if (avl_find (t, &s[1][1]))
+                app->display_square (s, out);
+            }
+          else
+            {
+              //do it the hard way, we start on incrementing squares by 4,
+              //so flip is 0.  we figure this out manually.
+              if (middle_find (app, s[1][1], 0, max_generated, out))
+                app->display_square (s, out);
+            }
         }
       else
         {
-          //do it the hard way, we start on incrementing squares by 4,
-          //so flip is 0.  we figure this out manually.
-          if (middle_find (app, a[1], 0, max_generated_middle, out))
-            app->display_tuple (a, out);
+          read = app->read_tuple (in, a, &line, &len);
+          if (read == -1)
+            break;
+          //is the middle in our list?
+          if (mpz_cmp (a[1], max_generated) < 0)
+            {
+              if (avl_find (t, &a[1]))
+                app->display_tuple (a, out);
+            }
+          else
+            {
+              //do it the hard way, we start on incrementing squares by 4,
+              //so flip is 0.  we figure this out manually.
+              if (middle_find (app, a[1], 0, max_generated, out))
+                app->display_tuple (a, out);
+            }
         }
     }
 
@@ -300,7 +358,10 @@ middle_filter (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
 
   for (int i = 0; i < 3; i++)
     mpz_clear (a[i]);
-  mpz_clear (max_generated_middle);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (s[i][j]);
+  mpz_clear (max_generated);
 
   if (line)
     free (line);
@@ -314,7 +375,10 @@ middle_flipflop (struct fv_app_gen_middles_t *app, FILE *out)
   int flipflop = 0;
   mpz_t i, root;
   mpz_inits (i, root, NULL);
-  mpz_set_ui (i, 1);
+  if (app->center)
+    mpz_set_ui (i, 625);
+  else
+    mpz_set_ui (i, 1);
   mpz_sqrt (root, i);
   if (mpz_cmp_ui (root, 0) == 0)
     mpz_add_ui (root, root, 1);
@@ -323,9 +387,9 @@ middle_flipflop (struct fv_app_gen_middles_t *app, FILE *out)
   while (1)
     {
       if (flipflop)
-        incr = 8;
+        incr = app->center ? 20 : 8;
       else
-        incr = 4;
+        incr = app->center ? 40 : 4;
       for (int j = 0; j < incr; j++)
         {
           mpz_add (i, i, root);
@@ -359,11 +423,13 @@ fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
 static struct argp_option
 options[] =
 {
+  { "start", 'S', "NUM,FLIP", OPTION_HIDDEN, "Start at NUM instead of 1"},
   { "flip-flop", 'F', "NUM", OPTION_HIDDEN, "Get the flip flop value after NUM"},
-  { "filter", 'f', 0, 0, "Accept three square progressions and show records with matching middles"},
+  { "filter", 'f', 0, 0, "Accept three square progressions and show records with matching middles, or with -c accept magic squares instead"},
   { "stop", 's', "NUM", 0, "Stop when we exceed NUM"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
+  { "center", 'c', 0, 0, "Optimize for center values in a magic square"},
   { 0 }
 };
 
@@ -382,6 +448,8 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.display_tuple = display_three_record;
   app.read_tuple = read_three_numbers_from_stream;
+  app.read_square = read_square_from_stream;
+  app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_gen_middles (&app, stdin, stdout);
 
