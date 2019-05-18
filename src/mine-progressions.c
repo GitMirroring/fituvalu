@@ -27,7 +27,7 @@ struct fv_app_mine_progressions_t
   FILE *out;
 };
 
-static void
+static int
 fill_progression (mpz_t s[3][3], int y1, int x1, int y2, int x2, int y3, int x3, mpz_t *p)
 {
   mpz_set (p[0], s[y1][x1]);
@@ -42,6 +42,13 @@ fill_progression (mpz_t s[3][3], int y1, int x1, int y2, int x2, int y3, int x3,
       mpz_set (p[2], swap);
       mpz_clear (swap);
     }
+  mpz_t diff[2];
+  mpz_inits (diff[0], diff[1], NULL);
+  mpz_sub (diff[0], p[1], p[0]);
+  mpz_sub (diff[1], p[2], p[1]);
+  int ret = mpz_cmp (diff[0], diff[1]) == 0;
+  mpz_clears (diff[0], diff[1], NULL);
+  return ret;
 }
 static void
 dump_progression (struct fv_app_mine_progressions_t *app, mpz_t *p, FILE *out)
@@ -64,18 +71,18 @@ mine_progressions_from_square (struct fv_app_mine_progressions_t *app, mpz_t s[3
   mpz_t p[3];
   mpz_inits (p[0], p[1], p[2], NULL);
 
-  fill_progression (s, 0,0, 1,1, 2,2, p);
-  dump_progression (app, p, out);
-  fill_progression (s, 0,2, 1,1, 2,0, p);
-  dump_progression (app, p, out);
-  fill_progression (s, 2,1, 0,0, 1,2, p);
-  dump_progression (app, p, out);
-  fill_progression (s, 1,0, 0,2, 2,1, p);
-  dump_progression (app, p, out);
-  fill_progression (s, 0,1, 2,2, 1,0, p);
-  dump_progression (app, p, out);
-  fill_progression (s, 1,2, 2,0, 0,1, p);
-  dump_progression (app, p, out);
+  if (fill_progression (s, 0,0, 1,1, 2,2, p))
+    dump_progression (app, p, out);
+  if (fill_progression (s, 0,2, 1,1, 2,0, p))
+    dump_progression (app, p, out);
+  if (fill_progression (s, 2,1, 0,0, 1,2, p))
+    dump_progression (app, p, out);
+  if (fill_progression (s, 1,0, 0,2, 2,1, p))
+    dump_progression (app, p, out);
+  if (fill_progression (s, 0,1, 2,2, 1,0, p))
+    dump_progression (app, p, out);
+  if (fill_progression (s, 1,2, 2,0, 0,1, p))
+    dump_progression (app, p, out);
 
   mpz_clears (p[0], p[1], p[2], NULL);
   return;
