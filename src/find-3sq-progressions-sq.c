@@ -21,6 +21,7 @@
 
 struct fv_app_find_3sq_progressions_sq_t
 {
+  int gcd;
   int num_args;
   int showroot;
   int show_diff;
@@ -48,8 +49,8 @@ generate_progression (struct fv_app_find_3sq_progressions_sq_t *app, mpz_t *prog
 static void
 generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, mpz_t *progression, FILE *out)
 {
-  mpz_t i, iroot, diff, limit, root;
-  mpz_inits (i, iroot, diff, limit, root, NULL);
+  mpz_t i, iroot, diff, limit, root, gcd;
+  mpz_inits (i, iroot, diff, limit, root, gcd, NULL);
   mpz_cdiv_q_ui (limit, progression[1], 2);
   mpz_set_ui (i, 1);
   while (1)
@@ -60,10 +61,24 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, mp
       mpz_sub (diff, progression[1], i);
       if (mpz_perfect_square_p (diff))
         {
+          int show = 1;
           generate_progression (app, progression, i, diff, out);
-          if (app->showroot)
-            mpz_sqrt (root, progression[2]);
-          app->display_record (progression, &root, out);
+          if (app->gcd)
+            {
+              mpz_gcd (gcd, progression[0], progression[1]);
+              if (mpz_cmp_ui (gcd, 1) == 0)
+                mpz_gcd (gcd, gcd, progression[2]);
+              else
+                show = 0;
+              if (mpz_cmp_ui (gcd, 1) != 0)
+                show = 0;
+            }
+          if (show)
+            {
+              if (app->showroot)
+                mpz_sqrt (root, progression[2]);
+              app->display_record (progression, &root, out);
+            }
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -76,7 +91,7 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, mp
       mpz_add_ui (i, i, 1);
       mpz_add_ui (iroot, iroot, 1);
     }
-  mpz_clears (i, iroot, diff, limit, root, NULL);
+  mpz_clears (i, iroot, diff, limit, root, gcd, NULL);
   return;
 }
 
@@ -121,6 +136,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_3sq_progressions_sq_t *app = (struct fv_app_find_3sq_progressions_sq_t *) state->input;
   switch (key)
     {
+    case 'g':
+      app->gcd = 1;
+      break;
     case 'i':
       app->read_number = binary_read_one_number_from_stream;
       break;
@@ -162,6 +180,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "gcd", 'g', 0, 0, "Require greatest common divisor of 1"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "no-root", 'n', 0, 0, "Don't show the root of the fourth number"},
