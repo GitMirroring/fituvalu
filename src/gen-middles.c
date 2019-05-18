@@ -22,6 +22,7 @@
 
 struct fv_app_gen_middles_t
 {
+  int flipflop;
   int filter;
   mpz_t stop;
   void (*dump_func) (mpz_t *, FILE *);
@@ -52,6 +53,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
     (struct fv_app_gen_middles_t *) state->input;
   switch (key)
     {
+    case 'F':
+      app->flipflop = 1;
+      mpz_set_str (app->stop, arg, 10);
+      break;
     case 'f':
       app->filter = 1;
       break;
@@ -78,61 +83,15 @@ parse_opt (int key, char *arg, struct argp_state *state)
 }
 
 static int
-has_a_pair (mpz_t sum)
+has_num_gcd (mpz_t num, int match)
 {
   int found = 0;
-  mpz_t i, iroot, diff, limit;
-  mpz_inits (i, iroot, diff, limit, NULL);
-  mpz_cdiv_q_ui (limit, sum, 2);
-  mpz_set_ui (i, 1);
-  while (1)
-    {
-      if (mpz_cmp (i, limit) > 0)
-        break;
-
-      mpz_sub (diff, sum, i);
-      if (mpz_perfect_square_p (diff))
-        {
-          found = 1;
-          break;
-        }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
-    }
-  mpz_clears (i, iroot, diff, limit, NULL);
-  return found;
-}
-
-static void
-generate_progression (mpz_t *progression, mpz_t mtwo, mpz_t ntwo)
-{
-  mpz_t mn, twomn, m, n;
-  mpz_inits (mn, twomn, m, n, NULL);
-  mpz_sqrt (m, mtwo);
-  mpz_sqrt (n, ntwo);
-  mpz_mul (mn, m, n);
-  mpz_mul_ui (twomn, mn, 2);
-  mpz_sub (progression[0], progression[1], twomn);
-  mpz_add (progression[2], progression[1], twomn);
-  mpz_clears (mn, twomn, m, n, NULL);
-}
-
-static int
-has_gcd_one (mpz_t num)
-{
-  int found = 0;
-  mpz_t i, iroot, diff, limit;
-  mpz_inits (i, iroot, diff, limit, NULL);
+  mpz_t i, iroot, diff, limit, diffroot, mn, twomn, p[3], gcd;
+  mpz_inits (i, iroot, diff, limit, diffroot, mn, twomn, p[0], p[1], p[2], gcd, NULL);
   mpz_cdiv_q_ui (limit, num, 2);
-  mpz_set_ui (i, 1);
+  mpz_set_ui (i, 4);
+  mpz_set_ui (iroot, 2);
+  mpz_set (p[1], num);
   while (1)
     {
       if (mpz_cmp (i, limit) > 0)
@@ -141,31 +100,31 @@ has_gcd_one (mpz_t num)
       mpz_sub (diff, num, i);
       if (mpz_perfect_square_p (diff))
         {
+          mpz_sqrt (diffroot, diff);
           //okay make the progression and check gcd is 1
-          mpz_t p[3], gcd;
-          mpz_inits (p[0], p[1], p[2], gcd, NULL);
-          mpz_set (p[1], num);
-          generate_progression (p, i, diff);
+
+          mpz_mul (mn, iroot, diffroot);
+          mpz_mul_ui (twomn, mn, 2);
+          mpz_sub (p[0], p[1], twomn);
           mpz_gcd (gcd, p[0], p[1]);
-          mpz_gcd (gcd, gcd, p[2]);
-          found = mpz_cmp_ui (gcd, 1) == 0;
-          mpz_clears (p[0], p[1], p[2], gcd, NULL);
-          if (found)
-            break;
-        }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
+          if (mpz_cmp_ui (gcd, 1) == 0)
+            {
+              mpz_add (p[2], p[1], twomn);
+              mpz_gcd (gcd, gcd, p[2]);
+              int ret = mpz_cmp_ui (gcd, 1) == 0;
+              if (ret)
+                found++;
+              if (found >= match)
+                break;
+            }
         }
       mpz_add (i, i, iroot);
       mpz_add (i, i, iroot);
       mpz_add_ui (i, i, 1);
       mpz_add_ui (iroot, iroot, 1);
     }
-  mpz_clears (i, iroot, diff, limit, NULL);
-  return found;
+  mpz_clears (i, iroot, diff, limit, diffroot, mn, twomn, p[0], p[1], p[2], gcd, NULL);
+  return found == match;
 }
 
 static int
@@ -199,11 +158,8 @@ middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
         }
       if (mpz_cmp_ui (app->stop, 0) > 0 && mpz_cmp (i, app->stop) > 0)
         break;
-      if (has_a_pair (i))
-        {
-          if (has_gcd_one (i))
-            app->dump_func (&i, out);
-        }
+      if (has_num_gcd (i, 1))
+        app->dump_func (&i, out);
     }
   mpz_clears (i, root, NULL);
   return 0;
@@ -295,11 +251,8 @@ middle_find (struct fv_app_gen_middles_t *app, mpz_t num, int flip, mpz_t max, F
         break;
       else if (ret == 0)
         {
-          if (has_a_pair (i))
-            {
-              if (has_gcd_one (i))
-                found = 1;
-            }
+          if (has_num_gcd (i, 1))
+            found = 1;
           break;
         }
     }
@@ -354,11 +307,51 @@ middle_filter (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
   return 0;
 }
 
+static int
+middle_flipflop (struct fv_app_gen_middles_t *app, FILE *out)
+{
+  int incr;
+  int flipflop = 0;
+  mpz_t i, root;
+  mpz_inits (i, root, NULL);
+  mpz_set_ui (i, 1);
+  mpz_sqrt (root, i);
+  if (mpz_cmp_ui (root, 0) == 0)
+    mpz_add_ui (root, root, 1);
+  mpz_mul (i, root, root);
+
+  while (1)
+    {
+      if (flipflop)
+        incr = 8;
+      else
+        incr = 4;
+      for (int j = 0; j < incr; j++)
+        {
+          mpz_add (i, i, root);
+          mpz_add (i, i, root);
+          mpz_add_ui (i, i, 1);
+          mpz_add_ui (root, root, 1);
+        }
+      if (mpz_cmp (i, app->stop) > 0)
+        {
+          display_textual_number_no_newline (i, out);
+          printf (", %d (which was an increment of %d squares)\n", flipflop, incr);
+          break;
+        }
+      flipflop = !flipflop;
+    }
+  mpz_clears (i, root, NULL);
+  return 0;
+}
+
 int
 fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
 {
   if (app->filter)
     return middle_filter (app, in, out);
+  else if (app->flipflop)
+    return middle_flipflop (app, out);
   else
     return middle_seq (app, out);
 }
@@ -366,6 +359,7 @@ fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
 static struct argp_option
 options[] =
 {
+  { "flip-flop", 'F', "NUM", OPTION_HIDDEN, "Get the flip flop value after NUM"},
   { "filter", 'f', 0, 0, "Accept three square progressions and show records with matching middles"},
   { "stop", 's', "NUM", 0, "Stop when we exceed NUM"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
