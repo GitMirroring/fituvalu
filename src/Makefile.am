@@ -70,7 +70,7 @@ bin_PROGRAMS = \
 	     morgenstern-search-mnpr generate-mnpr \
 	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
-	     no-two-same gen-middle-squares
+	     no-two-same gen-middle-squares structure-square
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -174,6 +174,9 @@ check_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 progression_type_square_SOURCES = progression-type-square.c
 progression_type_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
+structure_square_SOURCES = structure-square.c
+structure_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 display_square_SOURCES = display-square.c
 display_square_LDADD = -lm libmagicsquareutil.la -lpthread
