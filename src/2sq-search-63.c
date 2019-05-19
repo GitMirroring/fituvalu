@@ -350,7 +350,7 @@ argp =
   |      |      |      |\n\
   +------+------+------+\n\
   |  X1  |      |      |\n\
-  +------+------+------+\nThe 616 in the name comes from the fact we're trying to make a square of the form 6:16.  By default this program generates squares with a single negative value.  Sometimes near-magic squares are produced.",
+  +------+------+------+\nThe 63 in the name comes from the fact we're trying to make a square of the form 6:3.  By default this program generates squares with a single negative value.  Sometimes near-magic squares are produced.",
   0
 };
 

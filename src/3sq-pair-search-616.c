@@ -218,7 +218,7 @@ argp =
   |  X3  |      |      |\n\
   +------+------+------+\n\
   |      |  X1  |  Y2  |\n\
-  +------+------+------+\nThe 614 in the name comes from the fact we're trying to make a square of the form 6:14, but it can also make 6:11, and 6:13.",
+  +------+------+------+\nThe 616 in the name comes from the fact we're trying to make a square of the form 6:16, but it can also make 6:15, and 6:13.",
   0
 };
 

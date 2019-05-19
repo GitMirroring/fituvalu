@@ -209,7 +209,7 @@ argp =
   |  X3  |      |      |\n\
   +------+------+------+\n\
   |      |  Y2  |  X2  |\n\
-  +------+------+------+\nThe 611 in the name comes from the fact we're trying to make a square of the form 6:11, but it can also find squares of type 6:8 and 6:10.  This is equivalent to a morgenstern type 7.",
+  +------+------+------+\nThe 615 in the name comes from the fact we're trying to make a square of the form 6:15, but it can also find squares of type 6:12 and 6:4.  This is equivalent to a morgenstern type 7.",
   0
 };
 

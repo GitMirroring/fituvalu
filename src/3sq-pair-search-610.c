@@ -216,7 +216,7 @@ argp =
   |  Y2  |  X2  |      |\n\
   +------+------+------+\n\
   |      |  X1  |      |\n\
-  +------+------+------+\nThe 65 in the name comes from the fact we're trying to make a square of the form 6:5, but it can also make 6:11, and 6:13.",
+  +------+------+------+\nThe 610 in the name comes from the fact we're trying to make a square of the form 6:10, but it can also make 6:15, and 6:13.",
   0
 };
 

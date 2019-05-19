@@ -247,7 +247,7 @@ argp =
   |  X1  |      |      |\n\
   +------+------+------+\n\
   |      |  Y2  |  X2  |\n\
-  +------+------+------+\nThe 611 in the name comes from the fact we're trying to make a square of the form 6:11.",
+  +------+------+------+\nThe 615 in the name comes from the fact we're trying to make a square of the form 6:15.",
   0
 };
 

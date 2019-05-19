@@ -220,7 +220,7 @@ argp =
   |      |      |  X1  |\n\
   +------+------+------+\n\
   |      |  X3  |  Y2  |\n\
-  +------+------+------+\nThe 63 in the name comes from the fact we're trying to make a square of the form 6:3, but also makes squares of form 6:7, 6:11, and 6:12.",
+  +------+------+------+\nThe 69 in the name comes from the fact we're trying to make a square of the form 6:9, but also makes squares of form 6:11, 6:15, and 6:2.",
   0
 };
 

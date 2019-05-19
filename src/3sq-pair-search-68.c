@@ -213,7 +213,7 @@ argp =
   |  Y1  |  X2  |      |\n\
   +------+------+------+\n\
   |  X3  |  Y2  |      |\n\
-  +------+------+------+\nThe 64 in the name comes from the fact we're trying to make a square of the form 6:4, but it can also make 6:7.",
+  +------+------+------+\nThe 68 in the name comes from the fact we're trying to make a square of the form 6:8, but it can also make 6:11.",
   0
 };
 
