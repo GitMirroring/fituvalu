@@ -598,8 +598,124 @@ and so on.
     };
 
 static int
+map_six_to_bremner (int ty)
+{
+  //map to bremner's numbering of sixes.
+  switch (ty)
+    {
+    case 1: return 5; //our type 6:1 is bremner's type 6.V, etc
+    case 2: return 1;
+    case 3: return 9;
+    case 4: return 8;
+    case 5: return 10;
+    case 6: return 7;
+    case 7: return 11;
+    case 8: return 12;
+    case 9: return 6;
+    case 10: return 4;
+    case 11: return 15;
+    case 12: return 2;
+    case 13: return 13; // we randomly got one the same
+    case 14: return 16;
+    case 15: return 14;
+    case 16: return 3;
+    };
+  return -1;
+}
+
+static int
+map_six_from_bremner (int ty)
+{
+  //map from bremner's numbering of sixes.
+  switch (ty)
+    {
+    case 5: return 1; //bremner's type 6.V is our type 6:1, etc
+    case 1: return 2;
+    case 9: return 3;
+    case 8: return 4;
+    case 10: return 5;
+    case 7: return 6;
+    case 11: return 7;
+    case 12: return 8;
+    case 6: return 9;
+    case 4: return 10;
+    case 15: return 11;
+    case 2: return 12;
+    case 13: return 13;
+    case 16: return 14;
+    case 14: return 15;
+    case 3: return 16;
+    };
+  return -1;
+}
+
+static int
+map_seven_to_bremner (int ty)
+{
+  //map to bremner's numbering of sevens.
+  switch (ty)
+    {
+    case 1: return 3; //our 7:1 is bremner's 7.III, etc
+    case 2: return 5;
+    case 3: return 8;
+    case 4: return 4; //
+    case 5: return 6;
+    case 6: return 2;
+    case 7: return 7; // hey we got two the same, randomly
+    case 8: return 1;
+    }
+}
+
+static int
+map_seven_from_bremner (int ty)
+{
+  //map from bremner's numbering of sevens.
+  switch (ty)
+    {
+    case 3: return 1;
+    case 5: return 2;
+    case 8: return 3;
+    case 4: return 4;
+    case 6: return 5;
+    case 2: return 6;
+    case 7: return 7;
+    case 1: return 8;
+    }
+}
+
+static int
+map_eight_to_bremner (int ty)
+{
+  //map to bremner's numbering of eights.
+  switch (ty)
+    {
+    case 1: return 2; //our 8:1 is bremner's 8.II, etc
+    case 2: return 1;
+    case 3: return 3;
+    }
+}
+
+static int
+map_eight_from_bremner (int ty)
+{
+  //map from bremner's numbering of eights.
+  switch (ty)
+    {
+    case 2: return 1;
+    case 1: return 2;
+    case 3: return 3;
+    }
+}
+
+static int
 get_type_from_signature (int signature, int num_squares)
 {
+  if (num_squares == 6)
+    return map_six_to_bremner (types[signature]);
+  else if (num_squares == 7)
+    return map_seven_to_bremner (types[signature]);
+  else if (num_squares == 8)
+    return map_eight_to_bremner (types[signature]);
   return types[signature];
 }
 
@@ -612,6 +728,12 @@ count_set_bits (int i)
 static void
 show_type (int num_squares, int type, FILE *out)
 {
+  if (num_squares == 6)
+    type = map_six_from_bremner (type);
+  else if (num_squares == 7)
+    type = map_seven_from_bremner (type);
+  else if (num_squares == 8)
+    type = map_eight_from_bremner (type);
   for (int i = 0; i < 512; i++)
     {
       if (count_set_bits (i) == num_squares && types[i] == type)

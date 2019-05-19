@@ -55,11 +55,11 @@ bin_PROGRAMS = \
 	     find-3sq-progressions-dist-sdt \
 	     complete-3sq-progression reduce-3sq-progression \
 	     reduce-2sq-progression coprime-pair \
-	     nine-search 3sq-pair-search 3sq-pair-search-62 \
-	     3sq-pair-search-61 3sq-pair-search-63 3sq-pair-search-64 \
-	     3sq-pair-search-68 3sq-pair-search-614 3sq-pair-search-65 \
-	     odd-square 2sq-search-616  3sq-search-611 3sq-pair-search-611 \
-	     3sq-pair-search-611b \
+	     nine-search 3sq-pair-search 3sq-pair-search-61 \
+	     3sq-pair-search-65 3sq-pair-search-69 3sq-pair-search-68 \
+	     3sq-pair-search-612 3sq-pair-search-616 3sq-pair-search-610 \
+	     odd-square 2sq-search-63  3sq-search-615 3sq-pair-search-615 \
+	     3sq-pair-search-615b \
 	     \
 	     siamese-square gutierrez-square check-divisors \
 	     hillyer-square multiply-3sq-progression scissor-square \
@@ -298,38 +298,38 @@ nine_search_LDADD = -lm libmagicsquareutil.la -lpthread
 3sq_pair_search_SOURCES = 3sq-pair-search.c
 3sq_pair_search_LDADD = -lm libmagicsquareutil.la -lpthread
 
-3sq_pair_search_62_SOURCES = 3sq-pair-search-62.c
-3sq_pair_search_62_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_pair_search_65_SOURCES = 3sq-pair-search-65.c
+3sq_pair_search_65_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_61_SOURCES = 3sq-pair-search-61.c
 3sq_pair_search_61_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-3sq_pair_search_63_SOURCES = 3sq-pair-search-63.c
-3sq_pair_search_63_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
-
-3sq_pair_search_64_SOURCES = 3sq-pair-search-64.c
-3sq_pair_search_64_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_pair_search_69_SOURCES = 3sq-pair-search-69.c
+3sq_pair_search_69_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_68_SOURCES = 3sq-pair-search-68.c
 3sq_pair_search_68_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-3sq_pair_search_614_SOURCES = 3sq-pair-search-614.c
-3sq_pair_search_614_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_pair_search_612_SOURCES = 3sq-pair-search-612.c
+3sq_pair_search_612_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-3sq_pair_search_611_SOURCES = 3sq-pair-search-611.c
-3sq_pair_search_611_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_pair_search_616_SOURCES = 3sq-pair-search-616.c
+3sq_pair_search_616_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-3sq_pair_search_611b_SOURCES = 3sq-pair-search-611b.c
-3sq_pair_search_611b_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_pair_search_615_SOURCES = 3sq-pair-search-615.c
+3sq_pair_search_615_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-3sq_search_611_SOURCES = 3sq-search-611.c
-3sq_search_611_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_pair_search_615b_SOURCES = 3sq-pair-search-615b.c
+3sq_pair_search_615b_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-2sq_search_616_SOURCES = 2sq-search-616.c
-2sq_search_616_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+3sq_search_615_SOURCES = 3sq-search-615.c
+3sq_search_615_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
-3sq_pair_search_65_SOURCES = 3sq-pair-search-65.c
-3sq_pair_search_65_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+2sq_search_63_SOURCES = 2sq-search-63.c
+2sq_search_63_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+
+3sq_pair_search_610_SOURCES = 3sq-pair-search-610.c
+3sq_pair_search_610_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 odd_square_SOURCES = odd-square.c
 odd_square_LDADD = -lm libmagicsquareutil.la -lpthread

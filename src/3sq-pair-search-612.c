@@ -23,7 +23,7 @@
 #include "linecount.h"
 int linecount;
 
-struct fv_app_3sq_pair_search_62_t
+struct fv_app_3sq_pair_search_68_t
 {
   FILE *infile;
   void (*display_square) (mpz_t s[3][3], FILE *out);
@@ -36,7 +36,7 @@ struct rec
 };
 
 static void
-create_square (struct fv_app_3sq_pair_search_62_t *app, struct rec *rec, mpz_t *b, FILE *out)
+create_square (struct fv_app_3sq_pair_search_68_t *app, struct rec *rec, mpz_t *b, FILE *out)
 {
   mpz_t s[3][3];
   mpz_t sum, p;
@@ -45,26 +45,30 @@ create_square (struct fv_app_3sq_pair_search_62_t *app, struct rec *rec, mpz_t *
       mpz_init (s[i][j]);
   mpz_inits (sum, p, NULL);
 
-  mpz_add (sum, rec->ap[0], rec->ap[1]);
-  mpz_add (sum, sum, rec->ap[2]);
+  mpz_set (s[1][0], rec->ap[0]);
+  mpz_set (s[0][2], rec->ap[1]);
+  mpz_set (s[2][1], rec->ap[2]);
+  mpz_set (s[0][1], b[0]);
+  mpz_set (s[1][2], b[1]);
 
-  mpz_set (s[2][0], rec->ap[0]);
-  mpz_set (s[1][1], rec->ap[1]);
-  mpz_set (s[0][2], rec->ap[2]);
-  mpz_set (s[1][2], b[0]);
-  mpz_set (s[2][1], b[1]);
+  mpz_sub (p, s[2][1], s[0][1]);
+  mpz_cdiv_q_ui (sum, p, 2);
+  mpz_add (s[1][1], s[0][1], sum);
 
-  mpz_add (p, s[2][1], s[1][1]);
-  mpz_sub (s[0][1], sum, p);
+  mpz_add (sum, s[0][1], s[1][1]);
+  mpz_add (sum, sum, s[2][1]);
 
   mpz_add (p, s[0][2], s[1][2]);
   mpz_sub (s[2][2], sum, p);
 
-  mpz_add (p, s[1][1], s[1][2]);
-  mpz_sub (s[1][0], sum, p);
+  mpz_add (p, s[2][2], s[2][1]);
+  mpz_sub (s[2][0], sum, p);
 
   mpz_add (p, s[0][1], s[0][2]);
   mpz_sub (s[0][0], sum, p);
+
+  //mpz_add (p, s[0][1], s[0][2]);
+  //mpz_sub (s[0][0], sum, p);
 
   app->display_square (s, out);
 
@@ -75,7 +79,7 @@ create_square (struct fv_app_3sq_pair_search_62_t *app, struct rec *rec, mpz_t *
 }
 
 static int
-search_for_diff (struct fv_app_3sq_pair_search_62_t *app, mpz_t match, mpz_t *b, struct rec *rec, FILE *out)
+search_for_diff (struct fv_app_3sq_pair_search_68_t *app, mpz_t match, mpz_t *b, struct rec *rec, FILE *out)
 {
   int found = 0;
   mpz_t i, iroot, j, jroot, diff;
@@ -109,7 +113,7 @@ search_for_diff (struct fv_app_3sq_pair_search_62_t *app, mpz_t match, mpz_t *b,
 }
 
 static int
-pair_search (struct fv_app_3sq_pair_search_62_t *app, struct rec *recs, int numrecs, FILE *out)
+pair_search (struct fv_app_3sq_pair_search_68_t *app, struct rec *recs, int numrecs, FILE *out)
 {
   mpz_t b[2];
 
@@ -133,7 +137,7 @@ pair_search (struct fv_app_3sq_pair_search_62_t *app, struct rec *recs, int numr
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_3sq_pair_search_62_t *app = (struct fv_app_3sq_pair_search_62_t *) state->input;
+  struct fv_app_3sq_pair_search_68_t *app = (struct fv_app_3sq_pair_search_68_t *) state->input;
   char *end = NULL;
   switch (key)
     {
@@ -162,7 +166,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 }
 
 static void
-load_recs (struct fv_app_3sq_pair_search_62_t *app, FILE *in, struct rec **recs, int *numrecs)
+load_recs (struct fv_app_3sq_pair_search_68_t *app, FILE *in, struct rec **recs, int *numrecs)
 {
   char *line = NULL;
   size_t len = 0;
@@ -186,7 +190,7 @@ load_recs (struct fv_app_3sq_pair_search_62_t *app, FILE *in, struct rec **recs,
 }
 
 int
-fituvalu_3sq_pair_search_62 (struct fv_app_3sq_pair_search_62_t *app, FILE *out)
+fituvalu_3sq_pair_search_68 (struct fv_app_3sq_pair_search_68_t *app, FILE *out)
 {
   struct rec *recs = NULL;
   int numrecs = 0;
@@ -212,26 +216,26 @@ argp =
   options, parse_opt, "[FILE]",
   "Try to make a 3x3 magic square with 5 or more perfect squares by giving it a series of 3 square progressions in FILE.  The program iterates over pairs of squares to find two squares that have the correct difference.\vWhen FILE is `-' it is read from the standard input.  Each square is laid out like:\n\
   +------+------+------+\n\
-  |      |      |  X3  |\n\
+  |      |  Y1  |  X2  |\n\
   +------+------+------+\n\
-  |      |  X2  |  Y1  |\n\
+  |  X1  |      |  Y2  |\n\
   +------+------+------+\n\
-  |  X1  |  Y2  |      |\n\
-  +------+------+------+\nThe 62 in the name comes from the fact we're trying to make a square of the form 6:2, but it can also make 6:13, and 6:7.",
+  |      |  X3  |      |\n\
+  +------+------+------+\nThe 68 in the name comes from the fact we're trying to make a square of the form 6:8, but it can also make 6:12.",
   0
 };
 
 int
 main (int argc, char **argv)
 {
-  struct fv_app_3sq_pair_search_62_t app;
-  memset (&app, 0, sizeof (app));
   init_linecount (&linecount);
+  struct fv_app_3sq_pair_search_68_t app;
+  memset (&app, 0, sizeof (app));
 
   app.display_square = display_square_record;
   app.read_tuple = read_three_numbers_from_stream;
   app.infile = stdin;
 
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_3sq_pair_search_62 (&app, stdout);
+  return fituvalu_3sq_pair_search_68 (&app, stdout);
 }
