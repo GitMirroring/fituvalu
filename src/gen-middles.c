@@ -136,7 +136,6 @@ has_num_gcd (mpz_t num, int match)
           mpz_mul_ui (twomn, mn, 2);
           mpz_sub (p[0], p[1], twomn);
           mpz_gcd (gcd, p[0], p[1]);
-          if (mpz_cmp_ui (gcd, 1) == 0)
             {
               mpz_add (p[2], p[1], twomn);
               mpz_gcd (gcd, gcd, p[2]);

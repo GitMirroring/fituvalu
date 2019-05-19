@@ -66,10 +66,7 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, mp
           if (app->gcd)
             {
               mpz_gcd (gcd, progression[0], progression[1]);
-              if (mpz_cmp_ui (gcd, 1) == 0)
-                mpz_gcd (gcd, gcd, progression[2]);
-              else
-                show = 0;
+              mpz_gcd (gcd, gcd, progression[2]);
               if (mpz_cmp_ui (gcd, 1) != 0)
                 show = 0;
             }
