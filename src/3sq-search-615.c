@@ -170,7 +170,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE] [TRIES]",
-  "Try to make a 3x3 magic square with 5 or more perfect squares by giving it a series of 3 square progressions in FILE.  The program calculates two other squares, as a progression starting at X3.\vWhen FILE is `-' it is read from the standard input.  If TRIES is not specified it goes forever.\nEach square is laid out like:\n\
+  "Try to make a 3x3 magic square with 5 or more perfect squares by giving it a series of 3 square progressions in FILE.  The program calculates two other squares, as a progression starting at X3.\vWhen FILE is `-' or is unspecified it is read from the standard input.  If TRIES is not specified it goes forever.\nEach square is laid out like:\n\
   +------+------+------+\n\
   |      |  X1  |  Y1  |\n\
   +------+------+------+\n\
