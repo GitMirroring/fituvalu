@@ -263,29 +263,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
-static void
-load_recs (struct fv_app_2sq_search_616_t *app, FILE *in, struct rec **recs, int *numrecs)
-{
-  char *line = NULL;
-  size_t len = 0;
-  ssize_t read;
-  mpz_t rec[2];
-  mpz_inits (rec[0], rec[1], NULL);
-  while (1)
-    {
-      read = app->read_pair (in, rec, &line, &len);
-      if (read == -1)
-        break;
-      *recs = realloc (*recs, (*numrecs + 1) * sizeof (struct rec));
-      mpz_init_set ((*recs)[*numrecs].ap[0], rec[0]);
-      mpz_init_set ((*recs)[*numrecs].ap[1], rec[1]);
-      (*numrecs)++;
-    }
-  if (line)
-    free (line);
-  mpz_clears (rec[0], rec[1], NULL);
-}
-
 int
 fituvalu_2sq_search_616 (struct fv_app_2sq_search_616_t *app, FILE *out)
 {
@@ -343,13 +320,13 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Try to make a 3x3 magic square with 6 or more perfect squares by giving it a series of 2 square progressions in FILE.  The program iterates over pairs of squares to find two squares that have the correct difference.\vEach square is laid out like:\n\
+  "Try to make a 3x3 magic square with 6 or more perfect squares by giving it a series of 2 square progressions in FILE (X1 and X2).  The program iterates over pairs of squares to find two squares that have the correct difference.\vEach square is laid out like:\n\
   +------+------+------+\n\
-  |      |      |  X2  |\n\
+  |  Y1  |  Z1  |  X2  |\n\
   +------+------+------+\n\
   |      |      |      |\n\
   +------+------+------+\n\
-  |  X1  |      |      |\n\
+  |  X1  |  Y2  |  Z2  |\n\
   +------+------+------+\nThe 63 in the name comes from the fact we're trying to make a square of the form 6:3.  By default this program generates squares with a single negative value.  Sometimes near-magic squares are produced.",
   0
 };

@@ -23,7 +23,7 @@
 #include "linecount.h"
 int linecount;
 
-struct fv_app_3sq_pair_search_611_t
+struct fv_app_3sq_search_615_t
 {
   int numargs;
   int high;
@@ -39,7 +39,7 @@ struct rec
 };
 
 static void
-create_square (struct fv_app_3sq_pair_search_611_t *app, struct rec *rec, mpz_t y1, mpz_t y2, FILE *out)
+create_square (struct fv_app_3sq_search_615_t *app, struct rec *rec, mpz_t y1, mpz_t y2, FILE *out)
 {
   mpz_t s[3][3];
   mpz_t sum, p;
@@ -78,38 +78,10 @@ create_square (struct fv_app_3sq_pair_search_611_t *app, struct rec *rec, mpz_t 
   mpz_clears (sum, p, NULL);
 }
 
-static int
-pair_search (struct fv_app_3sq_pair_search_611_t *app, struct rec *recs, int numrecs, FILE *out)
-{
-  mpz_t progression[3];
-  for (int i = 0; i < 3; i++)
-    mpz_init (progression[i]);
-  for (int i = 0; i < numrecs; i++, update_linecount (&linecount))
-    {
-      struct rec *rec = &recs[i];
-      for (int j = 0; j < 3; j++)
-        mpz_set (progression[j], rec->ap[j]);
-      for (int j = 0; j < app->tries || app->tries == 0; j++)
-        {
-          generate_progression_kahn_kwong (progression, app->high);
-          create_square (app, rec, progression[1], progression[2], out);
-          for (int k = 0; k < 3; k++)
-            mpz_set (rec->ap[k], progression[k]);
-        }
-      //clear space now rather than at exit because it could be rather large.
-      //for (int j = 0; j < 3; j++)
-        //mpz_clear (rec->ap[j]);
-    }
-
-  for (int i = 0; i < 3; i++)
-    mpz_clear (progression[i]);
-  return 0;
-}
-
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_3sq_pair_search_611_t *app = (struct fv_app_3sq_pair_search_611_t *) state->input;
+  struct fv_app_3sq_search_615_t *app = (struct fv_app_3sq_search_615_t *) state->input;
   char *end = NULL;
   switch (key)
     {
@@ -152,41 +124,37 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
-static void
-load_recs (struct fv_app_3sq_pair_search_611_t *app, FILE *in, struct rec **recs, int *numrecs)
+int
+fituvalu_3sq_search_615 (struct fv_app_3sq_search_615_t *app, FILE *out)
 {
   char *line = NULL;
   size_t len = 0;
   ssize_t read;
-  mpz_t rec[3];
-  mpz_inits (rec[0], rec[1], rec[2], NULL);
+  struct rec rec;
+  mpz_t b[2], progression[3];
+  mpz_inits (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], NULL);
+  mpz_inits (progression[0], progression[1], progression[2], NULL);
   while (1)
     {
-      read = app->read_tuple (in, rec, &line, &len);
+      read = app->read_tuple (app->infile, rec.ap, &line, &len);
       if (read == -1)
         break;
-      *recs = realloc (*recs, (*numrecs + 1) * sizeof (struct rec));
-      mpz_init_set ((*recs)[*numrecs].ap[0], rec[0]);
-      mpz_init_set ((*recs)[*numrecs].ap[1], rec[1]);
-      mpz_init_set ((*recs)[*numrecs].ap[2], rec[2]);
-      (*numrecs)++;
+      update_linecount (&linecount);
+      for (int j = 0; j < 3; j++)
+        mpz_set (progression[j], rec.ap[j]);
+      for (int j = 0; j < app->tries || app->tries == 0; j++)
+        {
+          generate_progression_kahn_kwong (progression, app->high);
+          create_square (app, &rec, progression[1], progression[2], out);
+          for (int k = 0; k < 3; k++)
+            mpz_set (rec.ap[k], progression[k]);
+        }
     }
   if (line)
     free (line);
-  mpz_clears (rec[0], rec[1], rec[2], NULL);
-}
-
-int
-fituvalu_3sq_pair_search_611 (struct fv_app_3sq_pair_search_611_t *app, FILE *out)
-{
-  struct rec *recs = NULL;
-  int numrecs = 0;
-  load_recs (app, app->infile, &recs, &numrecs);
-  int ret = pair_search (app, recs, numrecs, out);
-  for (int i = 0; i < numrecs; i++)
-    mpz_clears (recs[i].ap[0], recs[i].ap[1], recs[i].ap[2], NULL);
-  free (recs);
-  return ret;
+  mpz_clears (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], NULL);
+  mpz_clears (progression[0], progression[1], progression[2], NULL);
+  return 0;
 }
 
 static struct argp_option
@@ -217,7 +185,7 @@ int
 main (int argc, char **argv)
 {
   init_linecount (&linecount);
-  struct fv_app_3sq_pair_search_611_t app;
+  struct fv_app_3sq_search_615_t app;
   memset (&app, 0, sizeof (app));
 
   app.display_square = display_square_record;
@@ -225,5 +193,5 @@ main (int argc, char **argv)
   app.infile = stdin;
 
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_3sq_pair_search_611 (&app, stdout);
+  return fituvalu_3sq_search_615 (&app, stdout);
 }
