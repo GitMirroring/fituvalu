@@ -61,6 +61,7 @@ bin_PROGRAMS = \
 	     3sq-pair-search-612 3sq-pair-search-616 3sq-pair-search-610 \
 	     odd-square 2sq-search-63  3sq-search-615 3sq-pair-search-615 \
 	     3sq-pair-search-615b 3sq-pair-search-67 3sq-pair-search-64 \
+	     near-3sq-pair-search-63 \
 	     \
 	     siamese-square gutierrez-square check-divisors \
 	     hillyer-square multiply-3sq-progression scissor-square \
@@ -304,6 +305,9 @@ nine_search_LDADD = -lm libmagicsquareutil.la -lpthread
 
 3sq_pair_search_SOURCES = 3sq-pair-search.c
 3sq_pair_search_LDADD = -lm libmagicsquareutil.la -lpthread
+
+near_3sq_pair_search_63_SOURCES = near-3sq-pair-search-63.c
+near_3sq_pair_search_63_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 3sq_pair_search_61_SOURCES = 3sq-pair-search-61.c
 3sq_pair_search_61_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread

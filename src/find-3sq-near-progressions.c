@@ -23,12 +23,13 @@
 
 struct fv_app_find_3sq_near_progressions_t
 {
+  int middles;
+  int starts;
+  int ends;
   FILE *infile;
   void (*display_record) (mpz_t *, FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
 };
-
-
 
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
@@ -36,6 +37,15 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_3sq_near_progressions_t *app = (struct fv_app_find_3sq_near_progressions_t *) state->input;
   switch (key)
     {
+    case 'm':
+      app->middles = 0;
+      break;
+    case 's':
+      app->starts = 0;
+      break;
+    case 'e':
+      app->ends = 0;
+      break;
     case 'i':
       app->read_tuple = binary_read_three_numbers_from_stream;
       break;
@@ -59,22 +69,40 @@ show_near_progressions (struct fv_app_find_3sq_near_progressions_t *app,
                         mpz_t *vec, FILE *out)
 {
   int i;
-  mpz_t progression[3], diff;
+  mpz_t progression[3], diff, n;
   for (i = 0; i < 3; i++)
     mpz_init (progression[i]);
-  mpz_init (diff);
+  mpz_inits (diff, n, NULL);
   mpz_sub (diff, vec[1], vec[0]);
-  mpz_set (progression[0], vec[1]);
-  mpz_set (progression[1], vec[2]);
-  mpz_add (progression[2], progression[1], diff);
-  app->display_record (progression, out);
-  mpz_set (progression[1], vec[0]);
-  mpz_set (progression[2], vec[1]);
-  mpz_sub (progression[0], progression[1], diff);
-  app->display_record (progression, out);
+  if (app->ends)
+    {
+      mpz_set (progression[0], vec[1]);
+      mpz_set (progression[1], vec[2]);
+      mpz_add (progression[2], progression[1], diff);
+      app->display_record (progression, out);
+    }
+  if (app->starts)
+    {
+      mpz_set (progression[1], vec[0]);
+      mpz_set (progression[2], vec[1]);
+      mpz_sub (progression[0], progression[1], diff);
+      app->display_record (progression, out);
+    }
+  if (mpz_even_p (diff) && app->middles)
+    {
+      mpz_cdiv_q_ui (n, diff, 2);
+      mpz_set (progression[0], vec[0]);
+      mpz_add (progression[1], progression[0], n);
+      mpz_set (progression[2], vec[1]);
+      app->display_record (progression, out);
+      mpz_set (progression[0], vec[1]);
+      mpz_add (progression[1], progression[0], n);
+      mpz_set (progression[2], vec[2]);
+      app->display_record (progression, out);
+    }
   for (i = 0; i < 3; i++)
     mpz_clear (progression[i]);
-  mpz_clear (diff);
+  mpz_clears (diff, n, NULL);
 }
 
 int
@@ -108,8 +136,11 @@ fituvalu_find_3sq_near_progressions (struct fv_app_find_3sq_near_progressions_t 
 static struct argp_option
 options[] =
 {
-  { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
-  { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "middle", 'm', 0, 0, "Only show when the middle number isn't a square"},
+  { "start", 's', 0, 0, "Only show when the starting number isn't a square"},
+  { "end", 'e', 0, 0, "Only show when the ending number isn't a square"},
+  { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text", 1},
+  { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text", 1},
   { 0 }
 };
 
@@ -117,7 +148,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Generate arithmetic progressions containing two squares and one non-square from three square progressions given in FILE.\vIf file is `-' or is unspecified it is read from the standard input.",
+  "Generate arithmetic progressions containing two squares and one non-square from three square progressions given in FILE.\vIf FILE is `-' or is unspecified it is read from the standard input.",
   0
 };
 
@@ -129,6 +160,9 @@ main (int argc, char **argv)
   app.display_record = display_three_record;
   app.read_tuple = read_three_numbers_from_stream;
   app.infile = stdin;
+  app.middles = 1;
+  app.starts = 1;
+  app.ends = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_find_3sq_near_progressions (&app, stdout);
 }
