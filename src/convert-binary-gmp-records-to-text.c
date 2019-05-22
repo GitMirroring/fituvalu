@@ -23,6 +23,8 @@
 
 struct fv_app_convert_records_t
 {
+  int numargs;
+  FILE *infile;
   int to_binary;
   int ull;
   int num_columns;
@@ -166,6 +168,17 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'd':
       app->delim = arg[0];
       break;
+    case ARGP_KEY_ARG:
+      app->numargs++;
+      if (app->numargs > 1)
+        argp_error (state, "Too many arguments.");
+      if (strcmp (arg, "-") == 0)
+        app->infile = stdin;
+      else
+        app->infile = fopen (arg, "r");
+      if (app->infile == NULL)
+        argp_error (state, "Could not open `%s' for reading", arg);
+      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       app->delim = ',';
@@ -175,21 +188,21 @@ parse_opt (int key, char *arg, struct argp_state *state)
 }
 
 int
-fituvalu_convert_records (struct fv_app_convert_records_t *app, FILE *in, FILE *out)
+fituvalu_convert_records (struct fv_app_convert_records_t *app, FILE *out)
 {
   if (app->ull)
     {
       if (app->to_binary)
-        convert_text_records_to_ull (app, in, out);
+        convert_text_records_to_ull (app, app->infile, out);
       else
-        convert_binary_ull_records (app, in, out);
+        convert_binary_ull_records (app, app->infile, out);
     }
   else
     {
       if (app->to_binary)
-        convert_text_records_to_gmp (app, in, out);
+        convert_text_records_to_gmp (app, app->infile, out);
       else
-        convert_binary_gmp_records (app, in, out);
+        convert_binary_gmp_records (app, app->infile, out);
     }
   return 0;
 }
@@ -207,8 +220,8 @@ options[] =
 static struct argp
 argp =
 {
-  options, parse_opt, NULL,
-  "Convert raw GMP numbers on the standard input to their textual representation on the standard output.",
+  options, parse_opt, "[FILE]",
+  "Convert raw GMP numbers in FILE their textual representation on the standard output.\vIf FILE is not specified or is `-', it is read from the standard input.",
   0
 };
 
@@ -218,7 +231,8 @@ main (int argc, char **argv)
   struct fv_app_convert_records_t app;
   memset (&app, 0, sizeof (app));
   app.num_columns = 9;
+  app.infile = stdin;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_convert_records (&app, stdin, stdout);
+  return fituvalu_convert_records (&app, stdout);
 }
 
