@@ -1,0 +1,33 @@
+#!/bin/bash
+# Copyright (C) 2017 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+
+cat <<EOF > $expected
+32785, 16129, 14161, 2401, 21025, 39649, 27889, 25921, 9265, 
+5784100, 1378756, 3104644, 743044, 3422500, 6101956, 3740356, 5466244, 1060900, 
+88492420, 28751044, 54671236, 23483716, 57304900, 91126084, 59938564, 85858756, 26117380, 
+813831940, 34269316, 406506244, 10876804, 418202500, 825528196, 429898756, 802135684, 22573060, 
+1426768996, 73708996, 723287236, 37773316, 741255076, 1444736836, 759222916, 1408801156, 55741156, 
+14047763161, 195748081, 6975423361, 638401, 7072978201, 14145318001, 7170533041, 13950208321, 98193241, 
+18582894724, 2257960324, 10225658884, 1998268804, 10355504644, 18712740484, 10485350404, 18453048964, 2128114564, 
+EOF
+
+#generating our results
+$bindir/find-3sq-progressions-gutierrez 500 3 1 -n | $bindir/3sq-pair-search-68 | $bindir/count-squares -f6 | $bindir/check-square 
+
+#0101.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0101.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

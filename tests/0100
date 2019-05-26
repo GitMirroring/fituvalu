@@ -1,0 +1,36 @@
+#!/bin/bash
+# Copyright (C) 2017 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+
+cat <<EOF > $expected
+14161, 6889, 42025, 48889, 21025, -6839, 25, 35161, 27889, 
+82369, 36481, 198025, 221281, 105625, -10031, 13225, 174769, 128881, 
+113569, 84681, 201425, 221081, 133225, 45369, 65025, 181769, 152881, 
+235225, 220900, 501550, 585550, 319225, 52900, 136900, 417550, 403225, 
+235225, 168100, 554350, 638350, 319225, 100, 84100, 470350, 403225, 
+403225, 247009, 926641, 1049041, 525625, 2209, 124609, 804241, 648025, 
+354025, 172225, 1050625, 1222225, 525625, -170975, 625, 879025, 697225, 
+508369, 207025, 1426681, 1632337, 714025, -204287, 1369, 1221025, 919681, 
+697225, 570025, 1643425, 1916425, 970225, 24025, 297025, 1370425, 1243225, 
+990025, 885481, 1787569, 2018569, 1221025, 423481, 654481, 1556569, 1452025, 
+EOF
+
+#generating our results
+$bindir/gen-middle-squares --center | $bindir/find-3sq-progressions-sq -n | $bindir/3sq-pair-search-67  | $bindir/count-squares -f6 | $bindir/check-square | head -n 10
+
+#0100.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0100.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

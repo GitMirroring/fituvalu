@@ -1,0 +1,39 @@
+#!/bin/bash
+# Copyright (C) 2017 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+
+cat <<EOF > $expected
+676, 4, 1060, 964, 580, 196, 100, 1156, 484, 
+14884, 196, 15460, 10756, 10180, 9604, 4900, 20164, 5476, 
+38809, 961, 36265, 22801, 25345, 27889, 14425, 49729, 11881, 
+51076, 16, 45706, 26896, 32266, 37636, 18826, 64516, 13456, 
+51076, 8464, 49930, 35344, 36490, 37636, 23050, 64516, 21904, 
+160801, 5329, 130945, 69169, 99025, 128881, 67105, 192721, 37249, 
+235225, 83521, 223129, 168529, 180625, 192721, 138121, 277729, 126025, 
+458329, 1787569, 1228249, 1927969, 1158049, 388129, 1087849, 528529, 1857769, 
+532900, 181476, 475124, 338724, 396500, 454276, 317876, 611524, 260100, 
+532900, 96550276, 48659524, 96707524, 48580900, 454276, 48502276, 611524, 96628900, 
+2088025, 134689, 1440361, 573361, 1221025, 1868689, 1001689, 2307361, 354025, 
+2563201, 261121, 1795921, 772801, 1540081, 2307361, 1284241, 2819041, 516961, 
+5769604, 19600, 3600202, 960400, 3129802, 5299204, 2659402, 6240004, 490000, 
+EOF
+
+#generating our results
+$bindir/find-3sq-progressions-gutierrez 50 3 1 -n | $bindir/3sq-pair-search-69 | $bindir/count-squares -f6 | $bindir/check-square 
+
+#0102.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0102.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

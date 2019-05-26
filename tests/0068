@@ -10,7 +10,7 @@
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
 cat << EOF >$expected
-6:11
+6:15
 EOF
 
 
