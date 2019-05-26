@@ -36,6 +36,7 @@ struct fv_app_fill_square_t
   int (*read_square)(FILE *, mpz_t (*s)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int empty;
+  int magic;
 };
 
 static void
@@ -323,7 +324,7 @@ fill_square (struct fv_app_fill_square_t *app, mpz_t s[3][3], FILE *out)
   if (app->num_transforms)
     {
       transform_square (app, s);
-      return is_magic_square (s, 1);
+      return app->magic ? is_magic_square (s, 1) : 1;
     }
   int zeroes[3][3];
   memset (zeroes, 0, sizeof (zeroes));
@@ -398,7 +399,7 @@ fill_square (struct fv_app_fill_square_t *app, mpz_t s[3][3], FILE *out)
         break;
     }
   mpz_clear (n);
-  return is_magic_square (s, 1);
+  return app->magic ? is_magic_square (s, 1) : 1;
 }
 
 int
@@ -486,6 +487,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_fill_square_t *app = (struct fv_app_fill_square_t *) state->input;
   switch (key)
     {
+    case 'n':
+      app->magic = 0;
+      break;
     case 't':
       app->transform_infile = fopen (arg, "r");
       if (!app->transform_infile)
@@ -519,6 +523,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "empty", 'e', "NUM", 0, "Values marked as empty are NUM instead of zero"},
   { "transform", 't', "FILE", 0, "Manually fill the square according to FILE"},
+  { "non-magic", 'n', 0, 0, "Show non-magic squares."},
   { 0 }
 };
 
@@ -537,6 +542,7 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.read_square = read_square_from_stream;
   app.display_square = display_square_record;
+  app.magic = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   is_magic_square_init ();
   return fituvalu_fill_square (&app, stdin, stdout);
