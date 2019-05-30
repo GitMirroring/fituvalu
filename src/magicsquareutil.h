@@ -133,6 +133,8 @@ int binary_read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, 
 int read_three_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int read_four_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 int binary_read_four_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
+int read_nine_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
+int binary_read_nine_numbers_from_stream (FILE *stream, mpz_t *a, char **line, size_t *len);
 void display_binary_three_record (mpz_t *progression, FILE *out);
 void morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *),int threads, void* (*init)(), void (*destroy)(void*),void *data);
 void morgenstern_search_dual_binary (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void*, void *), int threads, void* (*init)(), void (*destroy)(void*),void *data);
