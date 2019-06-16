@@ -21,6 +21,7 @@
 
 struct fv_app_find_3sq_progressions_sq_t
 {
+  int one;
   int gcd;
   int num_args;
   int showroot;
@@ -75,6 +76,8 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, mp
               if (app->showroot)
                 mpz_sqrt (root, progression[2]);
               app->display_record (progression, &root, out);
+              if (app->one)
+                break;
             }
         }
       if (mpz_cmp_ui (i, 1) == 0)
@@ -133,6 +136,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_3sq_progressions_sq_t *app = (struct fv_app_find_3sq_progressions_sq_t *) state->input;
   switch (key)
     {
+    case '1':
+      app->one = 1;
+      break;
     case 'g':
       app->gcd = 1;
       break;
@@ -182,6 +188,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "no-root", 'n', 0, 0, "Don't show the root of the fourth number"},
   { "show-diff", 'd', 0, 0, "Also show the diff"},
+  { "one", '1', 0, 0, "Stop after finding one progression."},
   { 0 }
 };
 
