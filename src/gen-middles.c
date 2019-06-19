@@ -56,14 +56,17 @@ parse_start (struct fv_app_gen_middles_t *app, char *s)
 {
   char *num = NULL;
   int flip = 0;
-  int retval = sscanf (s, "%ms,%d", &num, &flip);
-  if (retval != 2)
+  char *comma = strchr (s, ',');
+  if (!comma)
     return 0;
-  mpz_set_str (app->start, num, 10);
-  free (num);
-  if (mpz_cmp_si (app->start, 0) <= 0)
+  *comma = '\0';
+  comma++;
+  flip = atoi (comma);
+  mpz_set_str (app->start, s, 10);
+  if (mpz_cmp_ui (app->start, 0) <= 0)
     return 0;
   app->start_flipflop = flip;
+  return 1;
 }
 
 static error_t
@@ -159,13 +162,11 @@ static int
 middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
 {
   int incr;
-  int flipflop = 0;
+  int flipflop = app->start_flipflop;
   mpz_t i, root;
   mpz_inits (i, root, NULL);
-  if (app->center)
-    mpz_set_ui (i, 625);
-  else
-    mpz_set_ui (i, 1);
+
+  mpz_set (i, app->start);
   mpz_sqrt (root, i);
   if (mpz_cmp_ui (root, 0) == 0)
     mpz_add_ui (root, root, 1);
@@ -450,6 +451,19 @@ main (int argc, char **argv)
   app.read_square = read_square_from_stream;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
+  if (mpz_cmp_ui (app.start, 0) == 0)
+    {
+      if (app.center)
+        mpz_set_ui (app.start, 625);
+      else
+        mpz_set_ui (app.start, 1);
+    }
   return fituvalu_gen_middles (&app, stdin, stdout);
 
 }
+/*
+* if we're not doing centers, and we're starting from 0
+* we can skip every 8th beginning at zero
+* at least for 6:4s anyway, maybe all?
+*/
+
