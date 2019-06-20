@@ -25,8 +25,24 @@
 #include "magicsquareutil.h"
 
   
+#define OPT_GENERATE -644
+
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
+
+enum generation_enum_t
+{
+  GENERATE_61,
+  GENERATE_64,
+  GENERATE_65,
+  GENERATE_67,
+  GENERATE_68,
+  GENERATE_610,
+  GENERATE_612,
+  GENERATE_615B,
+  GENERATE_616,
+  GENERATE_MAX
+};
 
 struct fv_app_mainline_t
 {
@@ -39,6 +55,7 @@ struct fv_app_mainline_t
   mpz_t stop;
   int flip;
   int count;
+  int generate[GENERATE_MAX];
 };
 
 struct thread_data_t
@@ -144,6 +161,84 @@ static void calculate_progressions (struct fv_app_mainline_t *app, mpz_t *progre
 
   mpz_clears (mn, twomn, m, n, ntwo, i, iroot, diff, limit, root, gcd, NULL);
   return;
+}
+
+static void
+generate_67_squares (struct fv_app_mainline_t *app, mpz_t *progression, mpz_t match, mpz_t *b, mpz_t (*s)[3][3])
+{
+  mpz_t i, iroot, diff, sum, p;
+  mpz_inits (i, iroot, diff, sum, p, NULL);
+  mpz_set (i, progression[0]);
+  mpz_sqrt (iroot, i);
+
+  //decrement once
+  mpz_sub_ui (iroot, iroot, 1);
+  mpz_sub (i, i, iroot);
+  mpz_sub (i, i, iroot);
+  mpz_sub_ui (i, i, 1);
+
+  while (1)
+    {
+
+      mpz_sub (diff, i, match);
+      if (mpz_cmp_ui (diff, 0) < 0)
+        break;
+      if (mpz_perfect_square_p (diff))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], diff);
+          mpz_add (sum, progression[0], progression[1]);
+          mpz_add (sum, sum, progression[2]);
+
+          mpz_set ((*s)[0][0], progression[0]);
+          mpz_set ((*s)[1][1], progression[1]);
+          mpz_set ((*s)[2][2], progression[2]);
+          mpz_set ((*s)[0][1], b[0]);
+          mpz_set ((*s)[2][0], b[1]);
+
+          mpz_add (p, (*s)[0][1], (*s)[1][1]);
+          mpz_sub ((*s)[2][1], sum, p);
+
+          mpz_add (p, (*s)[0][0], (*s)[0][1]);
+          mpz_sub ((*s)[0][2], sum, p);
+
+          mpz_add (p, (*s)[0][2], (*s)[2][2]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[0][0], (*s)[2][0]);
+          mpz_sub ((*s)[1][0], sum, p);
+          int show = 0;
+          if (mpz_perfect_square_p ((*s)[2][1]))
+            show = 1;
+          else
+            {
+              if (mpz_perfect_square_p ((*s)[0][2]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[1][2]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[1][0]))
+                        show = 1;
+                    }
+                }
+            }
+          if (show)
+            {
+                  pthread_mutex_lock (&display_lock);
+                  app->display_square (*s, app->out);
+                  //fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
+            }
+        }
+      mpz_sub_ui (iroot, iroot, 1);
+      mpz_sub (i, i, iroot);
+      mpz_sub (i, i, iroot);
+      mpz_sub_ui (i, i, 1);
+    }
+  mpz_clears (i, iroot, diff, sum, p, NULL);
 }
 
 static void
@@ -808,16 +903,26 @@ handle_progression (struct fv_app_mainline_t *app, mpz_t *progression, mpz_t dif
 {
   mpz_t twodiff;
   mpz_init (twodiff);
-  //generate_64_squares (app, progression, diff, b, s);
-  generate_65_squares (app, progression, diff, b, s);
   mpz_add (twodiff, diff, diff);
-  generate_61_squares (app, progression, twodiff, b, s);
-  generate_612_squares (app, progression, twodiff, b, s);
-  generate_616_squares (app, progression, twodiff, b, s);
+  if (app->generate[GENERATE_64])
+    generate_64_squares (app, progression, diff, b, s);
+  if (app->generate[GENERATE_67])
+    generate_67_squares (app, progression, diff, b, s);
+  if (app->generate[GENERATE_65])
+    generate_65_squares (app, progression, diff, b, s);
+  if (app->generate[GENERATE_61])
+    generate_61_squares (app, progression, twodiff, b, s);
+  if (app->generate[GENERATE_612])
+    generate_612_squares (app, progression, twodiff, b, s);
+  if (app->generate[GENERATE_616])
+    generate_616_squares (app, progression, twodiff, b, s);
+  if (app->generate[GENERATE_68])
+    generate_68_squares (app, progression, b, s);
+  if (app->generate[GENERATE_610])
+    generate_610_squares (app, progression, b, s);
+  if (app->generate[GENERATE_615B])
+    generate_615b_squares (app, progression, b, s);
   mpz_clear (twodiff);
-  generate_68_squares (app, progression, b, s);
-  generate_610_squares (app, progression, b, s);
-  generate_615b_squares (app, progression, b, s);
   return;
 }
 
@@ -894,8 +999,50 @@ options[] =
   { "stop", 'S', "NUM", OPTION_HIDDEN, "Stop at NUM"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "With -m, spread the work across NUM threads"},
+  { "generate", OPT_GENERATE, "TYPE[,TYPE]", 0, "Only search for certain TYPEs"},
   { 0 }
 };
+
+static int
+parse_generation_string (struct argp_state *state, char *str)
+{
+  struct fv_app_mainline_t *app = (struct fv_app_mainline_t *) state->input;
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t nread;
+  /* mixing it up by using fmemopen */
+  FILE *fp = fmemopen (str, strlen (str) + 1, "r");
+  while ((nread = getdelim (&line, &len, ',', fp)) != -1)
+    {
+      size_t n = strspn (" \t", line);
+      char *s = strdup (&line[n]);
+      if (s[strlen (s) - 1] == ',')
+        s[strlen (s) - 1] = '\0';
+      if (strcmp (s, "6:4") == 0)
+        app->generate[GENERATE_64] = 1;
+      else if (strcmp (s, "6:7") == 0)
+        app->generate[GENERATE_67] = 1;
+      else if (strcmp (s, "6:5") == 0)
+        app->generate[GENERATE_65] = 1;
+      else if (strcmp (s, "6:1") == 0)
+        app->generate[GENERATE_61] = 1;
+      else if (strcmp (s, "6:12") == 0)
+        app->generate[GENERATE_612] = 1;
+      else if (strcmp (s, "6:16") == 0)
+        app->generate[GENERATE_616] = 1;
+      else if (strcmp (s, "6:8") == 0)
+        app->generate[GENERATE_68] = 1;
+      else if (strcmp (s, "6:10") == 0)
+        app->generate[GENERATE_610] = 1;
+      else if (strcmp (s, "6:15b") == 0)
+        app->generate[GENERATE_615B] = 1;
+      else
+        argp_error (state, "invalid square type '%s'", s);
+      free (s);
+    }
+  fclose (fp);
+  return 1;
+}
 
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
@@ -903,6 +1050,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_mainline_t *app = (struct fv_app_mainline_t *) state->input;
   switch (key)
     {
+    case OPT_GENERATE:
+      parse_generation_string (state, arg);
+      break;
     case 'S':
       mpz_set_str (app->stop, arg, 10);
       break;
@@ -933,6 +1083,15 @@ parse_opt (int key, char *arg, struct argp_state *state)
       if (mpz_cmp_ui (app->root, 0) == 0)
         mpz_add_ui (app->root, app->root, 1);
       mpz_mul (app->num, app->root, app->root);
+        {
+          int generate[GENERATE_MAX];
+          memset (generate, 0, sizeof (generate));
+          if (memcmp (generate, app->generate, sizeof (generate)) == 0)
+            {
+              for (int i = 0; i < GENERATE_MAX; i++)
+                app->generate[i] = 1;
+            }
+        }
       break;
     }
   return 0;
@@ -942,15 +1101,8 @@ static struct argp
 argp =
 {
   options, parse_opt, "[START FLIP]",
-  "Generate 3x3 magic squares with 6 perfect squares or more by generating a sequence of perfect squares that are suitable for making three square progressions.  For each three square progression generated we search for magic squares of the form 6:4 and 6:5, but also inadvertently 6:7, 6:8, 6:10 and 6:13.\v\
-  +------+------+------+   +------+------+------+\n\
-  |  X2  |      |  Y1  |   |      |  X3  |  Y1  |\n\
-  +------+------+------+   +------+------+------+\n\
-  |      |  Y2  |  X1  |   |      |  X2  |      |\n\
-  +------+------+------+   +------+------+------+\n\
-  |      |  X3  |      |   |      |  X1  |  Y2  |\n\
-  +------+------+------+   +------+------+------+\
-", 0
+  "Generate 3x3 magic squares with 6 perfect squares or more by calculating a sequence of perfect squares that are suitable for making sequences of three square progressions.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16, but also inadvertently finds magic squares of the form: 6:2, 6:11, 6:13, and 6:14."
+    "\vSuitable values for --generate are: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15b, and 6:16.", 0
 };
 
 int
