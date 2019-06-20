@@ -994,6 +994,7 @@ fituvalu_mainline (struct fv_app_mainline_t *app)
       FILE *fp = fopen (app->finish_file, "w");
       if (fp)
         {
+          /*
           int incr = app->flip ? 8 : 4;
           app->flip = !app->flip;
           for (int j = 0; j < incr; j++)
@@ -1003,6 +1004,7 @@ fituvalu_mainline (struct fv_app_mainline_t *app)
               mpz_add_ui (app->num, app->num, 1);
               mpz_add_ui (app->root, app->root, 1);
             }
+            */
           display_textual_number_no_newline (app->num, fp);
           fprintf (fp, " %d\n", app->flip);
           fclose (fp);
