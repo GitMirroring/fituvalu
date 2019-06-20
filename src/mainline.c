@@ -46,15 +46,16 @@ enum generation_enum_t
 
 struct fv_app_mainline_t
 {
+  char *finish_file;
   int numargs;
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threads;
   mpz_t num;
   mpz_t root;
-  mpz_t stop;
   int flip;
   int count;
+  int max_count;
   int generate[GENERATE_MAX];
 };
 
@@ -936,7 +937,6 @@ process_perfect_square (void *arg)
   mpz_t b[2];
   mpz_t s[3][3];
 
-  int check_stop = mpz_cmp_ui (app->stop, 0) != 0;
   for (int i = 0; i < 3; i++)
     mpz_init (progression[i]);
   for (int j = 0; j < 3; j++)
@@ -958,15 +958,14 @@ process_perfect_square (void *arg)
           mpz_add_ui (app->root, app->root, 1);
         }
 
+      if (app->max_count)
+        app->count++;
       //display_textual_number (&app->num, stdout);
       mpz_set (progression[1], app->num);
       pthread_mutex_unlock (&read_lock);
 
-      if (check_stop)
-        {
-          if (mpz_cmp (progression[1], app->stop) > 0)
-            break;
-        }
+      if (app->count > app->max_count)
+        break;
 
       //get all of the three square progressions, and search for magic squares
       //b is space for the 2 values we're cycling through later on.
@@ -990,16 +989,35 @@ int
 fituvalu_mainline (struct fv_app_mainline_t *app)
 {
   run_threads (app, app->threads, process_perfect_square);
+  if (app->finish_file)
+    {
+      FILE *fp = fopen (app->finish_file, "w");
+      if (fp)
+        {
+          int incr = app->flip ? 8 : 4;
+          app->flip = !app->flip;
+          for (int j = 0; j < incr; j++)
+            {
+              mpz_add (app->num, app->num, app->root);
+              mpz_add (app->num, app->num, app->root);
+              mpz_add_ui (app->num, app->num, 1);
+              mpz_add_ui (app->root, app->root, 1);
+            }
+          display_textual_number_no_newline (app->num, fp);
+          fprintf (fp, " %d\n", app->flip);
+          fclose (fp);
+        }
+    }
   return 0;
 }
 
 static struct argp_option
 options[] =
 {
-  { "stop", 'S', "NUM", OPTION_HIDDEN, "Stop at NUM"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "threads", 't', "NUM", 0, "With -m, spread the work across NUM threads"},
-  { "generate", OPT_GENERATE, "TYPE[,TYPE]", 0, "Only search for certain TYPEs"},
+  { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "generate", OPT_GENERATE, "TYPE[,TYPE]", 0, "Only search for magic squares of the given TYPEs"},
+  { "finish", 'f', "FILE", 0, "At exit put the next START and FLIP in FILE", 0},
   { 0 }
 };
 
@@ -1050,11 +1068,17 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_mainline_t *app = (struct fv_app_mainline_t *) state->input;
   switch (key)
     {
+    case 'f':
+        {
+          FILE *fp = fopen (arg, "w");
+          if (!fp)
+            argp_error (state, "could not open `%s' for writing", arg);
+          app->finish_file = arg;
+          fclose (fp);
+        }
+      break;
     case OPT_GENERATE:
       parse_generation_string (state, arg);
-      break;
-    case 'S':
-      mpz_set_str (app->stop, arg, 10);
       break;
     case 't':
       app->threads = atoi (arg);
@@ -1064,8 +1088,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_ARG:
       app->numargs++;
-      if (app->numargs > 2)
+      if (app->numargs > 3)
         argp_error (state, "too many arguments");
+      else if (app->numargs == 3)
+        app->max_count = atoi (arg);
       else if (app->numargs == 2)
         app->flip = atoi (arg);
       else if (app->numargs == 1)
@@ -1075,10 +1101,14 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       mpz_init_set_ui (app->num, 1);
       mpz_init (app->root);
-      mpz_init_set_ui (app->stop, 0);
       app->flip = 0;
       break;
     case ARGP_KEY_FINI:
+      if (app->numargs == 1)
+        {
+          app->max_count = mpz_get_ui (app->num);
+          mpz_set_ui (app->num, 1);
+        }
       mpz_sqrt (app->root, app->num);
       if (mpz_cmp_ui (app->root, 0) == 0)
         mpz_add_ui (app->root, app->root, 1);
@@ -1100,8 +1130,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp
 argp =
 {
-  options, parse_opt, "[START FLIP]",
-  "Generate 3x3 magic squares with 6 perfect squares or more by calculating a sequence of perfect squares that are suitable for making sequences of three square progressions.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16, but also inadvertently finds magic squares of the form: 6:2, 6:11, 6:13, and 6:14."
+  options, parse_opt, "START FLIP [COUNT]\n[COUNT]",
+  "Generate 3x3 magic squares with 6 perfect squares or more by calculating a sequence of COUNT perfect squares that are suitable for making sequences of three square progressions.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16, but also inadvertently we find magic squares of the forms: 6:2, 6:11, 6:13, and 6:14."
     "\vSuitable values for --generate are: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15b, and 6:16.", 0
 };
 
