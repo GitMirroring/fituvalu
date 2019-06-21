@@ -22,6 +22,7 @@
 
 struct fv_app_gen_middles_t
 {
+  int skip_gcd;
   int start_flipflop;
   mpz_t start;
   int center;
@@ -76,6 +77,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     (struct fv_app_gen_middles_t *) state->input;
   switch (key)
     {
+    case 'k':
+      app->skip_gcd = 1;
+      break;
     case 'S':
       if (!parse_start (app, arg))
         argp_error (state, "invalid start %s", arg);
@@ -117,6 +121,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static int
 has_num_gcd (mpz_t num, int match)
 {
+  if (match == 0)
+    return 1;
   int found = 0;
   mpz_t i, iroot, diff, limit, diffroot, mn, twomn, p[3], gcd;
   mpz_inits (i, iroot, diff, limit, diffroot, mn, twomn, p[0], p[1], p[2], gcd, NULL);
@@ -190,7 +196,9 @@ middle_seq (struct fv_app_gen_middles_t *app, FILE *out)
         }
       if (mpz_cmp_ui (app->stop, 0) > 0 && mpz_cmp (i, app->stop) > 0)
         break;
-      if (has_num_gcd (i, 1))
+      if (app->skip_gcd)
+        app->dump_func (&i, out);
+      else if (has_num_gcd (i, 1))
         app->dump_func (&i, out);
     }
   mpz_clears (i, root, NULL);
@@ -423,6 +431,7 @@ fituvalu_gen_middles (struct fv_app_gen_middles_t *app, FILE *in, FILE *out)
 static struct argp_option
 options[] =
 {
+  { "skip-gcd", 'k', 0, OPTION_HIDDEN, "Don't perform any gcd tests"},
   { "start", 'S', "NUM,FLIP", OPTION_HIDDEN, "Start at NUM instead of 1"},
   { "flip-flop", 'F', "NUM", OPTION_HIDDEN, "Get the flip flop value after NUM"},
   { "filter", 'f', 0, 0, "Accept three square progressions and show records with matching middles, or with -c accept magic squares instead"},
