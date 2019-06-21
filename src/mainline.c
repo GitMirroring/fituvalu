@@ -46,6 +46,8 @@ enum generation_enum_t
 
 struct fv_app_mainline_t
 {
+  int quiet;
+  int nearest;
   char *finish_file;
   int numargs;
   FILE *out;
@@ -1016,6 +1018,8 @@ fituvalu_mainline (struct fv_app_mainline_t *app)
 static struct argp_option
 options[] =
 {
+  { "quiet", 'q', 0, 0, "Don't display any warnings or diagnostics"},
+  { "nearest", 'n', 0, 0, "Use the nearest suitable square to START"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "generate", OPT_GENERATE, "TYPE[,TYPE]", 0, "Only search for magic squares of the given TYPEs"},
@@ -1064,12 +1068,223 @@ parse_generation_string (struct argp_state *state, char *str)
   return 1;
 }
 
+static int
+has_num_gcd (mpz_t num, int match)
+{
+  int found = 0;
+  mpz_t i, iroot, diff, limit, diffroot, mn, twomn, p[3], gcd;
+  mpz_inits (i, iroot, diff, limit, diffroot, mn, twomn, p[0], p[1], p[2], gcd, NULL);
+  mpz_cdiv_q_ui (limit, num, 2);
+  mpz_set_ui (i, 4);
+  mpz_set_ui (iroot, 2);
+  mpz_set (p[1], num);
+  while (1)
+    {
+      if (mpz_cmp (i, limit) > 0)
+        break;
+
+      mpz_sub (diff, num, i);
+      if (mpz_perfect_square_p (diff))
+        {
+          mpz_sqrt (diffroot, diff);
+          //okay make the progression and check gcd is 1
+
+          mpz_mul (mn, iroot, diffroot);
+          mpz_mul_ui (twomn, mn, 2);
+          mpz_sub (p[0], p[1], twomn);
+          mpz_gcd (gcd, p[0], p[1]);
+            {
+              mpz_add (p[2], p[1], twomn);
+              mpz_gcd (gcd, gcd, p[2]);
+              int ret = mpz_cmp_ui (gcd, 1) == 0;
+              if (ret)
+                found++;
+              if (found >= match)
+                break;
+            }
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, diff, limit, diffroot, mn, twomn, p[0], p[1], p[2], gcd, NULL);
+  return found == match;
+}
+
+static int
+count_forward (mpz_t num, int flip, int max)
+{
+  int incr;
+  int flipflop = flip;
+  mpz_t i, root;
+  mpz_inits (i, root, NULL);
+
+  mpz_set (i, num);
+  mpz_sqrt (root, i);
+  if (mpz_cmp_ui (root, 0) == 0)
+    mpz_add_ui (root, root, 1);
+  mpz_mul (i, root, root);
+
+  int count = has_num_gcd (i, 1);
+
+  for (int j = 0; j < max; j++)
+    {
+      if (flipflop)
+        incr = 8;
+      else
+        incr = 4;
+      flipflop = !flipflop;
+      for (int j = 0; j < incr; j++)
+        {
+          mpz_add (i, i, root);
+          mpz_add (i, i, root);
+          mpz_add_ui (i, i, 1);
+          mpz_add_ui (root, root, 1);
+        }
+      if (has_num_gcd (i, 1))
+        count++;
+    }
+  mpz_clears (i, root, NULL);
+  return count;
+}
+
+static int
+calc_flip_flop (mpz_t num)
+{
+  int one = count_forward (num, 1, 7);
+  int zero = count_forward (num, 0, 7);
+  if (one > zero)
+    return 1;
+  else
+    return 0;
+}
+
+static void
+calculate_nearest (struct argp_state *state, char *arg)
+{
+  struct fv_app_mainline_t *app = (struct fv_app_mainline_t *) state->input;
+  mpz_t root, i, r, start;
+  mpz_inits (root, i, r, start, NULL);
+  mpz_set_str (i, arg, 10);
+  mpz_sqrt (root, i);
+  mpz_mul (i, root, root);
+
+  // step 1, zip forward to a square ending in 1, 5, or 9.
+  while (mpz_cmp_ui (r, 1) != 0 &&
+         mpz_cmp_ui (r, 5) != 0 &&
+         mpz_cmp_ui (r, 9) != 0)
+    {
+      mpz_add (i, i, root);
+      mpz_add (i, i, root);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (root, root, 1);
+      mpz_mod_ui (r, i, 10);
+    }
+  mpz_set (start, i);
+  //printf ("okay starting at ");
+  //display_textual_number (&start, stdout);
+
+  int results[8][2];
+  mpz_t idx[8];
+  for (int j = 0; j < 8; j++)
+    {
+      mpz_init (idx[j]);
+      results[j][0] = 0;
+      results[j][1] = 0;
+    }
+
+  // step 2, follow the main sequence forward from 8 consecutive starting
+  // points, and see how many have 3sq progressions that have a greatest
+  // common divisor of 1.
+  // we don't know which flip we are, so we try both.
+  // this part should be done in 8 threads
+  for (int j = 0; j < 8; j++)
+    {
+      mpz_set (idx[j], i);
+      mpz_mod_ui (r, i, 10);
+      if (mpz_cmp_ui (r, 1) == 0 ||
+          mpz_cmp_ui (r, 5) == 0 ||
+          mpz_cmp_ui (r, 9) == 0)
+        {
+          results[j][0] = count_forward (i, 0, 7);
+          results[j][1] = count_forward (i, 1, 7);
+        }
+      mpz_add (i, i, root);
+      mpz_add (i, i, root);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (root, root, 1);
+    }
+  int max_one = 0;
+  int max_one_idx = -1;
+  int max_zero = 0;
+  int max_zero_idx = -1;
+  // step 3, look for the winning pattern
+  for (int j = 0; j < 8; j++)
+    {
+      mpz_mod_ui (r, i, 10);
+      if (mpz_cmp_ui (r, 1) == 0 ||
+          mpz_cmp_ui (r, 5) == 0 ||
+          mpz_cmp_ui (r, 9) == 0)
+        {
+          if (results[j][0] > max_zero)
+            {
+              max_zero = results[j][0];
+              max_zero_idx = j;
+            }
+          if (results[j][1] > max_one)
+            {
+              max_one = results[j][1];
+              max_one_idx = j;
+            }
+        }
+    }
+
+  /*
+  for (int j = 0; j < 8; j++)
+    printf ("%d, %d\n", results[j][0], results[j][1]);
+    */
+
+  // step 4, zip to it
+  int flip = 0;
+  int incr = 0;
+  if (max_one > max_zero)
+    {
+      flip = 1;
+      incr = max_one_idx;
+    }
+  else
+    {
+      flip = 0;
+      incr = max_zero_idx;
+    }
+
+  mpz_set (app->num, idx[incr]);
+  app->flip = flip;
+  mpz_clears (root, i, r, NULL);
+  if (!app->quiet)
+    {
+      fprintf (stderr, "Using ");
+      display_textual_number_no_newline (app->num, stderr);
+      fprintf (stderr, " %d\n", app->flip);
+    }
+  for (int j = 0; j < 8; j++)
+    mpz_clear (idx[j]);
+  return;
+}
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_mainline_t *app = (struct fv_app_mainline_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quiet = 1;
+      break;
+    case 'n':
+      app->nearest = 1;
+      break;
     case 'f':
         {
           FILE *fp = fopen (arg, "w");
@@ -1095,9 +1310,18 @@ parse_opt (int key, char *arg, struct argp_state *state)
       else if (app->numargs == 3)
         app->max_count = atoi (arg);
       else if (app->numargs == 2)
-        app->flip = atoi (arg);
+        {
+          app->flip = atoi (arg);
+          if (app->flip < 0 || app->flip > 1 || app->nearest)
+            app->flip = calc_flip_flop (app->num);
+        }
       else if (app->numargs == 1)
-        mpz_set_str (app->num, arg, 10);
+        {
+          if (app->nearest)
+            calculate_nearest (state, arg);
+          else
+            mpz_set_str (app->num, arg, 10);
+        }
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
@@ -1134,7 +1358,7 @@ argp =
 {
   options, parse_opt, "START FLIP [COUNT]\n[COUNT]",
   "Generate 3x3 magic squares with 6 perfect squares or more by calculating a sequence of COUNT perfect squares that are suitable for making sequences of three square progressions.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16, but also inadvertently we find magic squares of the forms: 6:2, 6:11, 6:13, and 6:14."
-    "\vSuitable values for --generate are: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15b, and 6:16.", 0
+    "\vSuitable values for --generate are: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15b, and 6:16.  Using a value of -1 for FLIP will autodetect it", 0
 };
 
 int
