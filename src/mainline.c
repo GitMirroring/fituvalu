@@ -1311,9 +1311,16 @@ parse_opt (int key, char *arg, struct argp_state *state)
         app->max_count = atoi (arg);
       else if (app->numargs == 2)
         {
-          app->flip = atoi (arg);
-          if (app->flip < 0 || app->flip > 1 || app->nearest)
-            app->flip = calc_flip_flop (app->num);
+          if (!app->nearest)
+            {
+              app->flip = atoi (arg);
+              if (app->flip < 0 || app->flip > 1)
+                {
+                  app->flip = calc_flip_flop (app->num);
+                  if (!app->quiet)
+                    fprintf (stderr, "Using flip of %d\n", app->flip);
+                }
+            }
         }
       else if (app->numargs == 1)
         {

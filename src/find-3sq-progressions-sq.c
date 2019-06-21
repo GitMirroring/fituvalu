@@ -70,6 +70,16 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, mp
               mpz_gcd (gcd, gcd, progression[2]);
               if (mpz_cmp_ui (gcd, 1) != 0)
                 show = 0;
+              /*
+              else
+                {
+                  fprintf (stderr, "scale=16; ");
+                  display_textual_number_no_newline (i, stderr);
+                  fprintf (stderr, " / ");
+                  display_textual_number_no_newline (limit, stderr);
+                  fprintf (stderr, "\n");
+                }
+                */
             }
           if (show)
             {
