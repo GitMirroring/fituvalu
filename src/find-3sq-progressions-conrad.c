@@ -66,7 +66,9 @@ fituvalu_find_3sq_progression_conrad (struct fv_app_find_3sq_progressions_conrad
   mpz_inits (app->m2, app->twom, n, NULL);
   mpz_inits (i, progression[0], progression[1], progression[2], root, diff, NULL);
   mpz_set (n, app->start);
-  for (mpz_set_ui (i, 1); mpz_cmp (i, app->max) < 0; mpz_add_ui (i, i, 1))
+  for (mpz_set_ui (i, 1);
+       mpz_cmp (i, app->max) < 0 || mpz_cmp_ui (app->max, 0) < 0;
+       mpz_add_ui (i, i, 1))
     {
       generate_progression (app, n, progression);
       if (app->show_diff)
@@ -123,12 +125,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
         }
       break;
     case ARGP_KEY_INIT:
-      mpz_init (app->max);
+      mpz_init_set_si (app->max, -1);
       mpz_init_set_ui (app->start, 1);
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
-      break;
-    case ARGP_KEY_NO_ARGS:
-      argp_error (state, "missing argument.");
       break;
     }
   return 0;
@@ -147,7 +146,7 @@ options[] =
 static struct argp
 argp =
 {
-  options, parse_opt, "MAX",
+  options, parse_opt, "[MAX]",
   "Find an arithmetic progression consisting of three squares.\vMAX is the number of iterations. \"conrad\" refers to Keith Conrad, and his paper 'Arithmetic Progressions of Three Squares'.",
   0
 };
