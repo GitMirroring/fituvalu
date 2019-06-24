@@ -189,5 +189,15 @@ void generate_progression_kahn_kwong (mpz_t *progression, int high);
 void rotate_square (mpz_t (*result)[3][3]);
 void flip_square_horizontally (mpz_t (*result)[3][3]);
 void flip_square_vertically (mpz_t (*result)[3][3]);
+void search_61_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void*, mpz_t (*)[3][3]), void *data);
+void search_64_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_65_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_67_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_68_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_69_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_610_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_612_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_615_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void search_616_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
 
 #endif

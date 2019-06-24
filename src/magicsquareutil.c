@@ -1330,3 +1330,808 @@ flip_square_vertically (mpz_t (*result)[3][3])
     for (j = 0; j < 3; j++)
       mpz_clear (a[i][j]);
 }
+
+void
+search_61_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void*, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, sum, p;
+  mpz_inits (i, iroot, j, sum, p, NULL);
+  mpz_set_ui (i, 4);
+  mpz_set_ui (iroot, 2);
+  while (1)
+    {
+      if (mpz_cmp (i, twodistance) > 0)
+        break;
+
+      mpz_add (j, twodistance, i);
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_add (sum, progression[0], progression[1]);
+          mpz_add (sum, sum, progression[2]);
+
+          mpz_set ((*s)[2][0], progression[0]);
+          mpz_set ((*s)[1][1], progression[1]);
+          mpz_set ((*s)[0][2], progression[2]);
+          mpz_set ((*s)[1][2], b[0]);
+          mpz_set ((*s)[2][1], b[1]);
+
+          mpz_add (p, (*s)[2][1], (*s)[1][1]);
+          mpz_sub ((*s)[0][1], sum, p);
+
+          mpz_add (p, (*s)[0][2], (*s)[1][2]);
+          mpz_sub ((*s)[2][2], sum, p);
+
+          mpz_add (p, (*s)[1][1], (*s)[1][2]);
+          mpz_sub ((*s)[1][0], sum, p);
+
+          mpz_add (p, (*s)[0][1], (*s)[0][2]);
+          mpz_sub ((*s)[0][0], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[0][1]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[2][2]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[1][0]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[0][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[0][0]) != 0 &&
+                      mpz_cmp ((*s)[2][0], (*s)[2][1]) != 0)
+                    func (data, s);
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, j, sum, p, NULL);
+}
+
+void
+search_64_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, sum, p;
+  mpz_inits (i, iroot, j, sum, p, NULL);
+  mpz_set (i, progression[2]);
+  mpz_sqrt (iroot, i);
+
+  mpz_sub_ui (iroot, iroot, 1);
+  mpz_sub (i, i, iroot);
+  mpz_sub (i, i, iroot);
+  mpz_sub_ui (i, i, 1);
+
+  while (1)
+    {
+      mpz_sub (j, i, distance);
+      if (mpz_cmp_ui (j, 0) < 0)
+        break;
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+
+          mpz_add (sum, b[0], b[1]);
+          mpz_sub ((*s)[2][0], b[1], distance);
+          mpz_add (sum, sum, (*s)[2][0]);
+
+          mpz_set ((*s)[1][2], progression[0]);
+          mpz_set ((*s)[0][0], progression[1]);
+          mpz_set ((*s)[2][1], progression[2]);
+          mpz_set ((*s)[0][2], b[0]);
+          mpz_set ((*s)[1][1], b[1]);
+
+          mpz_add (p, (*s)[0][0], (*s)[0][2]);
+          mpz_sub ((*s)[0][1], sum, p);
+
+          mpz_add (p, (*s)[0][2], (*s)[1][2]);
+          mpz_sub ((*s)[2][2], sum, p);
+
+          mpz_add (p, (*s)[1][1], (*s)[1][2]);
+          mpz_sub ((*s)[1][0], sum, p);
+
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[2][0]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[0][1]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[2][2]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[1][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[1][2]) != 0)
+                    func (data, s);
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_sub_ui (iroot, iroot, 1);
+      mpz_sub (i, i, iroot);
+      mpz_sub (i, i, iroot);
+      mpz_sub_ui (i, i, 1);
+    }
+  mpz_clears (i, iroot, j, sum, p, NULL);
+}
+
+void
+search_65_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, limit, sum, p;
+  mpz_inits (i, iroot, j, limit, sum, p, NULL);
+  mpz_set_ui (i, 4);
+  mpz_set_ui (iroot, 2);
+  mpz_mul_ui (limit, progression[1], 2);
+  while (1)
+    {
+      if (mpz_cmp (i, limit) > 0)
+        break;
+
+      mpz_add (j, distance, i);
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_add (sum, progression[0], progression[1]);
+          mpz_add (sum, sum, progression[2]);
+
+          mpz_set ((*s)[0][1], progression[2]);
+          mpz_set ((*s)[1][1], progression[1]);
+          mpz_set ((*s)[2][1], progression[0]);
+          mpz_set ((*s)[0][2], b[0]);
+          mpz_set ((*s)[2][2], b[1]);
+
+          mpz_add (p, (*s)[0][2], (*s)[2][2]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[0][1], (*s)[0][2]);
+          mpz_sub ((*s)[0][0], sum, p);
+
+          mpz_add (p, (*s)[1][1], (*s)[1][2]);
+          mpz_sub ((*s)[1][0], sum, p);
+
+          mpz_add (p, (*s)[2][1], (*s)[2][2]);
+          mpz_sub ((*s)[2][0], sum, p);
+
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[1][2]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[0][0]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[1][0]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[0][0]) != 0 &&
+                      mpz_cmp ((*s)[1][1], (*s)[0][2]) != 0)
+                    func (data, s);
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, j, limit, sum, p, NULL);
+  return;
+}
+
+void
+search_67_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, sum, p;
+  mpz_inits (i, iroot, j, sum, p, NULL);
+  mpz_set (i, progression[0]);
+  mpz_sqrt (iroot, i);
+
+  mpz_sub_ui (iroot, iroot, 1);
+  mpz_sub (i, i, iroot);
+  mpz_sub (i, i, iroot);
+  mpz_sub_ui (i, i, 1);
+
+  while (1)
+    {
+
+      mpz_sub (j, i, distance);
+      if (mpz_cmp_ui (j, 0) < 0)
+        break;
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_add (sum, progression[0], progression[1]);
+          mpz_add (sum, sum, progression[2]);
+
+          mpz_set ((*s)[0][0], progression[0]);
+          mpz_set ((*s)[1][1], progression[1]);
+          mpz_set ((*s)[2][2], progression[2]);
+          mpz_set ((*s)[0][1], b[0]);
+          mpz_set ((*s)[2][0], b[1]);
+
+          mpz_add (p, (*s)[0][1], (*s)[1][1]);
+          mpz_sub ((*s)[2][1], sum, p);
+
+          mpz_add (p, (*s)[0][0], (*s)[0][1]);
+          mpz_sub ((*s)[0][2], sum, p);
+
+          mpz_add (p, (*s)[0][2], (*s)[2][2]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[0][0], (*s)[2][0]);
+          mpz_sub ((*s)[1][0], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[2][1]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[0][2]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[1][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                func (data, s);
+            }
+          else
+            func (data, s);
+        }
+      mpz_sub_ui (iroot, iroot, 1);
+      mpz_sub (i, i, iroot);
+      mpz_sub (i, i, iroot);
+      mpz_sub_ui (i, i, 1);
+    }
+  mpz_clears (i, iroot, j, sum, p, NULL);
+}
+
+void
+search_68_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, diff, sum, p;
+  mpz_inits (i, iroot, j, diff, sum, p, NULL);
+  mpz_set_ui (i, 4);
+  mpz_set_ui (iroot, 2);
+  while (1)
+    {
+      if (mpz_cmp (i, progression[0]) > 0)
+        break;
+
+      mpz_sub (diff, progression[0], i);
+      mpz_add (j, progression[0], diff);
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+
+          mpz_add (sum, progression[0], progression[1]);
+          mpz_add (sum, sum, progression[2]);
+
+          mpz_set ((*s)[0][2], progression[0]);
+          mpz_set ((*s)[1][1], progression[1]);
+          mpz_set ((*s)[2][0], progression[2]);
+          mpz_set ((*s)[1][0], b[0]);
+          mpz_set ((*s)[2][1], b[1]);
+
+          mpz_add (p, (*s)[2][0], (*s)[2][1]);
+          mpz_sub ((*s)[2][2], sum, p);
+
+          mpz_add (p, (*s)[1][0], (*s)[1][1]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[1][1], (*s)[2][1]);
+          mpz_sub ((*s)[0][1], sum, p);
+
+          mpz_add (p, (*s)[1][0], (*s)[2][0]);
+          mpz_sub ((*s)[0][0], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[2][2]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[1][2]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[0][1]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[0][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[0][0]) != 0 &&
+                      mpz_cmp ((*s)[0][1], (*s)[0][2]) != 0)
+                    func (data, s);
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, j, diff, sum, p, NULL);
+}
+
+void
+search_69_3sq (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  int found = 0;
+  mpz_t i, iroot, j, limit, sum, p;
+  mpz_inits (i, iroot, j, limit, sum, p, NULL);
+  mpz_mul_ui (i, distance, 8);
+  mpz_sqrt (iroot, i);
+  mpz_mul (i, iroot, iroot);
+
+  mpz_mul_ui (limit, distance, 1);
+
+  while (1)
+    {
+      if (mpz_cmp (i, limit) < 0)
+        break;
+
+      mpz_sub (j, i, distance);
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_set ((*s)[0][1], progression[0]);
+          mpz_set ((*s)[2][2], progression[1]);
+          mpz_set ((*s)[1][0], progression[2]);
+          mpz_set ((*s)[2][1], b[0]);
+          mpz_set ((*s)[0][0], b[1]);
+
+          mpz_sub (p, (*s)[2][2], (*s)[0][0]);
+          mpz_cdiv_q_ui (p, p, 2);
+          mpz_add ((*s)[1][1], (*s)[0][0], p);
+
+          mpz_add (sum, (*s)[0][0], (*s)[1][1]);
+          mpz_add (sum, sum, (*s)[2][2]);
+
+
+          mpz_add (p, (*s)[0][0], (*s)[0][1]);
+          mpz_sub ((*s)[0][2], sum, p);
+
+          mpz_add (p, (*s)[1][0], (*s)[1][1]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[1][1], (*s)[0][2]);
+          mpz_sub ((*s)[2][0], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[0][2]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[0][0]) != 0 &&
+                      mpz_cmp ((*s)[2][1], (*s)[2][2]) != 0)
+                    {
+                      mpz_t col;
+                      mpz_init (col);
+                      mpz_add (col, (*s)[0][0], (*s)[1][0]);
+                      mpz_add (col, col, (*s)[2][0]);
+                      if (mpz_cmp (sum, col) == 0)
+                        func (data, s);
+                      mpz_clear (col);
+                    }
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_sub_ui (iroot, iroot, 1);
+      mpz_sub (i, i, iroot);
+      mpz_sub (i, i, iroot);
+      mpz_sub_ui (i, i, 1);
+    }
+  mpz_clears (i, iroot, j, limit, sum, p, NULL);
+}
+
+void
+search_610_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, diff, k, sum, p;
+  mpz_inits (i, iroot, j, diff, k, sum, p, NULL);
+  mpz_set (i, progression[0]);
+  mpz_sqrt (iroot, i);
+  mpz_add (i, i, iroot);
+  mpz_add (i, i, iroot);
+  mpz_add_ui (i, i, 1);
+  mpz_add_ui (iroot, iroot, 1);
+
+  while (1)
+    {
+      mpz_sub (diff, i, progression[0]);
+      mpz_add (j, diff, i);
+      
+      //okay how do we check if we're done?
+      mpz_sub (diff, i, progression[1]);
+      if (mpz_cmp (diff, progression[1]) > 0)
+        break;
+
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_set ((*s)[2][1], progression[0]);
+          mpz_set ((*s)[1][1], progression[1]);
+          mpz_set ((*s)[0][1], progression[2]);
+          mpz_set ((*s)[0][2], b[0]);
+          mpz_set ((*s)[1][0], b[1]);
+
+          mpz_add (sum, (*s)[0][1], (*s)[1][1]);
+          mpz_add (sum, sum, (*s)[2][1]);
+
+          mpz_add (p, (*s)[0][1], (*s)[0][2]);
+          mpz_sub ((*s)[0][0], sum, p);
+
+          mpz_add (p, (*s)[1][0], (*s)[1][1]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[0][2], (*s)[1][1]);
+          mpz_sub ((*s)[2][0], sum, p);
+
+          mpz_add (p, (*s)[0][0], (*s)[1][1]);
+          mpz_sub ((*s)[2][2], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[0][0]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[1][2]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[2][0]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[2][2]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[0][2]) != 0 &&
+                      mpz_cmp ((*s)[2][0], (*s)[2][1]) != 0 &&
+                      mpz_cmp ((*s)[1][1], (*s)[1][0]) != 0)
+                    func (data, s);
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, j, diff, k, sum, p, NULL);
+}
+
+void
+search_612_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, sum, p;
+  mpz_inits (i, iroot, j, sum, p, NULL);
+  mpz_set_ui (i, 4);
+  mpz_set_ui (iroot, 2);
+  while (1)
+    {
+      if (mpz_cmp (i, twodistance) > 0)
+        break;
+
+      mpz_add (j, twodistance, i);
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_set ((*s)[1][0], progression[0]);
+          mpz_set ((*s)[0][2], progression[1]);
+          mpz_set ((*s)[2][1], progression[2]);
+          mpz_set ((*s)[0][1], b[0]);
+          mpz_set ((*s)[1][2], b[1]);
+
+          mpz_sub (p, (*s)[2][1], (*s)[0][1]);
+          mpz_cdiv_q_ui (sum, p, 2);
+          mpz_add ((*s)[1][1], (*s)[0][1], sum);
+
+          mpz_add (sum, (*s)[0][1], (*s)[1][1]);
+          mpz_add (sum, sum, (*s)[2][1]);
+
+          mpz_add (p, (*s)[0][2], (*s)[1][2]);
+          mpz_sub ((*s)[2][2], sum, p);
+
+          mpz_add (p, (*s)[2][2], (*s)[2][1]);
+          mpz_sub ((*s)[2][0], sum, p);
+
+          mpz_add (p, (*s)[0][1], (*s)[0][2]);
+          mpz_sub ((*s)[0][0], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[2][2]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[2][0]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[0][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[0][2]) != 0 &&
+                      mpz_cmp ((*s)[1][1], (*s)[2][2]) != 0 &&
+                      mpz_cmp ((*s)[1][1], (*s)[1][0]) != 0)
+                    {
+                      mpz_add (p, (*s)[0][0], (*s)[1][1]);
+                      mpz_add (p, p, (*s)[2][2]);
+                      if (mpz_cmp (p, sum) == 0)
+                        func (data, s);
+                    }
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, j, sum, p, NULL);
+}
+
+void
+search_615_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, diff, max, sum, p;
+  mpz_inits (i, iroot, j, diff, max, sum, p, NULL);
+  mpz_set (i, progression[0]);
+  mpz_sqrt (iroot, i);
+  mpz_mul (i, iroot, iroot);
+
+  //iterate i once
+  mpz_add (i, i, iroot);
+  mpz_add (i, i, iroot);
+  mpz_add_ui (i, i, 1);
+  mpz_add_ui (iroot, iroot, 1);
+
+  mpz_cdiv_q_ui (max, progression[2], 2);
+
+  while (1)
+    {
+      mpz_sub (diff, i, progression[0]);
+      mpz_add (j, i, diff);
+      if (mpz_cmp (i, max) > 0)
+        break;
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_set ((*s)[1][0], progression[0]);
+          mpz_set ((*s)[2][2], progression[1]);
+          mpz_set ((*s)[0][1], progression[2]);
+          mpz_set ((*s)[0][2], b[0]);
+          mpz_set ((*s)[2][1], b[1]);
+
+          mpz_sub (p, (*s)[2][1], (*s)[0][1]);
+          mpz_cdiv_q_ui (sum, p, 2);
+          mpz_add ((*s)[1][1], (*s)[0][1], sum);
+
+          mpz_add (sum, (*s)[0][1], (*s)[1][1]);
+          mpz_add (sum, sum, (*s)[2][1]);
+
+          mpz_add (p, (*s)[0][1], (*s)[0][2]);
+          mpz_sub ((*s)[0][0], sum, p);
+
+          mpz_add (p, (*s)[1][0], (*s)[1][1]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[2][1], (*s)[2][2]);
+          mpz_sub ((*s)[2][0], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[0][0]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[2][1], (*s)[2][2]) != 0 &&
+                      mpz_cmp ((*s)[1][1], (*s)[0][1]) != 0)
+                    func (data, s);
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, j, diff, max, sum, p, NULL);
+}
+
+void
+search_616_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data)
+{
+  mpz_t i, iroot, j, sum, p;
+  mpz_inits (i, iroot, j, sum, p, NULL);
+  mpz_set_ui (i, 4);
+  mpz_set_ui (iroot, 2);
+  while (1)
+    {
+      if (mpz_cmp (i, twodistance) > 0)
+        break;
+
+      mpz_add (j, twodistance, i);
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set (b[0], i);
+          mpz_set (b[1], j);
+          mpz_set ((*s)[2][1], progression[0]);
+          mpz_set ((*s)[0][2], progression[1]);
+          mpz_set ((*s)[1][0], progression[2]);
+          mpz_set ((*s)[0][0], b[0]);
+          mpz_set ((*s)[2][2], b[1]);
+
+          mpz_sub (p, (*s)[2][2], (*s)[0][0]);
+          mpz_cdiv_q_ui (sum, p, 2);
+          mpz_add ((*s)[1][1], (*s)[0][0], sum);
+
+          mpz_add (sum, (*s)[0][0], (*s)[1][1]);
+          mpz_add (sum, sum, (*s)[2][2]);
+
+          mpz_add (p, (*s)[2][1], (*s)[1][1]);
+          mpz_sub ((*s)[0][1], sum, p);
+
+          mpz_add (p, (*s)[1][0], (*s)[1][1]);
+          mpz_sub ((*s)[1][2], sum, p);
+
+          mpz_add (p, (*s)[2][1], (*s)[2][2]);
+          mpz_sub ((*s)[2][0], sum, p);
+          if (check)
+            {
+              int show = 0;
+              if (mpz_perfect_square_p ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (mpz_perfect_square_p ((*s)[0][1]))
+                    show = 1;
+                  else
+                    {
+                      if (mpz_perfect_square_p ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (mpz_perfect_square_p ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if (mpz_cmp ((*s)[1][1], (*s)[0][2]) != 0 &&
+                      mpz_cmp ((*s)[0][0], (*s)[0][1]) != 0)
+                    func (data, s);
+                }
+            }
+          else
+            func (data, s);
+        }
+      mpz_add (i, i, iroot);
+      mpz_add (i, i, iroot);
+      mpz_add_ui (i, i, 1);
+      mpz_add_ui (iroot, iroot, 1);
+    }
+  mpz_clears (i, iroot, j, sum, p, NULL);
+}

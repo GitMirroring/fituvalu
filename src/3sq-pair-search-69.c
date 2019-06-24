@@ -26,6 +26,7 @@ int linecount;
 struct fv_app_3sq_pair_search_69_t
 {
   FILE *infile;
+  FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
 };
@@ -34,104 +35,6 @@ struct rec
 {
   mpz_t ap[3];
 };
-
-static void
-create_square (struct fv_app_3sq_pair_search_69_t *app, struct rec *rec, mpz_t *b, FILE *out)
-{
-  mpz_t s[3][3];
-  mpz_t sum, p;
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_init (s[i][j]);
-  mpz_inits (sum, p, NULL);
-
-
-  mpz_set (s[1][2], rec->ap[0]);
-  mpz_set (s[0][0], rec->ap[1]);
-  mpz_set (s[2][1], rec->ap[2]);
-  mpz_set (s[0][1], b[0]);
-  mpz_set (s[2][2], b[1]);
-
-  mpz_sub (p, s[2][2], s[0][0]);
-  mpz_cdiv_q_ui (p, p, 2);
-  mpz_add (s[1][1], s[0][0], p);
-
-  mpz_add (sum, s[0][0], s[1][1]);
-  mpz_add (sum, sum, s[2][2]);
-
-  mpz_add (p, s[1][2], s[2][2]);
-  mpz_sub (s[0][2], sum, p);
-
-  mpz_add (p, s[2][1], s[2][2]);
-  mpz_sub (s[2][0], sum, p);
-
-  mpz_add (p, s[1][1], s[1][2]);
-  mpz_sub (s[1][0], sum, p);
-
-  app->display_square (s, out);
-
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_clear (s[i][j]);
-  mpz_clears (sum, p, NULL);
-}
-
-static int
-search_for_diff (struct fv_app_3sq_pair_search_69_t *app, mpz_t match, mpz_t *b, struct rec *rec, FILE *out)
-{
-  int found = 0;
-  mpz_t i, iroot, j, jroot, diff, limit;
-  mpz_inits (i, iroot, j, jroot, diff, limit, NULL);
-  mpz_set_ui (i, 4);
-  mpz_set_ui (iroot, 2);
-  mpz_mul_ui (limit, rec->ap[2], 1000);
-  while (1)
-    {
-      if (mpz_cmp (i, limit) > 0)
-        break;
-
-      mpz_add (diff, match, i);
-      //char *buf = malloc (mpz_sizeinbase (diff, 10) + 2);
-      //mpz_get_str (buf, 10, diff);
-      //fprintf (stdout, "%s\n", buf);
-      //free (buf);
-      if (mpz_perfect_square_p (diff))
-        {
-          mpz_set (b[0], i);
-          mpz_set (b[1], diff);
-          found = 1;
-          create_square (app, rec, b, out);
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
-    }
-  mpz_clears (i, iroot, j, jroot, diff, limit, NULL);
-  return found;
-}
-
-static int
-pair_search (struct fv_app_3sq_pair_search_69_t *app, struct rec *recs, int numrecs, FILE *out)
-{
-  mpz_t b[2];
-
-  for (int i = 0; i < 2; i++)
-    mpz_init (b[i]);
-
-  mpz_t diff;
-  mpz_init (diff);
-  for (int i = 0; i < numrecs; i++, update_linecount (&linecount))
-    {
-      mpz_sub (diff, recs[i].ap[2], recs[i].ap[1]);
-      search_for_diff (app, diff, b, &recs[i], out);
-    }
-  mpz_clear (diff);
-  for (int i = 0; i < 2; i++)
-    mpz_clear (b[i]);
-
-  return 0;
-}
 
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
@@ -164,15 +67,25 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
+void dump_square (void *data, mpz_t (*s)[3][3])
+{
+  struct fv_app_3sq_pair_search_69_t *app = 
+    (struct fv_app_3sq_pair_search_69_t *) data;
+  app->display_square (*s, app->out);
+}
+
 int
-fituvalu_3sq_pair_search_69 (struct fv_app_3sq_pair_search_69_t *app, FILE *out)
+fituvalu_3sq_pair_search_69 (struct fv_app_3sq_pair_search_69_t *app)
 {
   char *line = NULL;
   size_t len = 0;
   ssize_t read;
   struct rec rec;
-  mpz_t b[2], diff;
+  mpz_t b[2], diff, s[3][3];
   mpz_inits (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], diff, NULL);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (s[i][j]);
   while (1)
     {
       read = app->read_tuple (app->infile, rec.ap, &line, &len);
@@ -180,11 +93,15 @@ fituvalu_3sq_pair_search_69 (struct fv_app_3sq_pair_search_69_t *app, FILE *out)
         break;
       update_linecount (&linecount);
       mpz_sub (diff, rec.ap[2], rec.ap[1]);
-      search_for_diff (app, diff, b, &rec, out);
+      if (mpz_cmp_ui (diff, 0) > 0)
+        search_69_3sq (rec.ap, diff, b, &s, 0, dump_square, app);
     }
   if (line)
     free (line);
   mpz_clears (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], diff, NULL);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (s[i][j]);
   return 0;
 }
 
@@ -221,7 +138,8 @@ main (int argc, char **argv)
   app.display_square = display_square_record;
   app.read_tuple = read_three_numbers_from_stream;
   app.infile = stdin;
+  app.out = stdout;
 
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_3sq_pair_search_69 (&app, stdout);
+  return fituvalu_3sq_pair_search_69 (&app);
 }
