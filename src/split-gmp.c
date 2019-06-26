@@ -19,7 +19,10 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <pthread.h>
 #include "magicsquareutil.h"
+
+pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 
 struct fv_app_split_gmp_t
 {
@@ -31,6 +34,7 @@ struct fv_app_split_gmp_t
   int (*read_record) (FILE *, mpz_t *, int, char **, size_t *);
   int piece_count;
   int num_columns;
+  int num_threads;
 };
 
 static error_t
@@ -39,6 +43,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_split_gmp_t *app = (struct fv_app_split_gmp_t *) state->input;
   switch (key)
     {
+    case 't':
+      app->num_threads = atoi (arg);
+      break;
     case 'z':
       app->num_zeroes = atoi (arg);
       break;
@@ -102,9 +109,37 @@ next_outfile (struct fv_app_split_gmp_t *app)
   return out;
 }
 
-int
-fituvalu_split_gmp (struct fv_app_split_gmp_t *app)
+struct thread_data_t
 {
+  void *data;
+};
+
+static void
+run_threads (void *data, int num_threads, void* (*func)(void*))
+{
+  int retval;
+  pthread_t threads[num_threads];
+  struct thread_data_t param[num_threads];
+  for (int i = 0; i < num_threads; i++)
+    {
+      param[i].data = data;
+      //run process_perfect_square
+      if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
+        {
+          fprintf (stderr, "can't create a thread!\n");
+          return;
+        }
+    }
+  for (int i = 0; i < num_threads; i++)
+    pthread_join (threads[i], NULL);
+}
+
+static void*
+process_record (void *arg)
+{
+  struct thread_data_t *param = (struct thread_data_t*) arg;
+  struct fv_app_split_gmp_t *app = (struct fv_app_split_gmp_t *) param->data;
+  int lines = 0;
   char *line = NULL;
   size_t len = 0;
   ssize_t read;
@@ -114,14 +149,16 @@ fituvalu_split_gmp (struct fv_app_split_gmp_t *app)
     mpz_init (a[i]);
 
   FILE *out = next_outfile (app);
-
-  int lines = 0;
   while (1)
     {
+      pthread_mutex_lock (&read_lock);
       read = app->read_record (app->infile, a, app->num_columns, &line, &len);
       lines++;
       if (read == -1)
-        break;
+        {
+          pthread_mutex_unlock (&read_lock);
+          break;
+        }
       if (lines > app->lines)
         {
           if (out)
@@ -129,17 +166,23 @@ fituvalu_split_gmp (struct fv_app_split_gmp_t *app)
           out = next_outfile (app);
           lines = 1;
         }
+      pthread_mutex_unlock (&read_lock);
       app->dump_record (a, app->num_columns, out);
     }
-  if (out)
-    fclose (out);
-
   for (int i = 0; i < app->num_columns; i++)
     mpz_clear (a[i]);
 
   if (line)
     free (line);
+  if (out)
+    fclose (out);
   return 0;
+}
+
+int
+fituvalu_split_gmp (struct fv_app_split_gmp_t *app)
+{
+  run_threads (app, app->num_threads, process_record);
 }
 
 static struct argp_option
@@ -151,6 +194,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "num-columns", 'n', "NUM", 0, "A record has NUM columns (default 9)"},
   { "num-zeroes", 'z', "NUM", 0, "Suffixes have NUM leading zeroes (default 4)"},
+  { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { 0 }
 };
 
@@ -172,6 +216,7 @@ main (int argc, char **argv)
   app.lines = 10000;
   app.num_columns = 9;
   app.num_zeroes = 4;
+  app.num_threads = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   if (!app.infile)
     app.infile = stdin;
