@@ -33,7 +33,7 @@ bin_PROGRAMS = \
 	     4sq complete-4sq-progression gen-progression lucas-square \
 	     convert-binary-gmp-records-to-text morgenstern-five-type \
              \
-	     small-seq-morgenstern-mn seq-morgenstern-mn \
+	     small-seq-morgenstern-mn mn-seq \
 	     small-morgenstern-search-type-1 \
 	     small-morgenstern-search-type-2 \
 	     small-morgenstern-search-type-3 \
@@ -73,7 +73,7 @@ bin_PROGRAMS = \
 	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same gen-middle-squares structure-square \
-	     gen-six-sq
+	     gen-six-sq mn-expand
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -184,6 +184,9 @@ structure_square_LDADD = -lm libmagicsquareutil.la -lpthread
 gen_six_sq_SOURCES = gen-six-sq.c
 gen_six_sq_LDADD = -lm libmagicsquareutil.la -lpthread
 
+mn_expand_SOURCES = mn-expand.c
+mn_expand_LDADD = -lm libmagicsquareutil.la -lpthread
+
 display_square_SOURCES = display-square.c
 display_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -217,8 +220,8 @@ morgenstern_five_type_LDADD = -lm libmagicsquareutil.la -lpthread
 small_seq_morgenstern_mn_SOURCES = small-seq-morgenstern-mn.c
 small_seq_morgenstern_mn_LDADD= -lm
 
-seq_morgenstern_mn_SOURCES = seq-morgenstern-mn.c
-seq_morgenstern_mn_LDADD= -lm libmagicsquareutil.la -lpthread
+mn_seq_SOURCES = mn-seq.c
+mn_seq_LDADD= -lm libmagicsquareutil.la -lpthread
 
 small_morgenstern_search_type_1_SOURCES = small-morgenstern-search-type-1.c
 small_morgenstern_search_type_1_LDADD = -lm libmagicsquareutil.la -lpthread

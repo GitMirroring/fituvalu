@@ -13,7 +13,7 @@ $bindir/small-seq-morgenstern-mn 15 | $bindir/small-morgenstern-search-type-3 15
 
 #generating our results
 datafile=`mktemp $builddir/fituvalu.XXXXXX`
-$bindir/seq-morgenstern-mn 15 > $datafile
+$bindir/mn-seq 15 > $datafile
 numlines=`cat $datafile | wc -l`
 #numlines=`expr $numlines - 1`
 squares=`mktemp $builddir/fituvalu.XXXXXX`

@@ -33,7 +33,7 @@ EOF
 
 #generating our results
 
-$bindir/seq-morgenstern-mn 10 | $bindir/find-3sq-progressions-mn
+$bindir/mn-seq 10 | $bindir/find-3sq-progressions-mn
 
 #0087.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0087.log

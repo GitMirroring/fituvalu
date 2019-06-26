@@ -145,7 +145,7 @@ morgenstern_brute (FILE *out, char *start)
   mpz_init_set_str (i, start, 10);
   for (; ; mpz_add_ui (i, i, 2))
     {
-      display_textual_number_no_newline (&i, out);
+      display_textual_number_no_newline (i, out);
       fprintf (out, ", %d\n", 1);
     }
   mpz_clear (i);

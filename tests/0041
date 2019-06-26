@@ -13,7 +13,7 @@ $bindir/small-seq-morgenstern-mn 100 | $bindir/small-morgenstern-search-type-8 1
 
 #generating our results
 datafile=`mktemp $builddir/fituvalu.XXXXXX`
-$bindir/seq-morgenstern-mn 100 > $datafile
+$bindir/mn-seq 100 > $datafile
 numlines=`cat $datafile | wc -l`
 #numlines=`expr $numlines - 1`
 seq $numlines | $bindir/morgenstern-search -8 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump  | sort -n | uniq

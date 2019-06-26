@@ -12,7 +12,7 @@ bindir=$builddir/../src
 $bindir/small-seq-morgenstern-mn 100 >$expected
 
 #generating our results
-$bindir/seq-morgenstern-mn 100
+$bindir/mn-seq 100
 
 #0033.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0033.log

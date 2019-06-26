@@ -10,7 +10,7 @@
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
 datafile=`mktemp $builddir/fituvalu.XXXXXX`
-$bindir/seq-morgenstern-mn 100 > $datafile
+$bindir/mn-seq 100 > $datafile
 numlines=`cat $datafile | wc -l`
 
 
