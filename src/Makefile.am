@@ -73,7 +73,7 @@ bin_PROGRAMS = \
 	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same gen-middle-squares structure-square \
-	     mainline fiveline slowline gen-six-sq
+	     gen-six-sq
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -180,15 +180,6 @@ progression_type_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 structure_square_SOURCES = structure-square.c
 structure_square_LDADD = -lm libmagicsquareutil.la -lpthread
-
-mainline_SOURCES = mainline.c
-mainline_LDADD = -lm libmagicsquareutil.la -lpthread
-
-slowline_SOURCES = slowline.c
-slowline_LDADD = -lm libmagicsquareutil.la -lpthread
-
-fiveline_SOURCES = fiveline.c
-fiveline_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_six_sq_SOURCES = gen-six-sq.c
 gen_six_sq_LDADD = -lm libmagicsquareutil.la -lpthread
