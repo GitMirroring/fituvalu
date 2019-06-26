@@ -95,6 +95,8 @@ static void calculate_progressions (struct fv_app_gen_six_sq_t *app, mpz_t *prog
   mpz_inits (mn, twomn, m, n, ntwo, i, iroot, diff, limit, root, NULL);
   mpz_cdiv_q_ui (limit, progression[1], 2);
   mpz_set_ui (i, 1);
+  if (mpz_cmp (i, progression[1]) >= 0)
+    return;
   while (1)
     {
       if (mpz_cmp (i, limit) > 0)
