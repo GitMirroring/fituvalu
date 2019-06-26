@@ -331,7 +331,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[START]",
-  "Generate 3x3 magic squares with 6 perfect squares or more by calculating a sequence of perfect squares that are suitable for making sequences of three square progressions.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16, but also inadvertently we find magic squares of the forms: 6:2, 6:11, 6:13, and 6:14."
+  "Generate 3x3 magic squares with 6 perfect squares or more by calculating a sequence of perfect squares that end in 5 (and aren't handled by mainline) for making sequences of three square progressions.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16, but also inadvertently we find magic squares of the forms: 6:2, 6:11, 6:13, and 6:14."
     "\vSuitable values for --generate are: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15b, and 6:16.", 0
 };
 
