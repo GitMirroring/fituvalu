@@ -53,7 +53,6 @@ bin_PROGRAMS = \
 	     find-3sq-progressions-dist \
 	     find-3sq-progressions-conrad \
 	     find-3sq-progressions-kahn-kwong \
-	     find-3sq-progressions-dist-sdt \
 	     complete-3sq-progression reduce-3sq-progression \
 	     reduce-2sq-progression coprime-pair \
 	     nine-search 3sq-pair-search 3sq-pair-search-61 \
@@ -66,8 +65,8 @@ bin_PROGRAMS = \
 	     siamese-square gutierrez-square check-divisors \
 	     hillyer-square multiply-3sq-progression scissor-square \
 	     seq-mul unique-squares mod-square \
-	     combination-square sdt filter-sdt find-3sq-progressions-sdt \
-	     seq-sdt split-gmp sort-gmp merge-gmp \
+	     combination-square \
+	     split-gmp sort-gmp merge-gmp \
 	     walk-3sq-progression \
 	     morgenstern-search-mnpr generate-mnpr \
 	     find-squares-for-sum \
@@ -77,7 +76,7 @@ bin_PROGRAMS = \
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
-bin_SCRIPTS = auto-transform-square uniq-squares sort-sdt-results parallel-merge-gmp
+bin_SCRIPTS = auto-transform-square uniq-squares parallel-merge-gmp
 
 small_step_progression_1_SOURCES = small-step-progression-1.c
 small_step_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -379,15 +378,6 @@ scissor_square_LDADD = -lm libmagicsquareutil.la -lpthread
 unique_squares_SOURCES = unique-squares.c
 unique_squares_LDADD = -lm libmagicsquareutil.la -lpthread
 
-find_3sq_progressions_dist_sdt_SOURCES = find-3sq-progressions-dist-sdt.c
-find_3sq_progressions_dist_sdt_LDADD = -lm libmagicsquareutil.la -lpthread
-
-sdt_SOURCES = sdt.c
-sdt_LDADD = -lm libmagicsquareutil.la -lpthread
-
-filter_sdt_SOURCES = filter-sdt.c
-filter_sdt_LDADD = -lm libmagicsquareutil.la -lpthread
-
 split_gmp_SOURCES = split-gmp.c
 split_gmp_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -396,12 +386,6 @@ sort_gmp_LDADD = -lm libmagicsquareutil.la -lpthread
 
 merge_gmp_SOURCES = merge-gmp.c
 merge_gmp_LDADD = -lm libmagicsquareutil.la -lpthread
-
-seq_sdt_SOURCES = seq-sdt.c
-seq_sdt_LDADD = -lm libmagicsquareutil.la -lpthread
-
-find_3sq_progressions_sdt_SOURCES = find-3sq-progressions-sdt.c
-find_3sq_progressions_sdt_LDADD = -lm libmagicsquareutil.la -lpthread
 
 mod_square_SOURCES = mod-square.c
 mod_square_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -435,4 +419,4 @@ gen_middle_squares_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_diag_unfilled_square_SOURCES = gen-diag-unfilled-square.c
 gen_diag_unfilled_square_LDADD = -lm libmagicsquareutil.la -lpthread
-EXTRA_DIST = auto-transform-square uniq-squares sort-sdt-results parallel-merge-gmp
+EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp
