@@ -24,6 +24,7 @@
 #include <pthread.h>
 #include "magicsquareutil.h"
 
+#define OPT_INT -644
 
 struct fv_app_morgenstern_search_mnpr_12345678_t;
 static int
@@ -52,8 +53,157 @@ struct fv_app_morgenstern_search_mnpr_12345678_t
   int (*filter_square8) (mpz_t s[3][3], int);
   int threads;
   pthread_mutex_t display_lock;
+  int ul;
 };
 
+static int
+search_type_12345678_int (unsigned long m1, unsigned long n1, unsigned long m2, unsigned long n2, void *data, void *p)
+{
+  int ret = 0;
+  struct morgenstern_per_thread_data_t *pt = (struct morgenstern_per_thread_data_t *)p;
+  struct fv_app_morgenstern_search_mnpr_12345678_t *app = (struct fv_app_morgenstern_search_mnpr_12345678_t *) data;
+  morgenstern_precalc_int (m1, n1, m2, n2, pt);
+
+  pt->prev_type = -1;
+  morgenstern_type_1_calc_step_1 (pt);
+  morgenstern_type_1_calc_step_2 (pt);
+  if (app->filter_square1 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock (&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&app->display_lock);
+        }
+      else
+        return ret;
+    }
+
+  pt->prev_type = 1;
+  morgenstern_type_5_calc_step_1 (pt);
+  morgenstern_type_5_calc_step_2 (pt);
+  if (app->filter_square5 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock (&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&app->display_lock);
+        }
+      else
+        return ret;
+    }
+
+  pt->prev_type = 5;
+  morgenstern_type_6_calc_step_1 (pt);
+  morgenstern_type_6_calc_step_2 (pt);
+  if (app->filter_square6 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock (&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&app->display_lock);
+        }
+      else
+        return ret;
+    }
+
+  pt->prev_type = 6;
+  morgenstern_type_4_calc_step_1 (pt);
+  morgenstern_type_4_calc_step_2 (pt);
+  if (app->filter_square4 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock (&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&app->display_lock);
+        }
+      else
+        return ret;
+    }
+
+  pt->prev_type = 4;
+  morgenstern_type_7_calc_step_1 (pt);
+  morgenstern_type_7_calc_step_2 (pt);
+  if (app->filter_square7 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        app->display_square (pt->a, app->out);
+      else
+        return ret;
+    }
+
+  pt->prev_type = 7;
+  morgenstern_type_3_calc_step_1 (pt);
+  morgenstern_type_3_calc_step_2 (pt);
+  if (app->filter_square3 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock (&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&app->display_lock);
+        }
+      else
+        return ret;
+    }
+
+  pt->prev_type = 3;
+  morgenstern_type_8_calc_step_1 (pt);
+  morgenstern_type_8_calc_step_2 (pt);
+  if (app->filter_square8 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock (&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&app->display_lock);
+        }
+      else
+        return ret;
+    }
+
+  pt->prev_type = 8;
+  morgenstern_type_2_calc_step_1 (pt);
+  morgenstern_type_2_calc_step_2 (pt);
+  if (app->filter_square2 (pt->a, app->filter_num_squares))
+    {
+      ret = 1;
+      if (!app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock (&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&app->display_lock);
+        }
+      else
+        return ret;
+    }
+
+  return ret;
+}
 static int
 search_type_12345678 (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
 {
@@ -240,6 +390,61 @@ run_threads (FILE *in, void *data, int num_threads, void* (*func)(void*))
     }
 }
 
+static int
+read_ul_numbers_from_stream (FILE *stream, unsigned long *a, int size, char **line, size_t *len)
+{
+  int i;
+  ssize_t read = 0;
+  for (i = 0; i < size; i++)
+    {
+      if (i == size - 1)
+        read = getline (line, len, stream);
+      else
+        read = getdelim (line, len, ',', stream);
+      if (read == -1)
+        break;
+      char *end = strpbrk (*line, ",\n");
+      if (end)
+        *end = '\0';
+      a[i] = strtoul (*line, &end, 10);
+    }
+  return read;
+}
+static void*
+process_ul_record (void *arg)
+{
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  FILE *in = param->in;
+  struct fv_app_morgenstern_search_mnpr_12345678_t *app = 
+    (struct fv_app_morgenstern_search_mnpr_12345678_t *) param->data;
+  void *pt = param->pt;
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  unsigned long v[4];
+  while (1)
+    {
+      pthread_mutex_lock (param->read_lock);
+      read = read_ul_numbers_from_stream (in, v, 4, &line, &len);
+      pthread_mutex_unlock (param->read_lock);
+      if (read == -1)
+        break;
+      int disp = search_type_12345678_int (v[0], v[1], v[2], v[3], app, pt);
+      if (disp && app->mnpr)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock(&app->display_lock);
+          fprintf (app->out, "%lu, %lu, %lu, %lu\n", v[0], v[1], v[2], v[3]);
+          if (app->threads > 1)
+            pthread_mutex_unlock(&app->display_lock);
+        }
+    }
+  //morgenstern_per_thread_destroy (pt);
+  if (line)
+    free (line);
+  return NULL;
+}
+
 static void*
 process_record (void *arg)
 {
@@ -282,7 +487,10 @@ process_record (void *arg)
 int
 fituvalu_morgenstern_search_mnpr_12345678 (struct fv_app_morgenstern_search_mnpr_12345678_t *app, FILE *in)
 {
-  run_threads (in, app, app->threads, process_record);
+  if (app->ul)
+    run_threads (in, app, app->threads, process_ul_record);
+  else
+    run_threads (in, app, app->threads, process_record);
   return 0;
 }
 
@@ -294,6 +502,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "mnpr", 'p', 0, 0, "Show the coprime pair instead of the magic square"},
   { "threads", 't', "NUM", 0, "With -m, spread the work across NUM threads"},
+  { "int", OPT_INT, 0, 0, "Use unsigned integers instead of GMP"},
   { 0 }
 };
 
@@ -303,6 +512,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_morgenstern_search_mnpr_12345678_t *app = (struct fv_app_morgenstern_search_mnpr_12345678_t *) state->input;
   switch (key)
     {
+    case OPT_INT:
+      app->ul = 1;
+      break;
     case 't':
       app->threads = atoi (arg);
       break;

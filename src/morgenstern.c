@@ -49,6 +49,48 @@ morgenstern_per_thread_destroy (void *p)
 }
 
 void
+morgenstern_precalc_int (unsigned long m1, unsigned long n1, unsigned long m2, unsigned long n2, struct morgenstern_per_thread_data_t *pt)
+{
+  //where X1 = 2*m1*n1,  Y1 = m1^2-n1^2,  Z1 = m1^2+n1^2,
+  mpz_set_ui (pt->x1, m1);
+  mpz_mul_ui (pt->x1, pt->x1, n1);
+  mpz_mul_ui (pt->x1, pt->x1, 2);
+
+  mpz_set_ui (pt->m12, m1);
+  mpz_mul_ui (pt->m12, pt->m12, m1);
+
+  mpz_set_ui (pt->n12, n1);
+  mpz_mul_ui (pt->n12, pt->n12, n1);
+
+  mpz_sub (pt->_y1, pt->m12, pt->n12);
+
+  mpz_add (pt->z1, pt->m12, pt->n12);
+
+  mpz_sub (pt->yx1dif, pt->_y1, pt->x1);
+
+  mpz_add (pt->yx1sum, pt->_y1, pt->x1);
+
+  // where X2 = 2*m2*n2,  Y2 = m2^2-n2^2,  Z2 = m2^2+n2^2,
+  mpz_set_ui (pt->x2, m2);
+  mpz_mul_ui (pt->x2, pt->x2, n2);
+  mpz_mul_ui (pt->x2, pt->x2, 2);
+
+  mpz_set_ui (pt->m22, m2);
+  mpz_mul_ui (pt->m22, pt->m22, m2);
+
+  mpz_set_ui (pt->n22, n2);
+  mpz_mul_ui (pt->n22, pt->n22, n2);
+
+  mpz_sub (pt->y2, pt->m22, pt->n22);
+
+  mpz_add (pt->z2, pt->m22, pt->n22);
+
+  mpz_sub (pt->yx2dif, pt->y2, pt->x2);
+
+  mpz_add (pt->yx2sum, pt->y2, pt->x2);
+}
+
+void
 morgenstern_precalc (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, struct morgenstern_per_thread_data_t *pt)
 {
   //where X1 = 2*m1*n1,  Y1 = m1^2-n1^2,  Z1 = m1^2+n1^2,
