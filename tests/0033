@@ -9,7 +9,7 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-seq-morgenstern-mn 100 >$expected
+$bindir/mn-seq-small 100 >$expected
 
 #generating our results
 $bindir/mn-seq 100
