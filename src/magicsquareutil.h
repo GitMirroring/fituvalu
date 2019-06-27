@@ -148,6 +148,8 @@ int fv_getdelim (char **line, size_t *len, int delim, FILE *stream);
 void reduce_square (mpz_t a[3][3]);
 void morgenstern_search_dual_binary_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void * (*init)(), void (*destroy)(void*), void *data);
 void morgenstern_search_dual_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void* (*init)(), void (*destroy)(void*), void *data);
+void morgenstern_search_dual_mem_int (FILE *in1, FILE *in2, void (*search_int) (unsigned long, unsigned long, unsigned long, unsigned long, void *, void *), int num_threads, void* (*init)(), void (*destroy)(void*), void *data);
+void morgenstern_search_dual_int (FILE *in1, FILE *in2, void (*search_int) (unsigned long, unsigned long, unsigned long, unsigned long, void *, void *), int threads, void* (*init)(), void (*destroy)(void*),void *data);
 
 struct morgenstern_per_thread_data_t
 {

@@ -24,6 +24,7 @@
 #include <pthread.h>
 #include "magicsquareutil.h"
 
+#define OPT_INT -644
 
 struct fv_app_morgenstern_search_t;
 static int
@@ -59,6 +60,7 @@ struct fv_app_morgenstern_search_t
   int threads;
   int threesq;
   pthread_mutex_t display_lock;
+  int ul;
 };
 
 static int
@@ -254,6 +256,127 @@ search (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, void *data, void *p)
     }
 }
 
+static void
+search_3sq_int (unsigned long m1, unsigned long n1, unsigned long m2, unsigned long n2, void *data, void *p)
+{
+  struct morgenstern_per_thread_data_t *pt = (struct morgenstern_per_thread_data_t *)p;
+  struct fv_app_morgenstern_search_t *app = (struct fv_app_morgenstern_search_t *) data;
+  morgenstern_precalc_int (m1, n1, m2, n2, pt);
+
+  if (app->active[0])
+    {
+      morgenstern_type_1_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[2][2], pt->a[1][1], pt->a[0][0], app->out);
+      app->display_record (pt->a[2][0], pt->a[1][1], pt->a[0][2], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+
+  if (app->active[1])
+    {
+      morgenstern_type_2_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[0][1], pt->a[1][1], pt->a[2][1], app->out);
+      app->display_record (pt->a[1][0], pt->a[1][1], pt->a[1][2], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+
+  if (app->active[2])
+    {
+      morgenstern_type_3_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[0][1], pt->a[1][1], pt->a[2][1], app->out);
+      app->display_record (pt->a[2][2], pt->a[1][1], pt->a[0][0], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+
+  if (app->active[3])
+    {
+      morgenstern_type_4_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[0][1], pt->a[2][2], pt->a[1][0], app->out);
+      app->display_record (pt->a[0][1], pt->a[2][0], pt->a[1][2], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+
+  if (app->active[4])
+    {
+      morgenstern_type_5_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[1][0], pt->a[0][2], pt->a[2][1], app->out);
+      app->display_record (pt->a[1][2], pt->a[0][0], pt->a[2][1], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+
+  if (app->active[5])
+    {
+      morgenstern_type_6_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[1][2], pt->a[0][0], pt->a[2][1], app->out);
+      app->display_record (pt->a[0][1], pt->a[2][0], pt->a[1][2], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+
+  if (app->active[6])
+    {
+      morgenstern_type_7_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[1][0], pt->a[0][2], pt->a[2][1], app->out);
+      app->display_record (pt->a[0][1], pt->a[2][2], pt->a[1][0], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+
+  if (app->active[7])
+    {
+      morgenstern_type_8_calc_step_1 (pt);
+      if (app->threads > 1)
+        pthread_mutex_lock(&app->display_lock);
+      app->display_record (pt->a[2][1], pt->a[1][1], pt->a[0][1], app->out);
+      app->display_record (pt->a[2][0], pt->a[1][1], pt->a[0][2], app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock(&app->display_lock);
+    }
+}
+
+static void
+search_int (unsigned long m1, unsigned long n1, unsigned long m2, unsigned long n2, void *data, void *p)
+{
+  struct morgenstern_per_thread_data_t *pt =
+    (struct morgenstern_per_thread_data_t *) p;
+  struct fv_app_morgenstern_search_t *app =
+    (struct fv_app_morgenstern_search_t *) data;
+  morgenstern_precalc_int (m1, n1, m2, n2, pt);
+
+  pt->prev_type = -1;
+  for (int i = 0; i < app->max_order; i++)
+    {
+      int display = (*app->order[i])(app, pt);
+      pt->prev_type = app->type[i];
+      if (display)
+        {
+          if (app->threads > 1)
+            pthread_mutex_lock(&app->display_lock);
+          app->display_square (pt->a, app->out);
+          if (app->threads > 1)
+            pthread_mutex_unlock(&app->display_lock);
+        }
+    }
+}
+
 int
 fituvalu_morgenstern_search (struct fv_app_morgenstern_search_t *app, FILE *in)
 {
@@ -266,6 +389,17 @@ fituvalu_morgenstern_search (struct fv_app_morgenstern_search_t *app, FILE *in)
       else
         morgenstern_search_dual_binary (in, app->infile,
                                         app->threesq ? search_3sq: search,
+                                        app->threads, morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
+    }
+  else if (app->ul)
+    {
+      if (app->inmem)
+        morgenstern_search_dual_mem_int (in, app->infile,
+                                        app->threesq ? search_3sq_int :search_int,
+                                        app->threads, morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
+      else
+        morgenstern_search_dual_int (in, app->infile,
+                                        app->threesq ? search_3sq_int: search_int,
                                         app->threads, morgenstern_per_thread_init, morgenstern_per_thread_destroy, app);
     }
   else
@@ -285,21 +419,22 @@ fituvalu_morgenstern_search (struct fv_app_morgenstern_search_t *app, FILE *in)
 static struct argp_option
 options[] =
 {
-  { "filter", 'f', "NUM", 0, "Only show magic squares that have at least NUM perfect squares" },
+  { "filter", 'f', "NUM", 0, "Only show magic squares with at least NUM perfect squares" },
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "mem", 'm', 0, 0, "Load numbers from FILE and stdin into memory"},
   { "threads", 't', "NUM", 0, "With -m, spread the work across NUM threads"},
-  { "type-1", '1', 0, 0, "Generate morgenstern type 1 magic squares"},
-  { "type-2", '2', 0, 0, "Generate morgenstern type 2 magic squares"},
-  { "type-3", '3', 0, 0, "Generate morgenstern type 3 magic squares"},
-  { "type-4", '4', 0, 0, "Generate morgenstern type 4 magic squares"},
-  { "type-5", '5', 0, 0, "Generate morgenstern type 5 magic squares"},
-  { "type-6", '6', 0, 0, "Generate morgenstern type 6 magic squares"},
-  { "type-7", '7', 0, 0, "Generate morgenstern type 7 magic squares"},
-  { "type-8", '8', 0, 0, "Generate morgenstern type 8 magic squares"},
-  { "show", 's', "TYPE", 0, "Show the configuration for TYPE and exit"},
+  { NULL, '1', 0, 0, "Generate morgenstern type 1 magic squares"},
+  { NULL, '2', 0, 0, "Generate morgenstern type 2 magic squares"},
+  { NULL, '3', 0, 0, "Generate morgenstern type 3 magic squares"},
+  { NULL, '4', 0, 0, "Generate morgenstern type 4 magic squares"},
+  { NULL, '5', 0, 0, "Generate morgenstern type 5 magic squares"},
+  { NULL, '6', 0, 0, "Generate morgenstern type 6 magic squares"},
+  { NULL, '7', 0, 0, "Generate morgenstern type 7 magic squares"},
+  { NULL, '8', 0, 0, "Generate morgenstern type 8 magic squares"},
+  { "show", 's', "TYPE", 0, "Show the configuration for TYPE (1-8) and exit"},
   { "3sq", 'q', 0, 0, "Generate 3 square progressions instead of squares"},
+  { "int", OPT_INT, 0, 0, "Use unsigned integers instead of GMP for m,n,p,r"},
   { 0 }
 };
 
@@ -399,6 +534,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_morgenstern_search_t *app = (struct fv_app_morgenstern_search_t *) state->input;
   switch (key)
     {
+    case OPT_INT:
+      app->ul = 1;
+      break;
     case 'q':
       app->threesq = 1;
       break;
@@ -521,7 +659,7 @@ main (int argc, char **argv)
       for (int i = 0; i < 8; i++)
         app.active[i] = 1;
       for (int i = 0; i < 8; i++)
-        app.type[i] = 1;
+        app.type[i] = i + 1;
       app.max_order = 8;
       app.order[0] = morgenstern_type_1;
       app.order[1] = morgenstern_type_2;

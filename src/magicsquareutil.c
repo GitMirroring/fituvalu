@@ -671,6 +671,35 @@ _dual_inner (FILE *in, mpz_t m, mpz_t n, void (*search)(mpz_t, mpz_t, mpz_t, mpz
     free (line);
 }
 
+static void
+_dual_inner_int (FILE *in, unsigned long m, unsigned long n, void (*search_int)(unsigned long, unsigned long, unsigned long, unsigned long, void *, void *), void *data, void *pt)
+{
+  ssize_t read;
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  unsigned long r, s;
+  while (1)
+    {
+      read = fv_getdelim (&line, &len, ',', in);
+      if (read == -1)
+        break;
+      char *comma = strchr (line, ',');
+      if (comma)
+        *comma = '\0';
+      end = NULL;
+      r = strtoul (line, &end, 10);
+      read = fv_getline (&line, &len, in);
+      if (read == -1)
+        break;
+      end = NULL;
+      s = strtoul (line, &end, 10);
+      search_int (m, n, r, s, data, pt);
+    }
+  if (line)
+    free (line);
+}
+
+
 void
 morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz_t, mpz_t, void *, void *), int threads, void* (*init)(), void (*destroy)(void*),void *data)
 {
@@ -702,6 +731,42 @@ morgenstern_search_dual (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t, mpz
   if (pt && destroy)
     destroy (pt);
   mpz_clears (m, n, NULL);
+  if (line)
+    free (line);
+  return;
+}
+
+void
+morgenstern_search_dual_int (FILE *in1, FILE *in2, void (*search_int) (unsigned long, unsigned long, unsigned long, unsigned long, void *, void *), int threads, void* (*init)(), void (*destroy)(void*),void *data)
+{
+  //in2 is rewindable, in1 is not.
+  ssize_t read;
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  void *pt = NULL;
+  unsigned long m, n;
+  if (init)
+    pt = init ();
+  while (1)
+    {
+      read = fv_getdelim (&line, &len, ',', in1);
+      if (read == -1)
+        break;
+      char *comma = strchr (line, ',');
+      if (comma)
+        *comma = '\0';
+      end = NULL;
+      m = strtoul (line, &end, 10);
+      read = fv_getline (&line, &len, in1);
+      if (read == -1)
+        break;
+      end = NULL;
+      n = strtoul (line, &end, 10);
+      rewind (in2);
+      _dual_inner_int (in2, m, n, search_int, data, pt);
+    }
+  if (pt && destroy)
+    destroy (pt);
   if (line)
     free (line);
   return;
@@ -926,6 +991,11 @@ reduce_square (mpz_t a[3][3])
   mpz_clears (low, gcd, NULL);
 }
 
+struct irec
+{
+  unsigned long mn[2];
+};
+
 struct rec
 {
   mpz_t mn[2];
@@ -982,6 +1052,85 @@ load_mn (FILE *in, struct rec **recs, int *numrecs)
   if (line)
     free (line);
   mpz_clears (m, n, NULL);
+}
+
+static void
+load_mn_int (FILE *in, struct irec **recs, int *numrecs)
+{
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  unsigned long m, n;
+  char *end = NULL;
+  while (1)
+    {
+      read = fv_getdelim (&line, &len, ',', in);
+      if (read == -1)
+        break;
+      char *comma = strchr (line, ',');
+      if (comma)
+        *comma = '\0';
+      end = NULL;
+      m = strtoul (line, &end, 10);
+      read = fv_getline (&line, &len, in);
+      if (read == -1)
+        break;
+      end = NULL;
+      n = strtoul (line, &end, 10);
+      *recs = realloc (*recs, (*numrecs + 1) * sizeof (struct irec));
+      (*recs)[*numrecs].mn[0] = m;
+      (*recs)[*numrecs].mn[1] = n;
+
+      (*numrecs)++;
+    }
+  if (line)
+    free (line);
+}
+
+struct thread_idata_t
+{
+  FILE *in;
+  struct irec *in2recs;
+  int num_in2recs;
+  void (*search_int) (unsigned long, unsigned long, unsigned long, unsigned long, void *, void *);
+  void *data;
+  pthread_mutex_t *read_lock;
+  void *pt;
+};
+
+static void
+run_threads_int (FILE *in1, struct irec *in2recs, int num_in2recs, void (*search_int) (unsigned long, unsigned long, unsigned long, unsigned long, void *, void *), void *data, int num_threads, void* (*func)(void*), void* (*init)(), void (*destroy)(void*))
+{
+  int retval;
+  pthread_mutex_t read_lock;
+  pthread_mutex_init (&read_lock, NULL);
+  pthread_t threads[num_threads];
+  struct thread_idata_t param[num_threads];
+  for (int i = 0; i < num_threads; i++)
+    {
+      param[i].in = in1;
+      param[i].in2recs = in2recs;
+      param[i].num_in2recs = num_in2recs;
+      param[i].search_int = search_int;
+      param[i].data = data;
+      param[i].read_lock = &read_lock;
+      if (init)
+	 param[i].pt = init();
+      else
+         param[i].pt = NULL;
+      if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
+        {
+          fprintf (stderr, "can't create a thread!\n");
+          return;
+        }
+    }
+  for (int i = 0; i < num_threads; i++)
+    pthread_join (threads[i], NULL);
+  for (int i = 0; i < num_threads; i++)
+    {
+      if (param[i].pt && destroy)
+        destroy (param[i].pt);
+    }
 }
 
 struct thread_data_t
@@ -1108,10 +1257,10 @@ _morgenstern_search_dual_mem (void *arg)
   ssize_t read;
   char *end = NULL;
   char *limit_str = getenv ("FV_REC_LOW_LIMIT");
-  unsigned long long low_limit = 0;
+  mpz_t low_limit;
+  mpz_init (low_limit);
   if (limit_str)
-    low_limit  = strtoull (limit_str, &end, 10);
-  char *rec_rev = getenv ("FV_REC_REVERSE");
+    mpz_set_str (low_limit, limit_str, 10);
   while (1)
     {
       pthread_mutex_lock (param->read_lock);
@@ -1124,26 +1273,88 @@ _morgenstern_search_dual_mem (void *arg)
         continue;
       for (unsigned long long j = 0; j < i; j++)
         {
-          if (i <= low_limit)
-            continue;
-          if (low_limit)
+          if (limit_str)
             {
               int nope = 1;
-              if (mpz_cmp_ui (in2recs[j].mn[0], low_limit) >= 0 ||
-                  mpz_cmp_ui (in2recs[j].mn[1], low_limit) >= 0 ||
-                  mpz_cmp_ui (in2recs[i].mn[0], low_limit) >= 0 ||
-                  mpz_cmp_ui (in2recs[i].mn[1], low_limit) >= 0)
+              if (mpz_cmp (in2recs[i].mn[0], low_limit) > 0 ||
+                  mpz_cmp (in2recs[i].mn[1], low_limit) > 0 ||
+                  mpz_cmp (in2recs[j].mn[1], low_limit) > 0 ||
+                  mpz_cmp (in2recs[j].mn[1], low_limit) > 0)
                 nope = 0;
               if (nope)
                 continue;
             }
 
-          if (rec_rev)
             search (in2recs[j].mn[0], in2recs[j].mn[1],
                     in2recs[i].mn[0], in2recs[i].mn[1], data, pt);
-          else
             search (in2recs[i].mn[0], in2recs[i].mn[1],
                     in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
+        }
+    }
+
+  mpz_clear (low_limit);
+  //clean up
+  if (line)
+    free (line);
+
+  return NULL;
+}
+
+static void*
+_morgenstern_search_dual_mem_int (void *arg)
+{
+  struct thread_idata_t *param = (struct thread_idata_t *) arg;
+
+  FILE *in = param->in;
+  struct irec *in2recs = param->in2recs;
+  int num_in2recs = param->num_in2recs;
+  void (*search_int) (unsigned long, unsigned long, unsigned long, unsigned long, void *, void *) = param->search_int;
+  void *data = param->data;
+  void *pt = param->pt;
+    /*
+     **
+     ***
+     ****
+     *****
+     ******
+     */
+  unsigned long i;
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  char *end = NULL;
+  char *limit_str = getenv ("FV_REC_LOW_LIMIT");
+  unsigned long low_limit;
+  if (limit_str)
+    low_limit = strtoul (limit_str, &end, 10);
+  while (1)
+    {
+      pthread_mutex_lock (param->read_lock);
+      read = fv_getline (&line, &len, in);
+      pthread_mutex_unlock (param->read_lock);
+      if (read == -1)
+        break;
+      i = strtoul (line, &end, 10);
+      if (i >= num_in2recs)
+        continue;
+      for (unsigned long j = 0; j < i; j++)
+        {
+          if (limit_str)
+            {
+              int nope = 1;
+              if (in2recs[i].mn[0] > low_limit ||
+                  in2recs[i].mn[1] > low_limit ||
+                  in2recs[j].mn[1] > low_limit ||
+                  in2recs[j].mn[1] > low_limit)
+                nope = 0;
+              if (nope)
+                continue;
+            }
+
+            search_int (in2recs[j].mn[0], in2recs[j].mn[1],
+                        in2recs[i].mn[0], in2recs[i].mn[1], data, pt);
+            search_int (in2recs[i].mn[0], in2recs[i].mn[1],
+                        in2recs[j].mn[0], in2recs[j].mn[1], data, pt);
         }
     }
 
@@ -1168,6 +1379,18 @@ morgenstern_search_dual_mem (FILE *in1, FILE *in2, void (*search) (mpz_t, mpz_t,
       mpz_clear (in2recs[i].mn[0]);
       mpz_clear (in2recs[i].mn[1]);
     }
+  free (in2recs);
+}
+
+void
+morgenstern_search_dual_mem_int (FILE *in1, FILE *in2, void (*search_int) (unsigned long, unsigned long, unsigned long, unsigned long, void *, void *), int num_threads, void* (*init)(), void (*destroy)(void*), void *data)
+{
+  struct irec *in2recs = NULL;
+  int num_in2recs = 0;
+  load_mn_int (in2, &in2recs, &num_in2recs);
+  run_threads_int (in1, in2recs, num_in2recs, search_int, data, num_threads,
+               _morgenstern_search_dual_mem_int, init, destroy);
+
   free (in2recs);
 }
 
