@@ -656,19 +656,40 @@ main (int argc, char **argv)
   argp_parse (&argp, argc, argv, ARGP_IN_ORDER, 0, &app);
   if (app.max_order == 0)
     {
-      for (int i = 0; i < 8; i++)
-        app.active[i] = 1;
-      for (int i = 0; i < 8; i++)
-        app.type[i] = i + 1;
       app.max_order = 8;
-      app.order[0] = morgenstern_type_1;
-      app.order[1] = morgenstern_type_2;
-      app.order[2] = morgenstern_type_3;
-      app.order[3] = morgenstern_type_4;
-      app.order[4] = morgenstern_type_5;
-      app.order[5] = morgenstern_type_6;
-      app.order[6] = morgenstern_type_7;
-      app.order[7] = morgenstern_type_8;
+      // we use this order so that some calculations can be reused.
+      app.active[0] = 1;
+      app.type[0] = 5;
+      app.order[0] = morgenstern_type_5;
+
+      app.active[1] = 1;
+      app.type[1] = 6;
+      app.order[1] = morgenstern_type_6;
+
+      app.active[2] = 1;
+      app.type[2] = 4;
+      app.order[2] = morgenstern_type_4;
+
+      app.active[3] = 1;
+      app.type[3] = 7;
+      app.order[3] = morgenstern_type_7;
+
+      app.active[4] = 1;
+      app.type[4] = 3;
+      app.order[4] = morgenstern_type_3;
+
+      app.active[5] = 1;
+      app.type[5] = 8;
+      app.order[5] = morgenstern_type_8;
+
+      app.active[6] = 1;
+      app.type[6] = 2;
+      app.order[6] = morgenstern_type_2;
+
+      app.active[7] = 1;
+      app.type[7] = 1;
+      app.order[7] = morgenstern_type_1;
+
     }
   return fituvalu_morgenstern_search (&app, stdin);
 }
