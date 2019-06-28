@@ -176,7 +176,7 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n, int disp, FILE *o
             continue;
           if (z[k][k])
             continue;
-          mpz_add (sum, sum, s[k][j]);
+          mpz_add (sum, sum, s[k][k]);
           count++;
         }
       if (count == 2)
