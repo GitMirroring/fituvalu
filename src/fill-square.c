@@ -139,7 +139,7 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n, int disp, FILE *o
   count = 0;
   for (int k = 0; k < 3; k++)
     {
-      if (j == k)
+      if (i == k)
         continue;
       if (z[k][j])
         continue;
@@ -155,7 +155,7 @@ solve_zero (mpz_t s[3][3], int z[3][3], int i, int j, mpz_t n, int disp, FILE *o
         {
           for (int k = 0; k < 3; k++)
             {
-              if (j == k)
+              if (i == k)
                 continue;
               if (z[k][j])
                 continue;
