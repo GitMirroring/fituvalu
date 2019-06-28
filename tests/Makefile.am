@@ -17,7 +17,7 @@ fituvalu_tests=\
 		0067 0068 0069 0070 0071 0072 0073 0074 0075 0076 0077 \
 	       	0078 0079 0080 0081 0082 0083 0084 0085 0086 0087 0088 \
 		0089 0090 0091 0092 0093 0094 0095 0096 0097 0098 0099 \
-		0100 0101 0102 0103 0104 0105 0106 0107
+		0100 0101 0102 0103 0104 0105 0106 0107 0108
 # purposely avoiding these ones: 0036 0039 0040 0041
 # i'm pretty sure if we mine the results for arithmetic progressions,
 # and then generate new squares with scissor-square and 3sq-pair-search,
