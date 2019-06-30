@@ -319,6 +319,55 @@ transform_square (struct fv_app_fill_square_t *app, mpz_t s[3][3])
 }
 
 static int
+fill_center (struct fv_app_fill_square_t *app, mpz_t s[3][3], int z[3][3], mpz_t *n)
+{
+  // there are four ways to get to the center when we don't have a
+  // complete row or column
+
+  mpz_t i, j, diff;
+  mpz_inits (i, j, diff, NULL);
+  if (!z[0][1] && !z[2][1]) // center column
+    {
+      mpz_set (i, s[0][1]);
+      mpz_set (j, s[2][1]);
+    }
+  else if (!z[1][0] && !z[1][2]) // center row
+    {
+      mpz_set (i, s[1][0]);
+      mpz_set (j, s[1][2]);
+    }
+  else if (!z[0][0] && !z[2][2]) // main diagonal
+    {
+      mpz_set (i, s[0][0]);
+      mpz_set (j, s[2][2]);
+    }
+  else if (!z[0][2] && !z[2][0]) // alternate diagaonal
+    {
+      mpz_set (i, s[0][2]);
+      mpz_set (j, s[2][0]);
+    }
+  else
+    {
+      mpz_clears (i, j, diff, NULL);
+      return 0;
+    }
+  if (mpz_cmp (i, j) > 0)
+    mpz_sub (diff, i, j);
+  else
+    mpz_sub (diff, j, i);
+
+  mpz_cdiv_q_ui (diff, diff, 2);
+
+  if (mpz_cmp (i, j) > 0)
+    mpz_add (*n, j, diff);
+  else
+    mpz_add (*n, i, diff);
+
+  mpz_clears (i, j, diff, NULL);
+  return 1;
+}
+
+static int
 fill_square (struct fv_app_fill_square_t *app, mpz_t s[3][3], FILE *out)
 {
   if (app->num_transforms)
@@ -338,8 +387,13 @@ fill_square (struct fv_app_fill_square_t *app, mpz_t s[3][3], FILE *out)
     {
       if (zeroes[1][1])
         {
-          mpz_clear (n);
-          return 0;
+          if (!fill_center (app, s, zeroes, &s[1][1]))
+            {
+              mpz_clear (n);
+              return 0;
+            }
+          else
+            zeroes[1][1] = 0;
         }
       //hmm, okay we have a center square
       //so we have the magic number
