@@ -19,14 +19,20 @@
 #include <gmp.h>
 #include <string.h>
 #include "magicsquareutil.h"
+enum type_square_mode_enum_t
+{
+  MODE_SHOW_TYPE,
+  MODE_FILTER,
+  MODE_TOTAL,
+};
 struct fv_app_type_square_t
 {
+  enum type_square_mode_enum_t mode;
   int num_filters;
   int *filter_types;
   int *filter_squares;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
-  int show_num_squares;
 };
 /*
  how to generate the lookup tables:
@@ -773,6 +779,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   int type, square;
   switch (key)
     {
+    case 't':
+      app->mode = MODE_TOTAL;
+      break;
     case 's':
       if (sscanf (arg, "%d:%d", &square, &type) != 2)
         argp_error (state, "bad format in -f.  "
@@ -797,6 +806,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
           argp_error (state, "type must be between 1 and 23.");
         else
           {
+            app->mode = MODE_FILTER;
             app->filter_types =
               realloc (app->filter_types, sizeof (int) * (app->num_filters + 1));
             app->filter_squares =
@@ -806,9 +816,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
             app->num_filters++;
           }
       break;
-    case 'n':
-      app->show_num_squares = 0;
-      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
@@ -816,8 +823,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
-int
-fituvalu_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
+static int
+filter_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
 {
   int i, j;
   mpz_t a[3][3];
@@ -847,23 +854,13 @@ fituvalu_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
               }
           }
       int type = get_type_from_signature (signature, num_squares);
-      if (!app->num_filters)
+      for (int i = 0; i < app->num_filters; i++)
         {
-          if (app->show_num_squares)
-            fprintf (out, "%d:%d\n", num_squares, type);
-          else
-            fprintf (out, "%d\n", type);
-        }
-      else
-        {
-          for (int i = 0; i < app->num_filters; i++)
+          if (app->filter_squares[i] == num_squares &&
+              app->filter_types[i] == type)
             {
-              if (app->filter_squares[i] == num_squares &&
-                  app->filter_types[i] == type)
-                {
-                  app->display_square (a, out);
-                  break;
-                }
+              app->display_square (a, out);
+              break;
             }
         }
 
@@ -876,14 +873,168 @@ fituvalu_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
   return 0;
 }
 
+static int
+show_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
+{
+  int i, j;
+  mpz_t a[3][3];
+  ssize_t read;
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+
+  char* line = NULL;
+  size_t len = 0;
+  while (!feof (in))
+    {
+      read = app->read_square (in, &a, &line, &len);
+      if (read == -1)
+        break;
+
+      int signature = 0;
+      int num_squares = 0;
+      for (i = 0; i < 3; i++)
+        for (j = 0; j < 3; j++)
+          {
+            signature <<= 1;
+            if (mpz_perfect_square_p (a[i][j]))
+              {
+                num_squares++;
+                signature |=  0x1;
+              }
+          }
+      int type = get_type_from_signature (signature, num_squares);
+      fprintf (out, "%d:%d\n", num_squares, type);
+
+    }
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+  if (line)
+    free (line);
+  return 0;
+}
+
+static void
+dump_total (int count[512], FILE *out)
+{
+  int total[10][24];
+  memset (total, 0, sizeof (total));
+  for (int i = 0; i < 512; i++)
+    {
+      if (count[i])
+        {
+          int num_squares = count_set_bits (i);
+          int type = types[i];
+          total[num_squares][type] += count[i];
+        }
+    }
+
+  int width = 0;
+  char buf[64];
+  unsigned long long tot = 0;
+  for (int i = 0; i < 9; i++)
+    {
+      for (int j = 0; j < 24; j++)
+        {
+          if (total[i][j])
+            {
+              tot += total[i][j];
+              snprintf (buf, sizeof (buf), "%d", total[i][j]);
+              if (strlen (buf) > width)
+                width = strlen (buf);
+            }
+        }
+    }
+  if (width <= 0)
+    return;
+
+  snprintf (buf, sizeof (buf), "%llu", tot);
+  if (strlen (buf) > width)
+    width = strlen (buf);
+
+  snprintf (buf, sizeof (buf), " %%%dd", width);
+  for (int i = 0; i < 9; i++)
+    {
+      for (int j = 0; j < 24; j++)
+        {
+          if (total[i][j])
+            {
+              fprintf (out, buf, total[i][j]);
+              fprintf (out, " %d:%d\n", i, j);
+            }
+        }
+    }
+  fprintf (out, " %-llu total\n", tot);
+}
+
+static int
+total_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
+{
+  int count[512];
+  int i, j;
+  mpz_t a[3][3];
+  ssize_t read;
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+
+  memset (count, 0, sizeof (count));
+  char* line = NULL;
+  size_t len = 0;
+  while (!feof (in))
+    {
+      read = app->read_square (in, &a, &line, &len);
+      if (read == -1)
+        break;
+
+      int signature = 0;
+      int num_squares = 0;
+      for (i = 0; i < 3; i++)
+        for (j = 0; j < 3; j++)
+          {
+            signature <<= 1;
+            if (mpz_perfect_square_p (a[i][j]))
+              {
+                num_squares++;
+                signature |=  0x1;
+              }
+          }
+      count[signature]++;
+    }
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+  if (line)
+    free (line);
+
+  dump_total (count, out);
+  return 0;
+}
+
+int
+fituvalu_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
+{
+  switch (app->mode)
+    {
+    case MODE_SHOW_TYPE:
+      return show_type_square (app, in, out);
+    case MODE_FILTER:
+      return filter_type_square (app, in, out);
+    case MODE_TOTAL:
+      return total_type_square (app, in, out);
+    }
+  return 0;
+}
+
 static struct argp_option
 options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "no-show-squares", 'n', 0, 0, "Just show the type, and not the number of squares"},
   { "filter", 'f', "NUM_SQUARES:TYPE", 0, "Show the magic squares that have this number of perfect squares, and type"},
   { "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a picture of TYPE"},
+  { "total", 't', 0, 0, "Produce a grand total"},
   { 0 }
 };
 
@@ -902,7 +1053,7 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.read_square = read_square_from_stream;
   app.display_square = display_square_record;
-  app.show_num_squares = 1;
+  app.mode = MODE_SHOW_TYPE;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_type_square (&app, stdin, stdout);
 }
