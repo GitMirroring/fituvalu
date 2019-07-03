@@ -27,8 +27,6 @@ int linecount;
 
 enum mode_enum_t
 {
-  MODE_DIST_UP,
-  MODE_TWODIST_UP,
   MODE_DIST_DOWN,
   MODE_TWODIST_DOWN,
   MODE_MAX
@@ -36,6 +34,7 @@ enum mode_enum_t
 
 struct fv_app_3sq_pair_search_xy_t
 {
+  mpf_t max;
   int mode[MODE_MAX];
   int empty;
   int numargs;
@@ -52,7 +51,7 @@ struct rec
 };
 
 static int
-parse_mode (char *str, struct fv_app_3sq_pair_search_xy_t *app)
+parse_mode (char *str, struct fv_app_3sq_pair_search_xy_t *app, struct argp_state *state)
 {
   char *line = NULL;
   size_t len = 0;
@@ -65,14 +64,12 @@ parse_mode (char *str, struct fv_app_3sq_pair_search_xy_t *app)
       char *s = strdup (&line[n]);
       if (s[strlen (s) - 1] == ',')
         s[strlen (s) - 1] = '\0';
-      if (strcmp (s, "dist-up") == 0)
-        app->mode[MODE_DIST_UP] = 1;
-      else if (strcmp (s, "dist-down") == 0)
+      if (strcmp (s, "dist-down") == 0)
         app->mode[MODE_DIST_DOWN] = 1;
-      else if (strcmp (s, "twodist-up") == 0)
-        app->mode[MODE_TWODIST_UP] = 1;
       else if (strcmp (s, "twodist-down") == 0)
         app->mode[MODE_TWODIST_DOWN] = 1;
+      else
+        argp_error (state, "invalid mode `%s'", str);
       free (s);
     }
   fclose (fp);
@@ -200,14 +197,6 @@ display_coordinates (FILE *fp)
 static void
 display_useful_coords (FILE *out)
 {
-  fprintf (out, "--strategy=\"dist-up\" 1,0 1,1 1,2 2,2 2,0\n");
-  fprintf (out, "--strategy=\"dist-up\" 1,2 1,1 1,0 2,0 2,2\n");
-  fprintf (out, "--strategy=\"dist-up\" 1,0 0,2 2,1 2,0 1,2\n");
-  fprintf (out, "--strategy=\"dist-up\" 2,1 0,2 1,0 1,2 2,0\n");
-  fprintf (out, "--strategy=\"dist-up\" 1,0 0,2 2,1 2,2 1,1\n");
-  fprintf (out, "--strategy=\"dist-up\" 2,1 0,2 1,0 1,1 2,2\n");
-  fprintf (out, "--strategy=\"dist-up\" 0,2 1,1 2,0 1,0 2,2\n");
-  fprintf (out, "--strategy=\"dist-up\" 2,0 1,1 0,2 2,2 1,0\n");
   fprintf (out, "--strategy=\"dist-down\" 1,0 1,1 1,2 2,0 2,2\n");
   fprintf (out, "--strategy=\"dist-down\" 1,2 1,1 1,0 2,2 2,0\n");
   fprintf (out, "--strategy=\"dist-down\" 1,0 0,2 2,1 1,2 2,0\n");
@@ -216,26 +205,12 @@ display_useful_coords (FILE *out)
   fprintf (out, "--strategy=\"dist-down\" 2,1 0,2 1,0 2,2 1,1\n");
   fprintf (out, "--strategy=\"dist-down\" 0,2 1,1 2,0 2,2 1,0\n");
   fprintf (out, "--strategy=\"dist-down\" 2,0 1,1 0,2 1,0 2,2\n");
-  fprintf (out, "--strategy=\"twodist-up\" 0,2 1,1 2,0 2,1 1,2\n");
-  fprintf (out, "--strategy=\"twodist-up\" 2,0 1,1 0,2 1,2 2,1\n");
-  fprintf (out, "--strategy=\"twodist-up\" 0,1 2,2 1,0 1,2 2,1\n");
-  fprintf (out, "--strategy=\"twodist-up\" 1,0 2,2 0,1 2,1 1,2\n");
-  fprintf (out, "--strategy=\"twodist-up\" 0,1 2,2 1,0 2,0 0,2\n");
-  fprintf (out, "--strategy=\"twodist-up\" 1,0 2,2 0,1 0,2 2,0\n");
-  //fprintf (out, "--strategy=\"twodist-up\" 2,2 2,1 1,1 2,0 1,2\n");
-  //fprintf (out, "--strategy=\"twodist-up\" 2,0 1,2 2,2 1,0 2,1\n");
-  //fprintf (out, "--strategy=\"twodist-up\" 2,2 1,0 2,0 1,2 2,1\n");
-  //fprintf (out, "--strategy=\"twodist-up\" 2,1 0,2 1,0 2,2 2,0\n");
   fprintf (out, "--strategy=\"twodist-down\" 0,2 1,1 2,0 1,2 2,1\n");
   fprintf (out, "--strategy=\"twodist-down\" 2,0 1,1 0,2 2,1 1,2\n");
   fprintf (out, "--strategy=\"twodist-down\" 0,1 2,2 1,0 2,1 1,2\n");
   fprintf (out, "--strategy=\"twodist-down\" 1,0 2,2 0,1 1,2 2,1\n");
   fprintf (out, "--strategy=\"twodist-down\" 0,1 2,2 1,0 0,2 2,0\n");
   fprintf (out, "--strategy=\"twodist-down\" 1,0 2,2 0,1 2,0 0,2\n");
-  //fprintf (out, "--strategy=\"twodist-down\" 2,2 2,1 1,1 1,2 2,0\n");
-  //fprintf (out, "--strategy=\"twodist-down\" 2,0 1,2 2,2 2,1 1,0\n");
-  //fprintf (out, "--strategy=\"twodist-down\" 2,2 1,0 2,0 2,1 1,2\n");
-  //fprintf (out, "--strategy=\"twodist-down\" 2,1 0,2 1,0 2,0 2,2\n");
 }
 
 static error_t
@@ -245,12 +220,19 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'x':
+      if (mpf_set_str (app->max, arg, 10))
+        argp_error (state, "Invalid value `%s' for --maximum.", arg);
+      if (mpf_cmp_ui (app->max, 0) < 0)
+        argp_error (state, "Invalid value `%s' for --maximum.", arg);
+      mpf_div_ui (app->max, app->max, 100);
+      break;
     case OPT_USEFUL:
       display_useful_coords (stdout);
       exit (0);
       break;
     case 's':
-      if (!parse_mode (arg, app))
+      if (!parse_mode (arg, app, state))
         argp_error (state, "invalid mode `%s'", arg);
       break;
     case 'e':
@@ -289,6 +271,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       app->infile = stdin;
+      mpf_init (app->max);
+      mpf_set_ui (app->max, 1);
       break;
     }
   return 0;
@@ -302,7 +286,7 @@ void dump_square (void *data, mpz_t (*s)[3][3])
 }
 
 void
-search_xy_3sq_up (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], void (*func)(void *, mpz_t (*)[3][3]), void *data)
+search_xy_3sq_down (mpz_t *progression, mpz_t high, mpz_t low, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], void (*func)(void *, mpz_t (*)[3][3]), void *data)
 {
   struct fv_app_3sq_pair_search_xy_t *app = 
     (struct fv_app_3sq_pair_search_xy_t *) data;
@@ -311,50 +295,8 @@ search_xy_3sq_up (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3]
       mpz_set_ui ((*s)[k][l], app->empty);
   mpz_t i, iroot, j, limit, sum, p;
   mpz_inits (i, iroot, j, limit, sum, p, NULL);
-  mpz_set_ui (i, 4);
-  mpz_set_ui (iroot, 2);
-  mpz_mul (limit, distance, distance);
-  while (1)
-    {
-      if (mpz_cmp (i, limit) > 0)
-        break;
-
-      mpz_add (j, distance, i);
-      if (mpz_perfect_square_p (j))
-        {
-          mpz_set (b[0], i);
-          mpz_set (b[1], j);
-
-          mpz_set ((*s)[app->coords[0][0]][app->coords[0][1]], progression[0]);
-          mpz_set ((*s)[app->coords[1][0]][app->coords[1][1]], progression[1]);
-          mpz_set ((*s)[app->coords[2][0]][app->coords[2][1]], progression[2]);
-          mpz_set ((*s)[app->coords[3][0]][app->coords[3][1]], b[0]);
-          mpz_set ((*s)[app->coords[4][0]][app->coords[4][1]], b[1]);
-
-
-          func (data, s);
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
-    }
-  mpz_clears (i, iroot, j, limit, sum, p, NULL);
-  return;
-}
-
-void
-search_xy_3sq_down (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][3], void (*func)(void *, mpz_t (*)[3][3]), void *data)
-{
-  struct fv_app_3sq_pair_search_xy_t *app = 
-    (struct fv_app_3sq_pair_search_xy_t *) data;
-  for (int k = 0; k < 3; k++)
-    for (int l = 0; l < 3; l++)
-      mpz_set_ui ((*s)[k][l], app->empty);
-  mpz_t i, iroot, j, limit, sum, p;
-  mpz_inits (i, iroot, j, limit, sum, p, NULL);
-  mpz_mul (i,distance, distance);
-  mpz_set (iroot, distance);
+  mpz_set (i, high);
+  mpz_sqrt (iroot, i);
 
   mpz_sub_ui (iroot, iroot, 1);
   mpz_sub (i, i, iroot);
@@ -364,7 +306,7 @@ search_xy_3sq_down (mpz_t *progression, mpz_t distance, mpz_t *b, mpz_t (*s)[3][
   while (1)
     {
       mpz_sub (j, i, distance);
-      if (mpz_cmp_ui (j, 0) < 0)
+      if (mpz_cmp (j, low) < 0)
         break;
 
       if (mpz_perfect_square_p (j))
@@ -397,8 +339,8 @@ fituvalu_3sq_pair_search_xy (struct fv_app_3sq_pair_search_xy_t *app)
   size_t len = 0;
   ssize_t read;
   struct rec rec;
-  mpz_t b[2], diff, s[3][3];
-  mpz_inits (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], diff, NULL);
+  mpz_t b[2], diff, s[3][3], hi, lo;
+  mpz_inits (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], diff, hi, lo, NULL);
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       mpz_init (s[i][j]);
@@ -410,34 +352,35 @@ fituvalu_3sq_pair_search_xy (struct fv_app_3sq_pair_search_xy_t *app)
       update_linecount (&linecount);
       mpz_sub (diff, rec.ap[2], rec.ap[1]);
 
-      if (app->mode[MODE_DIST_UP])
+      mpz_mul (hi, diff, diff);
+      if (mpf_cmp_ui (app->max, 1) != 0)
         {
-          if (mpz_cmp_ui (diff, 0) > 0)
-            search_xy_3sq_up (rec.ap, diff, b, &s, dump_square, app);
+          mpf_t n, r;
+          mpf_inits (n, r, NULL);
+          mpf_set_z (n, hi);
+          mpf_mul (r, n, app->max);
+          mpz_set_f (hi, r);
+          mpf_clears (n, r, NULL);
         }
+      mpz_set_ui (lo, 0);
       if (app->mode[MODE_DIST_DOWN])
         {
           if (mpz_cmp_ui (diff, 0) > 0)
-            search_xy_3sq_down (rec.ap, diff, b, &s, dump_square, app);
+            search_xy_3sq_down (rec.ap, hi, lo, diff, b, &s, dump_square, app);
         }
 
-      if (app->mode[MODE_TWODIST_UP] || app->mode[MODE_TWODIST_DOWN])
+      if (app->mode[MODE_TWODIST_DOWN])
         mpz_mul_ui (diff, diff, 2);
 
-      if (app->mode[MODE_TWODIST_UP])
-        {
-          if (mpz_cmp_ui (diff, 0) > 0)
-            search_xy_3sq_up (rec.ap, diff, b, &s, dump_square, app);
-        }
       if (app->mode[MODE_TWODIST_DOWN])
         {
           if (mpz_cmp_ui (diff, 0) > 0)
-            search_xy_3sq_down (rec.ap, diff, b, &s, dump_square, app);
+            search_xy_3sq_down (rec.ap, hi, lo, diff, b, &s, dump_square, app);
         }
     }
   if (line)
     free (line);
-  mpz_clears (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], diff, NULL);
+  mpz_clears (rec.ap[0], rec.ap[1], rec.ap[2], b[0], b[1], diff, hi, lo, NULL);
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       mpz_clear  (s[i][j]);
@@ -453,6 +396,7 @@ options[] =
   { "empty", 'e', "NUM", 0, "Values marked as empty are NUM instead of zero"},
   { "strategy", 's', "MODE", 0, "Use MODE for finding squares (Default dist-up)"},
   { "useful-input", OPT_USEFUL, 0, 0, "Display the useful coords and strategies and exit"},
+  { "maximum", 'x', "PERC", OPTION_HIDDEN, "Set maximum search bounds (Default 100)"},
   { 0 }
 };
 
@@ -460,7 +404,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "COORD1 COORD2 COORD3 COORD4 COORD5",
-  "Make an unfilled 3x3 magic square with 5 perfect squares by giving it a series of 3 square progressions on the standard input.   Put the 5 perfect squares in COORD1..5.  The program iterates over pairs of squares to find two squares that have the correct difference.\vValid MODEs for the --strategy option are: dist-up, twodist-up, dist-down, twodist-down.  The `fill-square' program uses the results of this program as its input.",
+  "Make an unfilled 3x3 magic square with 5 perfect squares by giving it a series of 3 square progressions on the standard input.   Put the 5 perfect squares in COORD1..5.  The program iterates over pairs of squares to find two squares that have the correct difference.\vValid MODEs for the --strategy option are: dist-down, twodist-down.  The `fill-square' program uses the results of this program as its input.",
   0
 };
 
