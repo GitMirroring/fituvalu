@@ -925,7 +925,7 @@ dump_total (int count[512], FILE *out)
       if (count[i])
         {
           int num_squares = count_set_bits (i);
-          int type = types[i];
+          int type = get_type_from_signature (i, num_squares);
           total[num_squares][type] += count[i];
         }
     }
