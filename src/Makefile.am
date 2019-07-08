@@ -73,7 +73,7 @@ bin_PROGRAMS = \
 	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same gen-middle-squares structure-square \
-	     gen-six-sq mn-expand
+	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -360,6 +360,12 @@ near_3sq_pair_search_63_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthr
 
 2sq_search_63_SOURCES = 2sq-search-63.c
 2sq_search_63_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+
+2sq_search_63_small_SOURCES = 2sq-search-63-small.c
+2sq_search_63_small_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
+
+close_seven_square_SOURCES = close-seven-square.c
+close_seven_square_LDADD = -lm libmagicsquareutil.la liblinecount.la -lpthread
 
 odd_square_SOURCES = odd-square.c
 odd_square_LDADD = -lm libmagicsquareutil.la -lpthread
