@@ -21,10 +21,39 @@
 
 struct fv_app_find_structure_type_t
 {
+  int twobytwo;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
   char *filter;
 };
+
+static void
+show_twobytwo (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
+{
+  mpz_t sum;
+  mpz_init (sum);
+  mpz_add (sum, s[0][0], s[0][1]);
+  mpz_add (sum, sum, s[1][0]);
+  mpz_add (sum, sum, s[1][1]);
+  display_textual_number_no_newline (sum, out);
+  fprintf (out, ", ");
+  mpz_add (sum, s[0][1], s[0][2]);
+  mpz_add (sum, sum, s[1][1]);
+  mpz_add (sum, sum, s[1][2]);
+  display_textual_number_no_newline (sum, out);
+  fprintf (out, ", ");
+  mpz_add (sum, s[1][0], s[1][1]);
+  mpz_add (sum, sum, s[2][0]);
+  mpz_add (sum, sum, s[2][1]);
+  display_textual_number_no_newline (sum, out);
+  fprintf (out, ", ");
+  mpz_add (sum, s[1][1], s[1][2]);
+  mpz_add (sum, sum, s[2][1]);
+  mpz_add (sum, sum, s[2][2]);
+  display_textual_number_no_newline (sum, out);
+  fprintf (out, ",\n");
+  mpz_clear (sum);
+}
 
 static void
 show_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
@@ -65,6 +94,8 @@ fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in
         {
           if (app->filter)
             ;
+          else if (app->twobytwo)
+            show_twobytwo (app, s, out);
           else
             show_structure_type (app, s, out);
         }
@@ -95,6 +126,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'i':
       app->read_square = binary_read_square_from_stream;
       break;
+    case '2':
+      app->twobytwo = 1;
+      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
@@ -107,7 +141,8 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "filter", 'f', "congrua+1", 0, "Only show magic squares that have this type"},
+  { "filter", 'f', "congrua+1", OPTION_HIDDEN, "Only show magic squares that have this type"},
+  { "twobytwo", '2', 0, OPTION_HIDDEN, "Show the sum of each 2x2 region"},
   { 0 }
 };
 
