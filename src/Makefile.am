@@ -73,7 +73,8 @@ bin_PROGRAMS = \
 	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same gen-middle-squares structure-square \
-	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square
+	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square \
+	     3sq-search-61-small cycle-square
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -432,4 +433,11 @@ gen_middle_squares_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_diag_unfilled_square_SOURCES = gen-diag-unfilled-square.c
 gen_diag_unfilled_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
+3sq_search_61_small_SOURCES = 3sq-search-61-small.c
+3sq_search_61_small_LDADD = -lm libmagicsquareutil.la -lpthread
+
+cycle_square_SOURCES = cycle-square.c
+cycle_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp

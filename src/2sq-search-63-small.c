@@ -536,7 +536,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[START]",
-  "",
+  "Find 3x3 magic squares of the form 6:3.",
   0
 };
 
