@@ -17,6 +17,7 @@ struct fv_app_2sq_search_63_small_t
   int positive;
   unsigned long long i;
   unsigned long long root;
+  int exhaustive;
 };
 
 int
@@ -250,6 +251,81 @@ search_positive2(struct fv_app_2sq_search_63_small_t *app, unsigned long long (*
       root++;
     }
 }
+static void
+search_positive3(struct fv_app_2sq_search_63_small_t *app, unsigned long long (*p)[3], unsigned long long distance)
+{
+  unsigned long long int sum = (*p)[0] + (*p)[1] + (*p)[2];
+  long long int i = (*p)[2];
+  long long int root = sqrtl (i);
+  long double diffroot;
+  unsigned long long int diff;
+  unsigned long long int s[3][3];
+
+  s[2][0] = (*p)[0];
+  s[1][1] = (*p)[1];
+  s[0][2] = (*p)[2];
+
+  root--;
+  i -= root;
+  i -= root;
+  i--;
+
+  while (1)
+    {
+      long long int reach = i - distance;
+      if (reach <= 0)
+        break;
+      s[2][1] = i;
+      s[0][0] = i - distance;
+      if (small_is_square2 (s[0][0], &diffroot))
+        {
+          s[1][2] = s[0][0] - distance;
+          unsigned long long int j = s[2][0];
+          unsigned long long int jroot = sqrtl (j);
+          //unsigned long long int limit = j * j;
+          unsigned long long int limit = j + (distance * distance);
+
+          j += jroot;
+          j += jroot;
+          j++;
+          jroot++;
+
+          while (1)
+            {
+              if (j > limit)
+                break;
+              s[0][1] = j;
+              unsigned long long int row = s[0][0] + s[0][1] + s[0][2];
+              if (sum == row)
+                {
+                  s[2][2] = j + distance;
+                  if (small_is_square2 (s[2][2], &diffroot))
+                    {
+                      s[1][0] = s[2][2] + distance;
+                      pthread_mutex_lock (&display_lock);
+                      fprintf (app->out,
+                               "%llu, %llu, %llu, "
+                               "%llu, %llu, %lld, "
+                               "%llu, %llu, %llu,\n",
+                               s[0][0], s[0][1], s[0][2],
+                               s[1][0], s[1][1], s[1][2],
+                               s[2][0], s[2][1], s[2][2]);
+                      fflush (app->out);
+                      pthread_mutex_unlock (&display_lock);
+                    }
+                }
+              j += jroot;
+              j += jroot;
+              j++;
+              jroot++;
+            }
+        }
+      root--;
+      i -= root;
+      i -= root;
+      i--;
+    }
+}
 
 static void
 search_negative (struct fv_app_2sq_search_63_small_t *app, unsigned long long match, unsigned long long (*p)[3])
@@ -355,16 +431,27 @@ process_perfect_square (void *arg)
           if (j >= n)
             break;
 
-          if (gcd (n, j) == 1)
+          if (app->exhaustive)
             {
               progression[0] = j;
               unsigned long long int diff = (n - j) / 2;
               progression[1] = j + diff;
               progression[2] = n;
-              if (app->positive)
-                search_positive (app, diff, &progression);
-              else
-                search_negative (app, diff, &progression);
+              search_positive3 (app, &progression, diff);
+            }
+          else
+            {
+              if (gcd (n, j) == 1)
+                {
+                  progression[0] = j;
+                  unsigned long long int diff = (n - j) / 2;
+                  progression[1] = j + diff;
+                  progression[2] = n;
+                  if (app->positive)
+                    search_positive (app, diff, &progression);
+                  else
+                    search_negative (app, diff, &progression);
+                }
             }
 
           j += jroot;
@@ -410,6 +497,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     (struct fv_app_2sq_search_63_small_t *) state->input;
   switch (key)
     {
+    case 'e':
+      app->exhaustive = 1;
+      break;
     case 'p':
       app->positive = 1;
       break;
@@ -438,6 +528,7 @@ options[] =
 {
   { "positive", 'p', 0, 0, "Only find squares with all positive numbers"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "exhaustive", 'e', 0, OPTION_HIDDEN, "Use an exhaustive algorithm"},
   { 0 }
 };
 
