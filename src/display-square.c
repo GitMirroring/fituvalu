@@ -22,7 +22,6 @@
 #include "magicsquareutil.h"
 struct fv_app_display_square_t
 {
-  int simple;
   int show_sums;
   int csvthree;
   int magic_number; //0 = no show, 1 = show on right, 2 = show on bottom
@@ -188,14 +187,6 @@ display (struct fv_app_display_square_t *app, mpz_t a[3][3], FILE *out)
     }
   if (extra)
     free (extra);
-}
-
-static void
-display_simple (mpz_t a[3][3], FILE *out)
-{
-  int num_squares = count_squares (a);
-  fprintf (out, "%d squares: ", num_squares);
-  display_square_record (a, out);
 }
 
 static void
@@ -431,12 +422,7 @@ fituvalu_display_square (struct fv_app_display_square_t *app, FILE *stream)
       else if (app->csvthree)
         display_csv_three_rows (a, stdout);
       else if (is_magic_square (a, 1) && !app->show_sums)
-        {
-          if (app->simple)
-            display_simple (a, stdout);
-          else
-            display (app, a, stdout);
-        }
+        display (app, a, stdout);
       else
         display_broken_square (app, a, stdout);
     }
@@ -471,9 +457,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'c':
       app->cr_no_lf = 1;
       break;
-    case 'S':
-      app->simple = 1;
-      break;
     case 's':
       app->show_sums = 1;
       break;
@@ -494,7 +477,6 @@ static struct argp_option
 options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
-  { "simple", 'S', 0, 0, "Use simple formatting"},
   { "no-magic-number", 'N', 0, 0, "Don't show the magic number"},
   { "magic-number-below", 'b', 0, 0, "Show the magic number below the square"},
   { "show-sums", 's', 0, 0, "Show row and column totals"},
