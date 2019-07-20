@@ -58,6 +58,50 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
+static void
+cycle (struct fv_app_cycle_square_t *app, mpz_t (*a)[3][3], mpz_t (*b)[3][3], mpz_t sum)
+{
+  mpz_set ((*b)[0][0], (*a)[0][1]);
+  mpz_set ((*b)[1][1], (*a)[1][1]);
+  mpz_set ((*b)[2][2], (*a)[2][1]);
+
+  mpz_set ((*b)[0][2], (*a)[0][2]);
+  mpz_set ((*b)[2][0], (*a)[2][0]);
+
+  mpz_sub ((*b)[0][1], sum, (*b)[0][0]);
+  mpz_sub ((*b)[0][1], (*b)[0][1], (*b)[0][2]);
+
+  mpz_sub ((*b)[1][0], sum, (*b)[0][0]);
+  mpz_sub ((*b)[1][0], (*b)[1][0], (*b)[2][0]);
+
+  mpz_sub ((*b)[1][2], sum, (*b)[0][2]);
+  mpz_sub ((*b)[1][2], (*b)[1][2], (*b)[2][2]);
+
+  mpz_sub ((*b)[2][1], sum, (*b)[2][0]);
+  mpz_sub ((*b)[2][1], (*b)[2][1], (*b)[2][2]);
+  app->display_square (*b, app->out);
+
+  mpz_set ((*b)[0][0], (*a)[2][1]);
+  mpz_set ((*b)[1][1], (*a)[1][1]);
+  mpz_set ((*b)[2][2], (*a)[0][1]);
+
+  mpz_set ((*b)[0][2], (*a)[2][2]);
+  mpz_set ((*b)[2][0], (*a)[0][0]);
+
+  mpz_sub ((*b)[0][1], sum, (*b)[0][0]);
+  mpz_sub ((*b)[0][1], (*b)[0][1], (*b)[0][2]);
+
+  mpz_sub ((*b)[1][0], sum, (*b)[0][0]);
+  mpz_sub ((*b)[1][0], (*b)[1][0], (*b)[2][0]);
+
+  mpz_sub ((*b)[1][2], sum, (*b)[0][2]);
+  mpz_sub ((*b)[1][2], (*b)[1][2], (*b)[2][2]);
+
+  mpz_sub ((*b)[2][1], sum, (*b)[2][0]);
+  mpz_sub ((*b)[2][1], (*b)[2][1], (*b)[2][2]);
+  app->display_square (*b, app->out);
+}
+
 int
 fituvalu_cycle_square (struct fv_app_cycle_square_t *app)
 {
@@ -82,45 +126,9 @@ fituvalu_cycle_square (struct fv_app_cycle_square_t *app)
           mpz_add (sum, a[0][0], a[1][1]);
           mpz_add (sum, sum, a[2][2]);
 
-          mpz_set (b[0][0], a[0][1]);
-          mpz_set (b[1][1], a[1][1]);
-          mpz_set (b[2][2], a[2][1]);
+          cycle (app, &a, &b, sum);
+          cycle (app, &b, &a, sum);
 
-          mpz_set (b[0][2], a[0][2]);
-          mpz_set (b[2][0], a[2][0]);
-
-          mpz_sub (b[0][1], sum, b[0][0]);
-          mpz_sub (b[0][1], b[0][1], b[0][2]);
-
-          mpz_sub (b[1][0], sum, b[0][0]);
-          mpz_sub (b[1][0], b[1][0], b[2][0]);
-
-          mpz_sub (b[1][2], sum, b[0][2]);
-          mpz_sub (b[1][2], b[1][2], b[2][2]);
-
-          mpz_sub (b[2][1], sum, b[2][0]);
-          mpz_sub (b[2][1], b[2][1], b[2][2]);
-          app->display_square (b, app->out);
-
-          mpz_set (b[0][0], a[2][1]);
-          mpz_set (b[1][1], a[1][1]);
-          mpz_set (b[2][2], a[0][1]);
-
-          mpz_set (b[0][2], a[2][2]);
-          mpz_set (b[2][0], a[0][0]);
-
-          mpz_sub (b[0][1], sum, b[0][0]);
-          mpz_sub (b[0][1], b[0][1], b[0][2]);
-
-          mpz_sub (b[1][0], sum, b[0][0]);
-          mpz_sub (b[1][0], b[1][0], b[2][0]);
-
-          mpz_sub (b[1][2], sum, b[0][2]);
-          mpz_sub (b[1][2], b[1][2], b[2][2]);
-
-          mpz_sub (b[2][1], sum, b[2][0]);
-          mpz_sub (b[2][1], b[2][1], b[2][2]);
-          app->display_square (b, app->out);
         }
     }
 
