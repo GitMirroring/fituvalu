@@ -147,7 +147,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
           while (1)
             {
               read = fv_getline (&line, &len, fp);
-              if (read != -1)
+              if (read == -1)
                 break;
               app->divisors = realloc (app->divisors,
                                        (app->num_divisors + 1) * sizeof (int));
