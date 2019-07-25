@@ -18,6 +18,7 @@ struct fv_app_2sq_search_63_small_t
   unsigned long long i;
   unsigned long long root;
   int exhaustive;
+  int quicker;
 };
 
 int
@@ -277,6 +278,50 @@ search_positive3(struct fv_app_2sq_search_63_small_t *app, unsigned long long (*
         break;
       s[2][1] = i;
       s[0][0] = i - distance;
+      if (s[2][1] == s[1][1])
+        {
+          root--;
+          i -= root;
+          i -= root;
+          i--;
+          continue;
+        }
+
+      if (app->quicker)
+        {
+          int d1mod10 = distance % 10;
+          int d2mod10;
+          if (s[1][1] > s[0][0])
+            d2mod10 = (s[1][1] - s[0][0]) % 10;
+          else
+            d2mod10 = (s[0][0] - s[1][1]) % 10;
+          int elide = 1;
+          if ((d1mod10 == 0 && d2mod10 == 0) ||
+              (d1mod10 == 0 && d2mod10 == 4) ||
+              (d1mod10 == 0 && d2mod10 == 6) ||
+              (d1mod10 == 4 && d2mod10 == 0) ||
+              (d1mod10 == 4 && d2mod10 == 6) ||
+              (d1mod10 == 6 && d2mod10 == 0) ||
+              (d1mod10 == 6 && d2mod10 == 6))
+            elide = 0;
+          if ((d1mod10 == 0 && d2mod10 == 0) ||
+              (d1mod10 == 4 && d2mod10 == 0) ||
+              (d1mod10 == 6 && d2mod10 == 0) ||
+              (d1mod10 == 0 && d2mod10 == 4) ||
+              (d1mod10 == 6 && d2mod10 == 4) ||
+              (d1mod10 == 0 && d2mod10 == 6) ||
+              (d1mod10 == 0 && d2mod10 == 6))
+            elide = 0;
+          if (elide)
+            {
+              root--;
+              i -= root;
+              i -= root;
+              i--;
+              continue;
+            }
+        }
+
       if (small_is_square2 (s[0][0], &diffroot))
         {
           s[1][2] = s[0][0] - distance;
@@ -506,6 +551,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 't':
       app->threads = atoi (arg);
       break;
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
     case ARGP_KEY_ARG:
       app->numargs++;
       if (app->numargs > 1)
@@ -549,6 +597,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.i = 4;
   app.root = 2;
+  app.quicker = 0;
   argp_parse (&argp, argc, argv, 0, 0, &app);
 
   return fituvalu_2sq_search_63_small (&app);
