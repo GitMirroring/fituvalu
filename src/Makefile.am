@@ -49,6 +49,7 @@ bin_PROGRAMS = \
 	     find-2sq-progressions-mn find-3sq-progressions-sq \
 	     find-3sq-near-progressions \
 	     small-find-3sq-progressions-gutierrez \
+	     small-find-3sq-progressions-sq \
 	     find-3sq-progressions-gutierrez \
 	     find-3sq-progressions-dist \
 	     find-3sq-progressions-conrad \
@@ -283,6 +284,8 @@ find_3sq_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
 
 small_find_3sq_progressions_gutierrez_SOURCES = small-find-3sq-progressions-gutierrez.c
 small_find_3sq_progressions_gutierrez_LDADD = -lm libmagicsquareutil.la -lpthread
+small_find_3sq_progressions_sq_SOURCES = small-find-3sq-progressions-sq.c
+small_find_3sq_progressions_sq_LDADD = -lm libmagicsquareutil.la -lpthread
 
 find_3sq_progressions_gutierrez_SOURCES = find-3sq-progressions-gutierrez.c
 find_3sq_progressions_gutierrez_LDADD = -lm libmagicsquareutil.la -lpthread

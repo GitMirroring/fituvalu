@@ -64,7 +64,7 @@ process_square ( struct fv_app_zerocen_t *app, unsigned long long int i)
   s[0][2] = -i;
   unsigned long long int j = 4;
   unsigned long long int jroot = 2;
-  unsigned long long innermax = app->max / 2;
+  unsigned long long innermax = app->max;
   while (1)
     {
       if (j > innermax)
