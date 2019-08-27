@@ -900,14 +900,14 @@ handle_progression (struct fv_app_3sq_search_coords_t *app, mpz_t *progression, 
   mpz_inits (high, low, twodiff, NULL);
   mpz_mul (high, diff, diff);
   mpz_set_ui (low, 0);
-  if (mpf_cmp_ui (app->max, 1) != 1)
+  if (mpf_cmp_ui (app->max, 1) != 0)
     {
       apply_percent (app->max, &high, diff);
       if (mpz_cmp (high, app->max_floor) < 0)
         mpz_set (high, app->max_floor);
     }
 
-  if (mpf_cmp_ui (app->min, 0) != 1)
+  if (mpf_cmp_ui (app->min, 0) != 0)
     apply_percent (app->min, &low, diff);
   if (app->do_dist)
     search (app, progression, high, low, diff, b, s, fill_distdown);
