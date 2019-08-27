@@ -394,7 +394,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "list", 'l', 0, 0, "Display all possible coordinates and exit"},
   { "empty", 'e', "NUM", 0, "Values marked as empty are NUM instead of zero"},
-  { "strategy", 's', "MODE", 0, "Use MODE for finding squares (Default dist-up)"},
+  { "strategy", 's', "MODE", 0, "Use MODE for finding squares (Default dist-down)"},
   { "useful-input", OPT_USEFUL, 0, 0, "Display the useful coords and strategies and exit"},
   { "maximum", 'x', "PERC", OPTION_HIDDEN, "Set maximum search bounds (Default 100)"},
   { 0 }
