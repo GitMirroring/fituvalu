@@ -25,17 +25,9 @@ int linecount;
 
 #define OPT_USEFUL 677
 
-enum mode_enum_t
-{
-  MODE_DIST_DOWN,
-  MODE_TWODIST_DOWN,
-  MODE_MAX
-};
-
 struct fv_app_3sq_pair_search_xy_t
 {
   mpf_t max;
-  int mode[MODE_MAX];
   int empty;
   int numargs;
   FILE *infile;
@@ -43,38 +35,13 @@ struct fv_app_3sq_pair_search_xy_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
   int coords[5][2];
+  int dist_multiplier;
 };
 
 struct rec
 {
   mpz_t ap[3];
 };
-
-static int
-parse_mode (char *str, struct fv_app_3sq_pair_search_xy_t *app, struct argp_state *state)
-{
-  char *line = NULL;
-  size_t len = 0;
-  ssize_t nread;
-  /* mixing it up by using fmemopen */
-  FILE *fp = fmemopen (str, strlen (str) + 1, "r");
-  while ((nread = getdelim (&line, &len, ',', fp)) != -1)
-    {
-      size_t n = strspn (" \t", line);
-      char *s = strdup (&line[n]);
-      if (s[strlen (s) - 1] == ',')
-        s[strlen (s) - 1] = '\0';
-      if (strcmp (s, "dist-down") == 0)
-        app->mode[MODE_DIST_DOWN] = 1;
-      else if (strcmp (s, "twodist-down") == 0)
-        app->mode[MODE_TWODIST_DOWN] = 1;
-      else
-        argp_error (state, "invalid mode `%s'", str);
-      free (s);
-    }
-  fclose (fp);
-  return 1;
-}
 
 static int
 parse_coord (char *s, int *x, int *y)
@@ -197,20 +164,20 @@ display_coordinates (FILE *fp)
 static void
 display_useful_coords (FILE *out)
 {
-  fprintf (out, "--strategy=\"dist-down\" 1,0 1,1 1,2 2,0 2,2\n");
-  fprintf (out, "--strategy=\"dist-down\" 1,2 1,1 1,0 2,2 2,0\n");
-  fprintf (out, "--strategy=\"dist-down\" 1,0 0,2 2,1 1,2 2,0\n");
-  fprintf (out, "--strategy=\"dist-down\" 2,1 0,2 1,0 2,0 1,2\n");
-  fprintf (out, "--strategy=\"dist-down\" 1,0 0,2 2,1 1,1 2,2\n");
-  fprintf (out, "--strategy=\"dist-down\" 2,1 0,2 1,0 2,2 1,1\n");
-  fprintf (out, "--strategy=\"dist-down\" 0,2 1,1 2,0 2,2 1,0\n");
-  fprintf (out, "--strategy=\"dist-down\" 2,0 1,1 0,2 1,0 2,2\n");
-  fprintf (out, "--strategy=\"twodist-down\" 0,2 1,1 2,0 1,2 2,1\n");
-  fprintf (out, "--strategy=\"twodist-down\" 2,0 1,1 0,2 2,1 1,2\n");
-  fprintf (out, "--strategy=\"twodist-down\" 0,1 2,2 1,0 2,1 1,2\n");
-  fprintf (out, "--strategy=\"twodist-down\" 1,0 2,2 0,1 1,2 2,1\n");
-  fprintf (out, "--strategy=\"twodist-down\" 0,1 2,2 1,0 0,2 2,0\n");
-  fprintf (out, "--strategy=\"twodist-down\" 1,0 2,2 0,1 2,0 0,2\n");
+  fprintf (out, "-d 1 1,0 1,1 1,2 2,0 2,2\n");
+  fprintf (out, "-d 1 1,2 1,1 1,0 2,2 2,0\n");
+  fprintf (out, "-d 1 1,0 0,2 2,1 1,2 2,0\n");
+  fprintf (out, "-d 1 2,1 0,2 1,0 2,0 1,2\n");
+  fprintf (out, "-d 1 1,0 0,2 2,1 1,1 2,2\n");
+  fprintf (out, "-d 1 2,1 0,2 1,0 2,2 1,1\n");
+  fprintf (out, "-d 1 0,2 1,1 2,0 2,2 1,0\n");
+  fprintf (out, "-d 1 2,0 1,1 0,2 1,0 2,2\n");
+  fprintf (out, "-d 2 0,2 1,1 2,0 1,2 2,1\n");
+  fprintf (out, "-d 2 2,0 1,1 0,2 2,1 1,2\n");
+  fprintf (out, "-d 2 0,1 2,2 1,0 2,1 1,2\n");
+  fprintf (out, "-d 2 1,0 2,2 0,1 1,2 2,1\n");
+  fprintf (out, "-d 2 0,1 2,2 1,0 0,2 2,0\n");
+  fprintf (out, "-d 2 1,0 2,2 0,1 2,0 0,2\n");
 }
 
 static error_t
@@ -231,9 +198,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
       display_useful_coords (stdout);
       exit (0);
       break;
-    case 's':
-      if (!parse_mode (arg, app, state))
-        argp_error (state, "invalid mode `%s'", arg);
+    case 'd':
+      app->dist_multiplier = atoi (arg);
+      if (app->dist_multiplier <= 0)
+        argp_error (state, "invalid --dist `%s'", arg);
       break;
     case 'e':
       app->empty = atoi (arg);
@@ -363,20 +331,12 @@ fituvalu_3sq_pair_search_xy (struct fv_app_3sq_pair_search_xy_t *app)
           mpf_clears (n, r, NULL);
         }
       mpz_set_ui (lo, 0);
-      if (app->mode[MODE_DIST_DOWN])
-        {
-          if (mpz_cmp_ui (diff, 0) > 0)
-            search_xy_3sq_down (rec.ap, hi, lo, diff, b, &s, dump_square, app);
-        }
 
-      if (app->mode[MODE_TWODIST_DOWN])
-        mpz_mul_ui (diff, diff, 2);
+      mpz_mul_ui (diff, diff, app->dist_multiplier);
 
-      if (app->mode[MODE_TWODIST_DOWN])
-        {
-          if (mpz_cmp_ui (diff, 0) > 0)
-            search_xy_3sq_down (rec.ap, hi, lo, diff, b, &s, dump_square, app);
-        }
+      if (mpz_cmp_ui (diff, 0) > 0)
+        search_xy_3sq_down (rec.ap, hi, lo, diff, b, &s, dump_square, app);
+
     }
   if (line)
     free (line);
@@ -394,7 +354,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "list", 'l', 0, 0, "Display all possible coordinates and exit"},
   { "empty", 'e', "NUM", 0, "Values marked as empty are NUM instead of zero"},
-  { "strategy", 's', "MODE", 0, "Use MODE for finding squares (Default dist-down)"},
+  { "dist-multiplier", 'd', "MULT", 0, "COORD4 and COORD5 are this far apart (Default 1)"},
   { "useful-input", OPT_USEFUL, 0, 0, "Display the useful coords and strategies and exit"},
   { "maximum", 'x', "PERC", OPTION_HIDDEN, "Set maximum search bounds (Default 100)"},
   { 0 }
@@ -404,7 +364,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "COORD1 COORD2 COORD3 COORD4 COORD5",
-  "Make an unfilled 3x3 magic square with 5 perfect squares by giving it a series of 3 square progressions on the standard input.   Put the 5 perfect squares in COORD1..5.  The program iterates over pairs of squares to find two squares that have the correct difference.\vValid MODEs for the --strategy option are: dist-down, twodist-down.  The `fill-square' program uses the results of this program as its input.",
+  "Make an unfilled 3x3 magic square with 5 perfect squares by giving it a series of 3 square progressions on the standard input.   Put the 5 perfect squares in COORD1..5.  The program iterates over pairs of squares to find two squares that have the correct difference.\vMULT can be 1 or 2.  The `fill-square' program uses the results of this program as its input.",
   0
 };
 
@@ -419,6 +379,7 @@ main (int argc, char **argv)
   app.read_tuple = read_three_numbers_from_stream;
   app.infile = stdin;
   app.out = stdout;
+  app.dist_multiplier = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_3sq_pair_search_xy (&app);
 }
