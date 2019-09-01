@@ -21,7 +21,7 @@
 #include "magicsquareutil.h"
 struct fv_app_perfect_square_t
 {
-  int dummy;
+  int invert;
 };
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
@@ -30,6 +30,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   int type, square;
   switch (key)
     {
+    case 'v':
+      app->invert = !app->invert;
+      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
@@ -48,7 +51,9 @@ fituvalu_perfect_square (struct fv_app_perfect_square_t *app,  FILE *in, FILE *o
   while ((nread = getline(&line, &len, in)) != -1)
     {
       mpz_set_str (num, line, 10);
-      if (mpz_perfect_square_p (num))
+      if (app->invert && mpz_perfect_square_p (num) == 0)
+        fprintf (out, "%s", line);
+      else if (!app->invert && mpz_perfect_square_p (num))
         fprintf (out, "%s", line);
     }
 
@@ -60,6 +65,7 @@ fituvalu_perfect_square (struct fv_app_perfect_square_t *app,  FILE *in, FILE *o
 static struct argp_option
 options[] =
 {
+  { "invert", 'v', 0, 0, "Show the numbers that aren't perfect squares"},
   { 0 }
 };
 
