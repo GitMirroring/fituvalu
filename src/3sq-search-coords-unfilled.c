@@ -178,6 +178,84 @@ display_useful_coords (FILE *out)
   fprintf (out, "-d 2 1,0 2,2 0,1 1,2 2,1\n");
   fprintf (out, "-d 2 0,1 2,2 1,0 0,2 2,0\n");
   fprintf (out, "-d 2 1,0 2,2 0,1 2,0 0,2\n");
+  //fprintf (out, "-d 3 1,2 1,1 1,0 2,1 2,2\n"); //0289 | no sixes
+  //fprintf (out, "-d 5 1,2 1,1 1,0 2,1 0,2\n"); //1880 | no sixes
+  //fprintf (out, "-d 5 2,1 0,2 1,0 1,2 1,1\n"); //1919 | no sixes
+  //fprintf (out, "-d 5 1,0 2,2 0,1 1,2 2,0\n"); //2208 | only one six
+  //fprintf (out, "-d 5 1,2 2,0 0,1 1,0 2,2\n"); //2221 | only one six
+  //fprintf (out, "-d 6 1,0 1,1 1,2 2,2 2,1\n"); //0242 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 2,2 2,1\n"); //0290 | no sixes
+  //fprintf (out, "-d 6 1,0 1,1 1,2 2,0 2,2\n"); //0361 | no sixes
+  //fprintf (out, "-d 6 1,0 1,1 1,2 2,2 2,0\n"); //0362 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 2,0 2,2\n"); //0409 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 2,2 2,0\n"); //0410 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 2,1 2,2\n"); //0601 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 2,2 2,1\n"); //0602 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 2,1 2,2\n"); //0649 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 2,2 2,1\n"); //0650 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 1,2 2,1\n"); //0723 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 2,1 1,2\n"); //0724 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 2,1 0,2 1,2\n"); //0795 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 2,1 1,2 0,2\n"); //0796 | no sixes
+  //fprintf (out, "-d 6 1,0 0,2 2,1 2,0 2,2\n"); //0867 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 2,0 2,2\n"); //0927 | no sixes
+  //fprintf (out, "-d 6 1,0 0,2 2,1 1,2 2,2\n"); //0987 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 1,2 2,2\n"); //1047 | no sixes
+  //fprintf (out, "-d 6 1,0 0,2 2,1 2,0 1,2\n"); //1229 | no sixes
+  //fprintf (out, "-d 6 1,0 0,2 2,1 1,2 2,0\n"); //1230 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 2,0 1,2\n"); //1319 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 1,2 2,0\n"); //1320 | no sixes
+  //fprintf (out, "-d 6 1,0 0,2 2,1 1,1 2,2\n"); //1347 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 1,1 2,2\n"); //1407 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 1,0 2,2\n"); //1449 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 2,2 1,0\n"); //1450 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 1,0 2,2\n"); //1521 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 2,2 1,0\n"); //1522 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 1,0 2,1\n"); //1569 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 2,1 1,0\n"); //1570 | no sixes
+  //fprintf (out, "-d 6 1,0 0,2 2,1 2,0 1,1\n"); //1589 | no sixes
+  //fprintf (out, "-d 6 1,0 0,2 2,1 1,1 2,0\n"); //1590 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 1,0 2,1\n"); //1641 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 2,1 1,0\n"); //1642 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 2,0 1,1\n"); //1679 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 1,1 2,0\n"); //1680 | no sixes
+  //fprintf (out, "-d 6 1,0 1,1 1,2 0,2 2,2\n"); //1713 | no sixes
+  //fprintf (out, "-d 6 1,0 1,1 1,2 2,2 0,2\n"); //1714 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 0,2 2,2\n"); //1759 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 2,2 0,2\n"); //1760 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 1,0 2,0 1,2\n"); //1829 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 1,2 1,0 2,0\n"); //1830 | no sixes
+  //fprintf (out, "-d 6 1,0 1,1 1,2 0,2 2,1\n"); //1833 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 0,2 2,1\n"); //1879 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 1,2 1,1\n"); //1919 | no sixes
+  //fprintf (out, "-d 6 2,1 0,2 1,0 1,1 1,2\n"); //1920 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 1,2 1,0\n"); //1931 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 1,0 1,2\n"); //1932 | no sixes
+  //fprintf (out, "-d 6 1,0 1,1 1,2 0,2 2,0\n"); //1953 | no sixes
+  //fprintf (out, "-d 6 1,0 1,1 1,2 2,0 0,2\n"); //1954 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 0,2 2,0\n"); //1999 | no sixes
+  //fprintf (out, "-d 6 1,2 1,1 1,0 2,0 0,2\n"); //2000 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 1,2 1,0\n"); //2027 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 1,0 1,2\n"); //2028 | no sixes
+  //fprintf (out, "-d 6 0,1 2,2 1,0 2,1 1,2\n"); //2063 | no sixes
+  //fprintf (out, "-d 6 0,1 2,2 1,0 1,2 2,1\n"); //2064 | no sixes
+  //fprintf (out, "-d 6 1,0 2,2 0,1 2,1 1,2\n"); //2087 | no sixes
+  //fprintf (out, "-d 6 1,0 2,2 0,1 1,2 2,1\n"); //2088 | no sixes
+  //fprintf (out, "-d 6 0,1 2,0 1,2 1,0 2,2\n"); //2173 | no sixes
+  //fprintf (out, "-d 6 0,1 2,2 1,0 1,2 2,0\n"); //2184 | no sixes
+  //fprintf (out, "-d 6 1,0 2,2 0,1 1,2 2,0\n"); //2208 | no sixes
+  //fprintf (out, "-d 6 1,2 2,0 0,1 1,0 2,2\n"); //2221 | no sixes
+  //fprintf (out, "-d 6 0,0 1,1 2,2 2,0 0,2\n"); //2651 | no sixes
+  //fprintf (out, "-d 6 0,0 1,1 2,2 0,2 2,0\n"); //2652 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 0,0 2,2\n"); //2673 | no sixes
+  //fprintf (out, "-d 6 0,2 1,1 2,0 2,2 0,0\n"); //2674 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 0,0 2,2\n"); //2719 | no sixes
+  //fprintf (out, "-d 6 2,0 1,1 0,2 2,2 0,0\n"); //2720 | no sixes
+  //fprintf (out, "-d 6 2,2 1,1 0,0 2,0 0,2\n"); //2747 | no sixes
+  //fprintf (out, "-d 6 2,2 1,1 0,0 0,2 2,0\n"); //2748 | no sixes
+  //fprintf (out, "-d 7 1,0 0,2 2,1 1,2 2,2\n"); //0987 | only one six
+  //fprintf (out, "-d 7 2,1 0,2 1,0 1,2 2,2\n"); //1047 | no sixes
+  //fprintf (out, "-d 8 1,0 0,2 2,1 2,0 2,2\n"); //0867 | no sixes
 }
 
 static error_t
