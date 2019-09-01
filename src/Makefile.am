@@ -75,7 +75,8 @@ bin_PROGRAMS = \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same gen-middle-squares structure-square \
 	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square \
-	     3sq-search-61-small cycle-square zerocen 3sq-search-coords-small
+	     3sq-search-61-small cycle-square zerocen 3sq-search-coords-small \
+	     filter-perfect-square
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -167,6 +168,9 @@ rotate_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 type_square_SOURCES = type-square.c
 type_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
+filter_perfect_square_SOURCES = filter-perfect-square.c
+filter_perfect_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 sort_square_SOURCES = sort-square.c
 sort_square_LDADD = -lm libmagicsquareutil.la -lpthread
