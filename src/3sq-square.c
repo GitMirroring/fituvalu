@@ -23,6 +23,7 @@
 
 struct fv_app_3sq_square_t
 {
+  int invert;
   int num_args;
   mpz_t progression[3];
   void (*display_square) (mpz_t s[3][3], FILE *out);
@@ -36,6 +37,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_3sq_square_t *app = (struct fv_app_3sq_square_t *) state->input;
   switch (key)
     {
+    case 'v':
+      app->invert = 1;
+      break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
       break;
@@ -98,8 +102,19 @@ fituvalu_3sq_square (struct fv_app_3sq_square_t *app, FILE *in, FILE *out)
                   count++;
               }
         }
-      if (count == 3)
-        app->display_square (s, out);
+      switch (app->invert)
+        {
+        case 0:
+          if (count == 3)
+            app->display_square (s, out);
+          break;
+        case 1:
+          if (count != 3)
+            app->display_square (s, out);
+          break;
+        default:
+          break;
+        }
     }
 
   for (int i = 0; i < 3; i++)
@@ -115,6 +130,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "invert", 'v', 0, 0, "Show the squares that don't have the numbers"},
   { 0 }
 };
 
