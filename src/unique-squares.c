@@ -32,6 +32,7 @@ struct fv_app_unique_squares_t
   int numrecs;
   int distinct;
   int reduce;
+  int sort;
 };
 
 
@@ -241,6 +242,23 @@ compar_elem (const void *left, const void *right)
   return mpz_cmp (*l, *r);
 }
 
+struct sq_t
+{
+  mpz_t sq[9];
+};
+
+int
+compar_magnum (const void *left, const void *right)
+{
+  int ret;
+  const struct sq_t *l = left;
+  const struct sq_t *r = right;
+  ret = mpz_cmp (l->sq[4], r->sq[4]);
+  if (ret)
+    return ret;
+  return 0;
+}
+
 int
 fituvalu_unique_squares (struct fv_app_unique_squares_t *app, FILE *in, FILE *out)
 {
@@ -277,29 +295,53 @@ fituvalu_unique_squares (struct fv_app_unique_squares_t *app, FILE *in, FILE *ou
     }
   qsort (irec, numirecs, sizeof (struct irec), compar_irec);
 
+  struct sq_t *squares = NULL;
+  int num_squares = 0;
+
   //is *this* record different than the *next* record?
   int first_found = 0;
   for (int i = 0; i < numirecs - 1; i++)
     {
       if (compar_irec (&irec[i + 1], &irec[i]) != 0)
         {
-          app->display_record (app->recs[irec[i].idx].sq, out);
+          squares = realloc (squares, sizeof (struct sq_t) * (num_squares + 1));
+          for (int q = 0; q < 9; q++)
+            mpz_init_set (squares[num_squares].sq[q], app->recs[irec[i].idx].sq[q]);
+          num_squares++;
+          //app->display_record (app->recs[irec[i].idx].sq, out);
           first_found = 1;
         }
     }
   if (compar_irec (&irec[numirecs-1], &irec[numirecs-2]) != 0 && numirecs > 1)
     {
-      app->display_record (app->recs[irec[numirecs-1].idx].sq, out);
+      squares = realloc (squares, sizeof (struct sq_t) * (num_squares + 1));
+      for (int q = 0; q < 9; q++)
+        mpz_init_set (squares[num_squares].sq[q], app->recs[irec[numirecs-1].idx].sq[q]);
+      num_squares++;
       first_found = 1;
     }
   else if (numirecs > 1)
     {
-       app->display_record (app->recs[irec[numirecs-2].idx].sq, out);
+      squares = realloc (squares, sizeof (struct sq_t) * (num_squares + 1));
+      for (int q = 0; q < 9; q++)
+        mpz_init_set (squares[num_squares].sq[q], app->recs[irec[numirecs-2].idx].sq[q]);
+      num_squares++;
        first_found = 1;
     }
 
   if (!first_found)
-    app->display_record (app->recs[0].sq, out);
+    {
+      squares = realloc (squares, sizeof (struct sq_t) * (num_squares + 1));
+      for (int q = 0; q < 9; q++)
+        mpz_init_set (squares[num_squares].sq[q], app->recs[0].sq[q]);
+      num_squares++;
+    }
+
+  if (app->sort)
+    qsort (squares, num_squares, sizeof (struct sq_t), compar_magnum);
+
+  for (int q = 0; q < num_squares; q++)
+    app->display_record (squares[q].sq, out);
 
   return 0;
 }
@@ -310,6 +352,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_unique_squares_t *app = (struct fv_app_unique_squares_t *) state->input;
   switch (key)
     {
+    case 's':
+      app->sort = 1;
+      break;
     case 'd':
       app->distinct = 0;
       app->reduce = 0;
@@ -330,6 +375,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "non-distinct", 'd', 0, 0, "Accept non-distinct magic squares"},
+  { "sort", 's', 0, 0, "Sort by magic number"},
   { 0 }
 };
 
