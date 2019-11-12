@@ -44,6 +44,8 @@ struct fv_app_3sq_search_coords_t
   int do_two_dist;
   long double min;
   long double max;
+  int step;
+  int offset;
 };
 
 struct thread_data_t
@@ -134,6 +136,17 @@ search (struct fv_app_3sq_search_coords_t *app, unsigned long long int *progress
   i = i - iroot;
   i = i - 1;
 
+  if (app->offset)
+    {
+      for (int q = 0; q < app->offset; q++)
+        {
+          iroot = iroot - 1;
+          i = i - iroot;
+          i = i - iroot;
+          i = i - 1;
+        }
+    }
+
   while (1)
     {
       j = i - distance;
@@ -148,10 +161,13 @@ search (struct fv_app_3sq_search_coords_t *app, unsigned long long int *progress
           //fill
           func (app, progression, distance, b, s);
         }
-      iroot = iroot - 1;
-      i = i - iroot;
-      i = i - iroot;
-      i = i - 1;
+      for (int q = 0; q < app->step; q++)
+        {
+          iroot = iroot - 1;
+          i = i - iroot;
+          i = i - iroot;
+          i = i - 1;
+        }
     }
 }
 
@@ -783,7 +799,10 @@ options[] =
   { "generate", OPT_GENERATE, "TYPE[,TYPE]", 0, "Only search for magic squares of the given TYPEs"},
   { "min", 'm', "PERC", OPTION_HIDDEN, "Set minimum search bounds (Default 0)"},
   { "max", 'x', "PERC", 0, "Set maximum search bounds (Default 100)"},
-  { "floor", 'f', "NUM", OPTION_HIDDEN, "Don't allow max to go below NUM."},
+  { "floor", 'f', "NUM", OPTION_HIDDEN, "Don't allow max to go below NUM"},
+  { "step", 'S', "NUM", OPTION_HIDDEN, "do every NUM squares instead of 1"},
+  { "offset", 'O', "NUM", OPTION_HIDDEN, "start at NUM squares ahead of the beginning"},
+  { "show", 's', "TYPE", 0, "Display the layout of TYPE"},
   { 0 }
 };
 
@@ -828,6 +847,103 @@ parse_generation_string (struct argp_state *state, char *str)
   return 1;
 }
 
+static void
+dump_type (FILE *out, int ar[5][2])
+{
+  char s[3][3];
+  memset (s, 32, sizeof (s));
+  char letter = 'A';
+  for (int i = 0; i < 5; i++)
+    {
+      s[ar[i][0]][ar[i][1]] = letter;
+      letter++;
+    }
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %c | %c | %c |\n", s[0][0], s[0][1], s[0][2]);
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %c | %c | %c |\n", s[1][0], s[1][1], s[1][2]);
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %c | %c | %c |\n", s[2][0], s[2][1], s[2][2]);
+  fprintf (out, "  +---+---+---+\n");
+}
+
+static int
+show_type (FILE *out, char *arg)
+{
+  if (strcmp (arg, "d1c1") == 0)
+    {
+      int ar[5][2] = {{1,0}, {1,1}, {1,2}, {2,0}, {2,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c2") == 0)
+    {
+      int ar[5][2] = {{1,2}, {1,1}, {1,0}, {2,2}, {2,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c3") == 0)
+    {
+      int ar[5][2] = {{1,0}, {0,2}, {2,1}, {1,2}, {2,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c4") == 0)
+    {
+      int ar[5][2] = {{2,1}, {0,2}, {1,0}, {2,0}, {1,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c5") == 0)
+    {
+      int ar[5][2] = {{1,0}, {0,2}, {2,1}, {1,1}, {2,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c6") == 0)
+    {
+      int ar[5][2] = {{2,1}, {0,2}, {1,0}, {2,2}, {1,1}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c7") == 0)
+    {
+      int ar[5][2] = {{0,2}, {1,1}, {2,0}, {2,2}, {1,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c8") == 0)
+    {
+      int ar[5][2] = {{2,0}, {1,1}, {0,2}, {1,0}, {2,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c1") == 0)
+    {
+      int ar[5][2] = {{0,2}, {1,1}, {2,0}, {1,2}, {2,1}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c2") == 0)
+    {
+      int ar[5][2] = {{2,0}, {1,1}, {0,2}, {2,1}, {1,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c3") == 0)
+    {
+      int ar[5][2] = {{0,1}, {2,2}, {1,0}, {2,1}, {1,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c4") == 0)
+    {
+      int ar[5][2] = {{1,0}, {2,2}, {0,1}, {1,2}, {2,1}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c5") == 0)
+    {
+      int ar[5][2] = {{0,1}, {2,2}, {1,0}, {0,2}, {2,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c6") == 0)
+    {
+      int ar[5][2] = {{1,0}, {2,2}, {0,1}, {2,0}, {0,2}};
+      dump_type (out, ar);
+    }
+  else
+    return 0;
+  return 1;
+}
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
@@ -835,6 +951,21 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 's':
+      if (show_type (stdout, arg) == 0)
+        argp_error (state, "Invalid value `%s' for --show.", arg);
+      exit (0);
+      break;
+    case 'S':
+      app->step = atoi (arg);
+      if (app->step <= 0)
+        argp_error (state, "Invalid value `%s' for --step.", arg);
+      break;
+    case 'O':
+      app->offset = atoi (arg);
+      if (app->offset < 0)
+        argp_error (state, "Invalid value `%s' for --offset.", arg);
+      break;
     case 'f':
       app->max_floor = strtoull (arg, &end, 10);
       if (end == NULL || *end != '\0')
@@ -918,6 +1049,8 @@ main (int argc, char **argv)
   app.out = stdout;
   app.infile = stdin;
   app.threads = 1;
+  app.step = 1;
+  app.offset = 0;
   argp_parse (&argp, argc, argv, 0, 0, &app);
 
   return fituvalu_3sq_search_coords (&app);
