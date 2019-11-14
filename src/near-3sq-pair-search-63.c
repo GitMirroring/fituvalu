@@ -23,7 +23,7 @@
 #include "linecount.h"
 int linecount;
 
-struct fv_app_near_3sq_pair_search_63_t
+struct fv_app_near_3sq_pair_search_616_t
 {
   FILE *infile;
   void (*display_square) (mpz_t s[3][3], FILE *out);
@@ -36,7 +36,7 @@ struct rec
 };
 
 static void
-create_square (struct fv_app_near_3sq_pair_search_63_t *app, struct rec *rec, mpz_t *b, mpz_t diff, FILE *out)
+create_square (struct fv_app_near_3sq_pair_search_616_t *app, struct rec *rec, mpz_t *b, mpz_t diff, FILE *out)
 {
   mpz_t s[3][3];
   mpz_t sum, p;
@@ -74,7 +74,7 @@ create_square (struct fv_app_near_3sq_pair_search_63_t *app, struct rec *rec, mp
 }
 
 static int
-search_for_diff (struct fv_app_near_3sq_pair_search_63_t *app, mpz_t match, mpz_t *b, struct rec *rec, FILE *out)
+search_for_diff (struct fv_app_near_3sq_pair_search_616_t *app, mpz_t match, mpz_t *b, struct rec *rec, FILE *out)
 {
   int found = 0;
   mpz_t i, iroot, j, jroot, diff;
@@ -110,7 +110,7 @@ search_for_diff (struct fv_app_near_3sq_pair_search_63_t *app, mpz_t match, mpz_
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_near_3sq_pair_search_63_t *app = (struct fv_app_near_3sq_pair_search_63_t *) state->input;
+  struct fv_app_near_3sq_pair_search_616_t *app = (struct fv_app_near_3sq_pair_search_616_t *) state->input;
   char *end = NULL;
   switch (key)
     {
@@ -139,7 +139,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 }
 
 int
-fituvalu_near_3sq_pair_search_63 (struct fv_app_near_3sq_pair_search_63_t *app, FILE *out)
+fituvalu_near_3sq_pair_search_616 (struct fv_app_near_3sq_pair_search_616_t *app, FILE *out)
 {
   char *line = NULL;
   size_t len = 0;
@@ -181,14 +181,14 @@ argp =
   |  X3  |      |      |\n\
   +------+------+------+\n\
   |  Y1  |      |  X2  |\n\
-  +------+------+------+\nThe 63 in the name comes from the fact we're trying to make a square of the form 6:3, but it can also make 6:9.",
+  +------+------+------+\nThe 616 in the name comes from the fact we're trying to make a square of the form 6:16, but it can also make 6:13.",
   0
 };
 
 int
 main (int argc, char **argv)
 {
-  struct fv_app_near_3sq_pair_search_63_t app;
+  struct fv_app_near_3sq_pair_search_616_t app;
   memset (&app, 0, sizeof (app));
   init_linecount (&linecount);
 
@@ -197,5 +197,5 @@ main (int argc, char **argv)
   app.infile = stdin;
 
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_near_3sq_pair_search_63 (&app, stdout);
+  return fituvalu_near_3sq_pair_search_616 (&app, stdout);
 }
