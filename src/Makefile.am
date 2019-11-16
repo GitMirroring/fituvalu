@@ -76,7 +76,7 @@ bin_PROGRAMS = \
 	     no-two-same gen-middle-squares structure-square \
 	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
-	     filter-perfect-square 3sq-square search-63-small search-63
+	     filter-perfect-square search-63-small search-63
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -171,9 +171,6 @@ type_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 filter_perfect_square_SOURCES = filter-perfect-square.c
 filter_perfect_square_LDADD = -lm libmagicsquareutil.la -lpthread
-
-3sq_square_SOURCES = 3sq-square.c
-3sq_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 sort_square_SOURCES = sort-square.c
 sort_square_LDADD = -lm libmagicsquareutil.la -lpthread
