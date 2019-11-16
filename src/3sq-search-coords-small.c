@@ -1023,6 +1023,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
               app->generate[1][1] = 0;
               app->generate[1][3] = 0;
               app->generate[1][5] = 0;
+              //app->generate[1][7] = 0;
               app->do_dist = 1;
               app->do_two_dist = 1;
             }

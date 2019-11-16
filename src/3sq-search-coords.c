@@ -27,8 +27,53 @@
   
 #define OPT_GENERATE -644
 
+size_t
+get_auto_max_percentage (mpz_t *num, mpf_t *perc)
+{
+  size_t n = mpz_sizeinbase (*num, 10);
+  switch (n)
+    {
+    case 0: case 1: case 2: case 3: case 4: case 5:
+      mpf_set_str (*perc, "1.0", 10);
+      break;
+    case 6:
+      mpf_set_str (*perc, "0.5", 10);
+      break;
+    case 7:
+      mpf_set_str (*perc, "0.1", 10);
+      break;
+    case 8:
+      mpf_set_str (*perc, "0.001", 10);
+      break;
+    case 9:
+      mpf_set_str (*perc, "0.00001", 10);
+      break;
+    case 10:
+      mpf_set_str (*perc, "0.00000001", 10);
+      break;
+    case 11: case 12: case 13: case 14:
+      mpf_set_str (*perc, "0.0000000001", 10);
+      break;
+    default:
+      mpf_set_str (*perc, "0.1", 10);
+        {
+          int max = n - 2;
+          for (int i = 0; i < max; i++)
+            mpf_div_ui (*perc, *perc, 10);
+        }
+      break;
+    }
+  return n;
+}
+
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
+
+enum max_strat_enum
+{
+  MAX_STRAT_NONE,
+  MAX_STRAT_AUTO,
+};
 
 struct fv_app_3sq_search_coords_t
 {
@@ -44,6 +89,9 @@ struct fv_app_3sq_search_coords_t
   int do_two_dist;
   mpf_t min;
   mpf_t max;
+  enum max_strat_enum max_strat;
+  int offset;
+  int step;
 };
 
 struct thread_data_t
@@ -100,6 +148,16 @@ search (struct fv_app_3sq_search_coords_t *app, mpz_t *progression, mpz_t high, 
   mpz_sub (i, i, iroot);
   mpz_sub_ui (i, i, 1);
 
+  if (app->offset)
+    {
+      for (int q = 0; q < app->offset; q++)
+        {
+          mpz_sub_ui (iroot, iroot, 1);
+          mpz_sub (i, i, iroot);
+          mpz_sub (i, i, iroot);
+          mpz_sub_ui (i, i, 1);
+        }
+    }
   while (1)
     {
       mpz_sub (j, i, distance);
@@ -114,10 +172,13 @@ search (struct fv_app_3sq_search_coords_t *app, mpz_t *progression, mpz_t high, 
           //fill
           func (app, progression, distance, b, s);
         }
-      mpz_sub_ui (iroot, iroot, 1);
-      mpz_sub (i, i, iroot);
-      mpz_sub (i, i, iroot);
-      mpz_sub_ui (i, i, 1);
+      for (int q = 0; q < app->step; q++)
+        {
+          mpz_sub_ui (iroot, iroot, 1);
+          mpz_sub (i, i, iroot);
+          mpz_sub (i, i, iroot);
+          mpz_sub_ui (i, i, 1);
+        }
     }
   mpz_clears (i, iroot, j, limit, NULL);
 }
@@ -880,16 +941,20 @@ fill (struct fv_app_3sq_search_coords_t *app, mpz_t *progression, mpz_t dist, mp
 static void
 apply_percent (mpf_t percent, mpz_t *high, mpz_t distance)
 {
-  mpz_t distance2;
-  mpz_init (distance2);
-  mpz_mul (distance2, distance, distance);
+  // 0 -> distance -> distance * distance
+  // 0 percent is distance, 1.0 is distance * distance
+  mpz_t distance2subdistance;
+  mpz_init (distance2subdistance);
+  mpz_mul (distance2subdistance, distance, distance);
+  mpz_sub (distance2subdistance, distance2subdistance, distance);
   mpf_t n, r;
   mpf_inits (n, r, NULL);
-  mpf_set_z (n, distance2);
+  mpf_set_z (n, distance2subdistance);
   mpf_mul (r, n, percent);
   mpz_set_f (*high, r);
+  mpz_add (*high, *high, distance);
   mpf_clears (n, r, NULL);
-  mpz_clear (distance2);
+  mpz_clear (distance2subdistance);
 }
 
 static void
@@ -900,10 +965,20 @@ handle_progression (struct fv_app_3sq_search_coords_t *app, mpz_t *progression, 
   mpz_inits (high, low, twodiff, NULL);
   mpz_mul (high, diff, diff);
   mpz_set_ui (low, 0);
+  mpf_t m;
+  mpf_init (m);
   if (mpf_cmp_ui (app->max, 1) != 0)
     {
-      apply_percent (app->max, &high, diff);
-      if (mpz_cmp (high, app->max_floor) < 0)
+      if (app->max_strat == MAX_STRAT_AUTO)
+        {
+          get_auto_max_percentage (&high, &m);
+          apply_percent (m, &high, diff);
+        }
+      else
+        apply_percent (app->max, &high, diff);
+      //display_textual_number (&high, stdout);
+      if (mpz_cmp (high, app->max_floor) > 0 &&
+          mpz_cmp_ui (app->max_floor, 0) != 0)
         mpz_set (high, app->max_floor);
     }
 
@@ -913,9 +988,21 @@ handle_progression (struct fv_app_3sq_search_coords_t *app, mpz_t *progression, 
     search (app, progression, high, low, diff, b, s, fill_distdown);
 
   mpz_add (twodiff, diff, diff);
+  if (mpf_cmp_ui (app->max, 1) != 0)
+    {
+      apply_percent (app->max, &high, twodiff);
+      //display_textual_number (&high, stdout);
+      if (mpz_cmp (high, app->max_floor) > 0 &&
+          mpz_cmp_ui (app->max_floor, 0) != 0)
+        mpz_set (high, app->max_floor);
+    }
+
+  if (mpf_cmp_ui (app->min, 0) != 0)
+    apply_percent (app->min, &low, twodiff);
   if (app->do_two_dist)
     search (app, progression, high, low, twodiff, b, s, fill_twodistdown);
 
+  mpf_clear (m);
   mpz_clears (high, low, twodiff, NULL);
   return;
 }
@@ -985,8 +1072,11 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "generate", OPT_GENERATE, "TYPE[,TYPE]", 0, "Only search for magic squares of the given TYPEs"},
   { "min", 'm', "PERC", OPTION_HIDDEN, "Set minimum search bounds (Default 0)"},
-  { "max", 'x', "PERC", 0, "Set maximum search bounds (Default 100)"},
-  { "floor", 'f', "NUM", OPTION_HIDDEN, "Don't allow max to go below NUM."},
+  { "max", 'x', "auto|PERC", 0, "Set maximum search bounds (Default 100)"},
+  { "floor", 'f', "NUM", OPTION_HIDDEN, "truncate max to NUM"},
+  { "show", 's', "TYPE", 0, "Display the layout of TYPE"},
+  { "step", 'S', "NUM", OPTION_HIDDEN, "do every NUM squares instead of 1"},
+  { "offset", 'O', "NUM", OPTION_HIDDEN, "start at NUM squares ahead of the beginning"},
   { 0 }
 };
 
@@ -1031,12 +1121,124 @@ parse_generation_string (struct argp_state *state, char *str)
   return 1;
 }
 
+static void
+dump_type (FILE *out, int ar[5][2])
+{
+  char s[3][3];
+  memset (s, 32, sizeof (s));
+  char letter = 'A';
+  for (int i = 0; i < 5; i++)
+    {
+      s[ar[i][0]][ar[i][1]] = letter;
+      letter++;
+    }
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %c | %c | %c |\n", s[0][0], s[0][1], s[0][2]);
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %c | %c | %c |\n", s[1][0], s[1][1], s[1][2]);
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %c | %c | %c |\n", s[2][0], s[2][1], s[2][2]);
+  fprintf (out, "  +---+---+---+\n");
+}
+
+static int
+show_type (FILE *out, char *arg)
+{
+  if (strcmp (arg, "d1c1") == 0)
+    {
+      int ar[5][2] = {{1,0}, {1,1}, {1,2}, {2,0}, {2,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c2") == 0)
+    {
+      int ar[5][2] = {{1,2}, {1,1}, {1,0}, {2,2}, {2,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c3") == 0)
+    {
+      int ar[5][2] = {{1,0}, {0,2}, {2,1}, {1,2}, {2,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c4") == 0)
+    {
+      int ar[5][2] = {{2,1}, {0,2}, {1,0}, {2,0}, {1,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c5") == 0)
+    {
+      int ar[5][2] = {{1,0}, {0,2}, {2,1}, {1,1}, {2,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c6") == 0)
+    {
+      int ar[5][2] = {{2,1}, {0,2}, {1,0}, {2,2}, {1,1}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c7") == 0)
+    {
+      int ar[5][2] = {{0,2}, {1,1}, {2,0}, {2,2}, {1,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d1c8") == 0)
+    {
+      int ar[5][2] = {{2,0}, {1,1}, {0,2}, {1,0}, {2,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c1") == 0)
+    {
+      int ar[5][2] = {{0,2}, {1,1}, {2,0}, {1,2}, {2,1}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c2") == 0)
+    {
+      int ar[5][2] = {{2,0}, {1,1}, {0,2}, {2,1}, {1,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c3") == 0)
+    {
+      int ar[5][2] = {{0,1}, {2,2}, {1,0}, {2,1}, {1,2}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c4") == 0)
+    {
+      int ar[5][2] = {{1,0}, {2,2}, {0,1}, {1,2}, {2,1}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c5") == 0)
+    {
+      int ar[5][2] = {{0,1}, {2,2}, {1,0}, {0,2}, {2,0}};
+      dump_type (out, ar);
+    }
+  else if (strcmp (arg, "d2c6") == 0)
+    {
+      int ar[5][2] = {{1,0}, {2,2}, {0,1}, {2,0}, {0,2}};
+      dump_type (out, ar);
+    }
+  else
+    return 0;
+  return 1;
+}
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_3sq_search_coords_t *app = (struct fv_app_3sq_search_coords_t *) state->input;
   switch (key)
     {
+    case 's':
+      if (show_type (stdout, arg) == 0)
+        argp_error (state, "Invalid value `%s' for --show.", arg);
+      exit (0);
+      break;
+    case 'S':
+      app->step = atoi (arg);
+      if (app->step <= 0)
+        argp_error (state, "Invalid value `%s' for --step.", arg);
+      break;
+    case 'O':
+      app->offset = atoi (arg);
+      if (app->offset < 0)
+        argp_error (state, "Invalid value `%s' for --offset.", arg);
+      break;
     case 'f':
       mpz_set_str (app->max_floor, arg, 10);
       break;
@@ -1048,11 +1250,16 @@ parse_opt (int key, char *arg, struct argp_state *state)
       mpf_div_ui (app->min, app->min, 100);
       break;
     case 'x':
-      if (mpf_set_str (app->max, arg, 10))
-        argp_error (state, "Invalid value `%s' for --maximum.", arg);
-      if (mpf_cmp_ui (app->max, 0) < 0)
-        argp_error (state, "Invalid value `%s' for --maximum.", arg);
-      mpf_div_ui (app->max, app->max, 100);
+      if (strcmp (arg, "auto") == 0)
+        app->max_strat = MAX_STRAT_AUTO;
+      else
+        {
+          if (mpf_set_str (app->max, arg, 10))
+            argp_error (state, "Invalid value `%s' for --maximum.", arg);
+          if (mpf_cmp_ui (app->max, 0) < 0)
+            argp_error (state, "Invalid value `%s' for --maximum.", arg);
+          mpf_div_ui (app->max, app->max, 100);
+        }
       break;
     case OPT_GENERATE:
       parse_generation_string (state, arg);
@@ -1078,6 +1285,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
         argp_error (state, "could not opening `%s' for reading");
       break;
     case ARGP_KEY_INIT:
+      app->max_strat = MAX_STRAT_NONE;
       mpz_init (app->max_floor);
       mpf_inits (app->min, app->max, NULL);
       mpf_set_ui (app->max, 1);
@@ -1098,6 +1306,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
               app->generate[1][1] = 0;
               app->generate[1][3] = 0;
               app->generate[1][5] = 0;
+              //app->generate[1][7] = 0;
               app->do_dist = 1;
               app->do_two_dist = 1;
             }
@@ -1111,7 +1320,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "There are 14 ways to generate 3x3 magic squares with 5 or more perfect squares, by laying out a three square progression and then iterating over two cells.  This program reads in a series of three square progressions, iterates over two cells, then does the 14 transformations and then checks to see if a 6th perfect square was created.\vSuitable TYPE values for --generate are: d1c1 d1c2 d1c3 d1c4 d1c5 d1c6 d1c7 d1c8 d2c1 d2c2 d2c3 d2c4 d2c5 d2c6.  `d1c1' means distance 1, coordinate set 1.  d2 means two distances (e.g. difference between squares).  When FILE is not specified or it is `-', the three square progressions are read from the standard input.  A suitable value for --max is 0.000000191.", 0
+  "There are 14 ways to generate 3x3 magic squares with 5 or more perfect squares, by laying out a three square progression and then iterating over two cells.  This program reads in a series of three square progressions, iterates over two cells, then does the 14 transformations and then checks to see if a 6th perfect square was created.\vSuitable TYPE values for --generate are: d1c1 d1c2 d1c3 d1c4 d1c5 d1c6 d1c7 d1c8 d2c1 d2c2 d2c3 d2c4 d2c5 d2c6.  `d1c1' means distance 1, coordinate set 1.  d2 means two distances (e.g. difference between squares).  Different coordinate sets find a variety of magic square types.  When FILE is not specified or it is `-', the three square progressions are read from the standard input.  Using a value of `auto' for --max means a suitable value will be used given the number of digits in the third member of the three square progression.", 0
 };
 
 int
@@ -1124,6 +1333,8 @@ main (int argc, char **argv)
   app.out = stdout;
   app.infile = stdin;
   app.threads = 1;
+  app.step = 1;
+  app.offset = 0;
   argp_parse (&argp, argc, argv, 0, 0, &app);
 
   return fituvalu_3sq_search_coords (&app);

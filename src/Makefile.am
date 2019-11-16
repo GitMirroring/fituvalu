@@ -76,7 +76,7 @@ bin_PROGRAMS = \
 	     no-two-same gen-middle-squares structure-square \
 	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square \
 	     3sq-search-61-small cycle-square zerocen 3sq-search-coords-small \
-	     filter-perfect-square 3sq-square
+	     filter-perfect-square 3sq-square search-63-small search-63
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -455,5 +455,11 @@ cycle_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 zerocen_SOURCES = zerocen.c
 zerocen_LDADD = -lm -lpthread
+
+search_63_small_SOURCES = search-63-small.c
+search_63_small_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_63_SOURCES = search-63.c
+search_63_LDADD = -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp

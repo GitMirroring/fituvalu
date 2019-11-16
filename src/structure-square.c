@@ -25,6 +25,7 @@ struct fv_app_find_structure_type_t
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
   char *filter;
+  int dist;
 };
 
 static void
@@ -73,6 +74,385 @@ show_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FI
   mpz_clears (n[0], n[1], n[2], NULL);
 }
 
+static int
+is_right_side_up (mpz_t (*s)[3][3])
+{
+  int ret = 0;
+  mpz_t diff1, diff2, diff3;
+  mpz_inits (diff1, diff2, diff3, NULL);
+  mpz_sub (diff1, (*s)[1][1], (*s)[0][0]);
+  mpz_sub (diff2, (*s)[1][0], (*s)[0][2]);
+  mpz_sub (diff3, (*s)[0][1], (*s)[2][0]);
+  if (mpz_cmp (diff1, diff2) == 0 &&
+      mpz_cmp (diff2, diff3) == 0 &&
+      mpz_cmp_ui (diff1, 0) > 0)
+    ret = 1;
+  mpz_clears (diff1, diff2, diff3, NULL);
+  return ret;
+}
+
+static void
+rotate_right_side_up (mpz_t (*s)[3][3])
+{
+  for (int l = 0; l < 4; l++)
+    {
+      rotate_square (s);
+      if (is_right_side_up (s))
+        return;
+    }
+  flip_square_horizontally (s);
+  for (int l = 0; l < 4; l++)
+    {
+      rotate_square (s);
+      if (is_right_side_up (s))
+        return;
+    }
+  flip_square_vertically (s);
+  for (int l = 0; l < 4; l++)
+    {
+      rotate_square (s);
+      if (is_right_side_up (s))
+        return;
+    }
+}
+
+static int
+square_matcher (int ar[5][2], int sq[3][3], mpz_t (*s)[3][3], int mul)
+{
+  int ret = 0;
+  for (int i = 0; i < 5; i++)
+    if (!sq[ar[i][0]][ar[i][1]])
+      return ret;
+  ret = 1;
+
+  mpz_t diff, diff2;
+  mpz_inits (diff, diff2, NULL);
+
+  mpz_sub (diff, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+  mpz_sub (diff2, (*s)[ar[2][0]][ar[2][1]], (*s)[ar[1][0]][ar[1][1]]);
+  if (mpz_cmp (diff, diff2) != 0)
+    ret = 0;
+  else
+    {
+      mpz_sub (diff, (*s)[ar[3][0]][ar[3][1]], (*s)[ar[4][0]][ar[4][1]]);
+
+      mpz_mul_ui (diff2, diff2, mul); //was dist
+      if (mpz_cmp (diff2, diff) != 0)
+        ret = 0;
+    }
+  mpz_clears (diff, diff2, NULL);
+  return ret;
+}
+
+static void
+dump_float (mpf_t num, FILE *out)
+{
+  char *buf = NULL;
+  size_t sizbuf = 0;
+  FILE *mem = open_memstream (&buf, &sizbuf);
+  mpf_out_str (mem, 10, 0, num);
+  fclose (mem);
+  char *e = strchr (buf, 'e');
+  if (e)
+    {
+      *e = '\0';
+      e++;
+      int numzeroes = atoi (e);
+      if (numzeroes > 0)
+        {
+        }
+      else if (numzeroes < 0)
+        {
+          numzeroes *= -1;
+          char *dot = strchr (buf, '.');
+          fprintf (out, "0.");
+          dot++;
+          for (int i = 0; i < numzeroes; i++)
+            fprintf (out, "0");
+          fprintf (out, "%s", dot);
+        }
+      else
+        {
+          fprintf (out, "%s", buf);
+        }
+    }
+  free (buf);
+}
+
+static void
+dump_closeness (FILE *out, mpz_t dist, mpz_t num)
+{
+//  display_textual_number_no_newline (num, out);
+ // fprintf (out, ", ");
+  mpf_t n, d, r;
+  mpf_inits (n, d, r, NULL);
+  mpf_set_z (n, num);
+  mpf_set_z (d, dist);
+  mpf_mul (d, d, d);
+  mpf_div (r, n, d);
+  //mpz_t dd;
+  //mpz_init (dd);
+  //mpz_mul (dd, dist, dist);
+  //display_textual_number_no_newline (dd, out);
+  //mpz_clear (dd);
+  //fprintf (out, ", ");
+  dump_float (r, out);
+  //fprintf (out, "\n");
+  mpf_clears (n, d, r, NULL);
+}
+
+static int
+check (int ar[5][2], int mul, int sq[3][3], mpz_t (*s)[3][3], mpz_t *result)
+{
+  int found = 0;
+  if (square_matcher (ar, sq, s, mul))
+    {
+      found = 1;
+      mpz_set ((*result), (*s)[ar[3][0]][ar[3][1]]);
+    }
+  return found;
+}
+
+static int
+get_dist_type (mpz_t (*s)[3][3], int sq[3][3], int *d, int *c, mpz_t *dist, mpz_t *result)
+{
+    {
+      int ar[5][2] = {{2,1}, {1,1}, {0,1}, {2,2}, {0,2}}; //d1c1
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 1;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{2,1}, {1,1}, {0,1}, {2,0}, {0,0}}; // d1c2
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 2;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{2,1}, {0,2}, {1,0}, {0,1}, {2,0}}; // d1c3
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 3;
+          return 1;
+        }
+      
+    }
+    {
+      int ar[5][2] = {{1,2}, {2,0}, {0,1}, {0,2}, {2,1}}; // d1c4
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 4;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{1,2}, {2,0}, {0,1}, {1,1}, {0,0}}; // d1c5
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 5;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{1,2}, {2,0}, {0,1}, {2,2}, {1,1}}; // d1c6
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 6;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{0,0}, {1,1}, {2,2}, {0,2}, {2,1}}; // d1c7
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 7;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{0,0}, {1,1}, {2,2}, {0,1}, {2,0}}; // d1c8
+      if (check (ar, 1, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 1;
+          *c = 8;
+          return 1;
+        }
+    }
+
+    {
+      int ar[5][2] = {{0,0}, {1,1}, {2,2}, {0,1}, {1,2}}; // d2c1
+      if (check (ar, 2, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 2;
+          *c = 1;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{0,0}, {1,1}, {2,2}, {1,0}, {2,1}}; // d2c2
+      if (check (ar, 2, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 2;
+          *c = 2;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{2,1}, {0,2}, {1,0}, {0,1}, {1,2}}; // d2c3
+      if (check (ar, 2, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 2;
+          *c = 3;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{1,0}, {2,2}, {0,1}, {1,2}, {2,1}}; // d2c4
+      if (check (ar, 2, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 2;
+          *c = 4;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{2,1}, {0,2}, {1,0}, {2,2}, {0,0}}; // d2c5
+      if (check (ar, 2, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 2;
+          *c = 5;
+          return 1;
+        }
+    }
+    {
+      int ar[5][2] = {{1,2}, {2,0}, {0,1}, {2,2}, {0,0}}; // d2c6
+      if (check (ar, 2, sq, s, result))
+        {
+          mpz_sub (*dist, (*s)[ar[1][0]][ar[1][1]], (*s)[ar[0][0]][ar[0][1]]);
+          *d = 2;
+          *c = 6;
+          return 1;
+        }
+    }
+  return 0;
+}
+
+static void
+dump_null_record (FILE *out)
+{
+  fprintf (out, "d0c0,\n");
+  return;
+}
+
+static void
+show_dist (struct fv_app_find_structure_type_t *app, mpz_t (*s)[3][3], FILE *out)
+{
+  int sq[3][3];
+  int num_squares = 0;
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      if (mpz_perfect_square_p ((*s)[i][j]))
+        num_squares++;
+
+  if (num_squares < 5)
+    {
+      dump_null_record (out);
+      return;
+    }
+  if (!is_magic_square (*s, 1))
+    {
+      dump_null_record (out);
+      return;
+    }
+
+  mpz_t result, dist;
+  mpz_inits (result, dist, NULL);
+
+  int results[2][8];
+  memset (results, 0, sizeof (results));
+  for (int q = 0; q < 12; q++)
+    {
+      switch (q)
+        {
+        case 0: break;
+        case 1: rotate_square (s); break;
+        case 2: rotate_square (s); break;
+        case 3: rotate_square (s); break;
+        case 4: rotate_square (s); flip_square_vertically (s); break;
+        case 5: rotate_square (s); break;
+        case 6: rotate_square (s); break;
+        case 7: rotate_square (s); break;
+        case 8: rotate_square (s); flip_square_horizontally (s); break;
+        case 9: rotate_square (s); break;
+        case 10: rotate_square (s); break;
+        case 11: rotate_square (s); break;
+        }
+  
+      memset (sq, 0, sizeof (sq));
+      for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+          sq[i][j] = mpz_perfect_square_p ((*s)[i][j]);
+  
+      int d, c;
+      if (get_dist_type (s, sq, &d, &c, &dist, &result))
+        {
+          if (results[d-1][c-1] == 0)
+            {
+              dump_closeness (out, dist, result);
+              fprintf (out, ", d%dc%d, ", d, c);
+            }
+          results[d-1][c-1]++;
+        }
+    }
+  mpz_clears (result, dist, NULL);
+
+  int num = 0;
+  for (int i = 0; i < 2; i++)
+    for (int j = 0; j < 8; j++)
+      num += results[i][j];
+
+  if (num == 0)
+    {
+      dump_null_record (out);
+      return;
+    }
+  /*
+  for (int i = 0; i < 8; i++)
+    if (results[0][i])
+      fprintf (out, "d1c%d, ", i+1);
+  for (int i = 0; i < 6; i++)
+    if (results[1][i])
+      fprintf (out, "d2c%d, ", i+1);
+  */
+  fprintf (out, "\n");
+
+  return;
+}
+
 int
 fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in, FILE *out)
 {
@@ -80,7 +460,6 @@ fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in
   size_t len = 0;
   ssize_t read;
 
-  is_magic_square_init ();
   mpz_t s[3][3];
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
@@ -92,10 +471,14 @@ fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in
         break;
       if (is_magic_square (s, 1))
         {
-          if (app->filter)
+          if (app->filter && app->dist)
+            ;
+          else if (app->filter && !app->dist)
             ;
           else if (app->twobytwo)
             show_twobytwo (app, s, out);
+          else if (app->dist)
+            show_dist (app, &s, out);
           else
             show_structure_type (app, s, out);
         }
@@ -117,6 +500,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_structure_type_t *app = (struct fv_app_find_structure_type_t *) state->input;
   switch (key)
     {
+    case 'd':
+      app->dist = 1;
+      break;
     case 'o':
       app->display_square = display_binary_square_record;
       break;
@@ -143,6 +529,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "congrua+1", OPTION_HIDDEN, "Only show magic squares that have this type"},
   { "twobytwo", '2', 0, OPTION_HIDDEN, "Show the sum of each 2x2 region"},
+  { "dist", 'd', 0, OPTION_HIDDEN, "Show how far we had to iterate (for fives or better)"},
   { 0 }
 };
 
@@ -162,5 +549,6 @@ main (int argc, char **argv)
   app.read_square = read_square_from_stream;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
+  is_magic_square_init ();
   return fituvalu_find_structure_type (&app, stdin, stdout);
 }

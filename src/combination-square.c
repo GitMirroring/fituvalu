@@ -34,21 +34,54 @@ dump_squares (struct fv_app_combination_square_t *app, mpz_t *squares, int num_s
   for (int a = 0; a < num_squares; a++)
     {
       mpz_set (s[0][0], squares[a]);
+      mpz_set_ui (s[0][1], 0);
+      mpz_set_ui (s[0][2], 0);
+      mpz_set_ui (s[1][0], 0);
+      mpz_set_ui (s[1][1], 0);
+      mpz_set_ui (s[1][2], 0);
+      mpz_set_ui (s[2][0], 0);
+      mpz_set_ui (s[2][1], 0);
+      mpz_set_ui (s[2][2], 0);
       for (int b = 0; b < num_squares; b++)
         {
           mpz_set (s[0][1], squares[b]);
+          mpz_set_ui (s[0][2], 0);
+          mpz_set_ui (s[1][0], 0);
+          mpz_set_ui (s[1][1], 0);
+          mpz_set_ui (s[1][2], 0);
+          mpz_set_ui (s[2][0], 0);
+          mpz_set_ui (s[2][1], 0);
+          mpz_set_ui (s[2][2], 0);
           for (int c = 0; c < num_squares; c++)
             {
               mpz_set (s[0][2], squares[c]);
+              mpz_set_ui (s[1][0], 0);
+              mpz_set_ui (s[1][1], 0);
+              mpz_set_ui (s[1][2], 0);
+              mpz_set_ui (s[2][0], 0);
+              mpz_set_ui (s[2][1], 0);
+              mpz_set_ui (s[2][2], 0);
               for (int d = 0; d < num_squares; d++)
                 {
                   mpz_set (s[1][0], squares[d]);
+                  mpz_set_ui (s[1][1], 0);
+                  mpz_set_ui (s[1][2], 0);
+                  mpz_set_ui (s[2][0], 0);
+                  mpz_set_ui (s[2][1], 0);
+                  mpz_set_ui (s[2][2], 0);
                   for (int e = 0; e < num_squares; e++)
                     {
                       mpz_set (s[1][1], squares[e]);
+                      mpz_set_ui (s[1][2], 0);
+                      mpz_set_ui (s[2][0], 0);
+                      mpz_set_ui (s[2][1], 0);
+                      mpz_set_ui (s[2][2], 0);
                       for (int f = 0; f < num_squares; f++)
                         {
                           mpz_set (s[1][2], squares[f]);
+                          mpz_set_ui (s[2][0], 0);
+                          mpz_set_ui (s[2][1], 0);
+                          mpz_set_ui (s[2][2], 0);
                           mpz_add (sum1, s[0][0], s[0][1]);
                           mpz_add (sum1, sum1, s[0][2]);
                           mpz_add (sum2, s[1][0], s[1][1]);
