@@ -153,7 +153,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Cycle the center column to the main diagonal to make a new magic square.",
+  "Cycle the center column to the main diagonal to make a new magic square.\vThis program is only suitable for magic squares of type 6:3.",
   0
 };
 
