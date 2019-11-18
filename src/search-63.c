@@ -67,6 +67,26 @@ struct prec
   mpz_t hi;
 };
 
+//http://www.geeksforgeeks.org/print-all-possible-combinations-of-r-elements-in-a-given-array-of-size-n/
+void combinationUtil (int arr[], int data[], int start, int end,
+                      int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, mpz_t center);
+
+void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, mpz_t center)
+{
+  int data[r];
+  combinationUtil (arr, data, 0, n-1, 0, r, app, recs, num_recs, center);
+}
+static void
+handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs, int num_recs)
+{
+  int *arr = malloc (sizeof (int) * num_recs);
+  //now we try every combination of 3.
+  for (int i = 0; i < num_recs; i++)
+    arr[i] = i;
+  printCombination (arr, num_recs, 3, app, recs, num_recs, n);
+  free (arr);
+}
+
 static void
 generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **recs, int *num_recs)
 {
@@ -96,6 +116,8 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
           mpz_init_set ((*recs)[*num_recs].hi, n);
           mpz_add ((*recs)[*num_recs].hi, (*recs)[*num_recs].hi, twomn);
           (*num_recs)++;
+          if (*num_recs >= 3)
+            handle_progressions (app, n, *recs, *num_recs);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -166,15 +188,6 @@ generate_63_square (struct fv_app_search_63_t *app, mpz_t center, struct prec *o
     }
 }
 
-//http://www.geeksforgeeks.org/print-all-possible-combinations-of-r-elements-in-a-given-array-of-size-n/
-void combinationUtil (int arr[], int data[], int start, int end,
-                      int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, mpz_t center);
-
-void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, mpz_t center)
-{
-  int data[r];
-  combinationUtil (arr, data, 0, n-1, 0, r, app, recs, num_recs, center);
-}
  
 void combinationUtil (int arr[], int data[], int start, int end,
                       int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, mpz_t center)
@@ -191,17 +204,6 @@ void combinationUtil (int arr[], int data[], int start, int end,
       data[index] = arr[i];
       combinationUtil(arr, data, i + 1, end, index + 1, r, app, recs, num_recs, center);
     }
-}
-
-static void
-handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs, int num_recs)
-{
-  int *arr = malloc (sizeof (int) * num_recs);
-  //now we try every combination of 3.
-  for (int i = 0; i < num_recs; i++)
-    arr[i] = i;
-  printCombination (arr, num_recs, 3, app, recs, num_recs, n);
-  free (arr);
 }
 
 static void*
@@ -241,8 +243,6 @@ process_record (void *arg)
         {
           int num_recs = 0;
           generate_progressions (app, n, &recs, &num_recs);
-          if (num_recs >= 3)
-            handle_progressions (app, n, recs, num_recs);
           for (int i = 0; i < num_recs; i++)
             mpz_clears (recs[i].lo, recs[i].hi, NULL);
         }
