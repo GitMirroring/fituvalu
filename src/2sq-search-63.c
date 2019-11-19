@@ -139,6 +139,8 @@ search_for_diff (struct fv_app_2sq_search_616_t *app, mpz_t match, mpz_t *b, mpz
 static int
 pair_search2 (struct fv_app_2sq_search_616_t *app, struct rec *rec, mpz_t *b, mpz_t *c, mpz_t match, mpz_t *middle, mpz_t *sum, FILE *out)
 {
+  if (mpz_even_p (rec->ap[1]))
+    return 0;
   int found = 0;
   mpz_t i, iroot, j, jroot, diff, limiter, targetsum;
   mpz_inits (i, iroot, j, jroot, diff, limiter, targetsum, NULL);
@@ -213,12 +215,13 @@ pair_search2 (struct fv_app_2sq_search_616_t *app, struct rec *rec, mpz_t *b, mp
     }
   mpz_clears (i, iroot, j, jroot, diff, limiter, targetsum, NULL);
   return found;
-  return 0;
 }
 
 static int
 pair_search (struct fv_app_2sq_search_616_t *app, struct rec *rec, mpz_t *b, mpz_t *c, mpz_t *diff, mpz_t *middle, mpz_t *sum, FILE *out)
 {
+  if (mpz_even_p (rec->ap[1]))
+    return 0;
   mpz_sub (*diff, rec->ap[1], rec->ap[0]);
   mpz_cdiv_q_ui (*diff, *diff, 2);
   mpz_add (*middle, rec->ap[0], *diff);

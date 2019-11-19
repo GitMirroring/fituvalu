@@ -58,6 +58,8 @@ create_square (struct fv_app_2sq_search_63_small_t *app, unsigned long long int 
 static void
 search_positive (struct fv_app_2sq_search_63_small_t *app, unsigned long long int match, unsigned long long (*p)[3])
 {
+  if ((*p)[1] % 2 == 0)
+    return;
   unsigned long long int sum = (*p)[0] + (*p)[1] + (*p)[2];
   unsigned long long int i = match;
   unsigned long long int iroot = sqrtl (i);
@@ -375,6 +377,8 @@ search_positive3(struct fv_app_2sq_search_63_small_t *app, unsigned long long (*
 static void
 search_negative (struct fv_app_2sq_search_63_small_t *app, unsigned long long match, unsigned long long (*p)[3])
 {
+  if ((*p)[1] % 2 == 0)
+    return;
   unsigned long long int i = 4;
   unsigned long long int iroot = 2;
   unsigned long long int limiter = match * 2;
