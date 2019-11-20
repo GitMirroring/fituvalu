@@ -1,0 +1,147 @@
+/* Copyright (C) 2019 Ben Asselstine
+   
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+   
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+   
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <http://www.gnu.org/licenses/>. */
+#define _GNU_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <argp.h>
+#include <gmp.h>
+#include "magicsquareutil.h"
+
+struct fv_app_gen_63_center_t
+{
+  FILE *infile;
+  int in_binary;
+  int num_columns;
+  mpz_t *divisors;
+  int num_divisors;
+};
+
+static void
+gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+{
+  ssize_t read;
+  char *line = NULL;
+  char *orig_line;
+  size_t len = 0;
+  char *sav;
+  mpz_t i, limit;
+  mpz_inits (i, limit, NULL);
+  int count = 0;
+  while (1)
+    {
+      read = fv_getline (&line, &len, app->infile);
+      if (read == -1)
+        break;
+      mpz_set_str (i, line, 10);
+      if (mpz_divisible_ui_p (i, 2))
+        continue;
+      if (mpz_divisible_ui_p (i, 3))
+        continue;
+      if (mpz_perfect_square_p (i))
+        continue;
+      mpz_sqrt (limit, i);
+      count = 0;
+      for (int j = 0; j < app->num_divisors; j++)
+        {
+          if (mpz_cmp (app->divisors[j], limit) > 0)
+            break;
+          if (mpz_divisible_p (i, app->divisors[j]))
+            {
+              count++;
+              if (count >= 3)
+                break;
+            }
+        }
+      if (count >= 3)
+        fprintf (out, "%s", line);
+    }
+  mpz_clears (i, limit, NULL);
+  if (line)
+    free (line);
+  return;
+}
+
+
+static error_t
+parse_opt (int key, char *arg, struct argp_state *state)
+{
+  struct fv_app_gen_63_center_t *app = (struct fv_app_gen_63_center_t *) state->input;
+  char *end = NULL;
+  switch (key)
+    {
+    case ARGP_KEY_ARG:
+      app->infile = fopen (arg, "r");
+      if (app->infile == NULL)
+        argp_error (state, "could not open `%s' for reading", arg);
+      break;
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
+    case ARGP_KEY_FINI:
+      break;
+    }
+  return 0;
+}
+
+extern char *prime_numbers[];
+int
+fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+{
+  mpz_t num;
+  mpz_init (num);
+  char **n = prime_numbers;
+  while (*n != 0)
+    {
+      mpz_set_str (num, *n, 10);
+      if (mpz_cmp_ui (num, 2) != 0 && mpz_cmp_ui (num, 3) != 0)
+        {
+          app->divisors =
+            realloc (app->divisors, (app->num_divisors + 1) * sizeof (mpz_t));
+          mpz_init_set (app->divisors[app->num_divisors], num);
+          app->num_divisors++;
+        }
+      *n++;
+    }
+  mpz_clear (num);
+  gen_63_center (app, out);
+  return 0;
+}
+
+static struct argp_option
+options[] =
+{
+  { 0 }
+};
+
+static struct argp
+argp =
+{
+  options, parse_opt, "[FILE]",
+  "Generate center cells suitable for magic squares of type 6:3.  Odd numbers are passed in on the standard input or FILE and the suitable ones are shown.",
+  0
+};
+
+int
+main (int argc, char **argv)
+{
+  struct fv_app_gen_63_center_t app;
+  memset (&app, 0, sizeof (app));
+  app.infile = stdin;
+  argp_parse (&argp, argc, argv, 0, 0, &app);
+  return fituvalu_gen_63_center (&app, stdout);
+}
+
