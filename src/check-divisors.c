@@ -27,6 +27,7 @@ struct fv_app_check_divisors_t
   int num_columns;
   int *divisors;
   int num_divisors;
+  int any;
 };
 
 int default_divisors[] = 
@@ -82,10 +83,28 @@ binary_check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
         break;
       for (int j = 0; j < app->num_columns; j++)
         {
-          if (check (app, &vec[j]))
+          if (app->any)
             {
-              disp_record (vec, app->num_columns, out);
-              break;
+              for (int i = 0; i < app->num_divisors; i++)
+                {
+                  if (mpz_divisible_ui_p (vec[j], app->divisors[i]))
+                    {
+                      mpz_t a;
+                      mpz_init (a);
+                      mpz_set_ui (a, app->divisors[i]);
+                      display_binary_number (&a, out);
+                      mpz_clear (a);
+                      disp_record (vec, app->num_columns, out);
+                    }
+                }
+            }
+          else
+            {
+              if (check (app, &vec[j]))
+                {
+                  disp_record (vec, app->num_columns, out);
+                  break;
+                }
             }
         }
     }
@@ -113,8 +132,22 @@ check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
            l = strtok_r (NULL, ",\n", &sav))
         {
           mpz_set_str (i, l, 10);
-          if (check (app, &i))
-            fprintf (out, "%s", orig_line);
+          if (app->any)
+            {
+              for (int j = 0; j < app->num_divisors; j++)
+                {
+                  if (mpz_divisible_ui_p (i, app->divisors[j]))
+                    {
+                      fprintf (out, "%llu, ", app->divisors[j]);
+                      fprintf (out, "%s", orig_line);
+                    }
+                }
+            }
+          else
+            {
+              if (check (app, &i))
+                fprintf (out, "%s", orig_line);
+            }
         }
       free (orig_line);
     }
@@ -132,6 +165,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'a':
+      app->any = 1;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -192,6 +228,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "num-columns", 'n', "NUM", 0, "How many columns there are in a record (with -i)"},
+  { "any", 'a', 0, 0, "Show any matching divisors"},
   { 0 }
 };
 
