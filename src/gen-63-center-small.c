@@ -47,7 +47,7 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       if (read == -1)
         break;
       i = strtoull (line, &end, 10);
-      if (end == NULL || *end != '\0')
+      if (end == NULL || *end != '\n')
         continue;
       if (i % 2 == 0)
         continue;
@@ -90,6 +90,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
             argp_error (state, "invalid value `%s' for --match option", arg);
           app->minimum_matching_divisors = n;
         }
+      break;
     case ARGP_KEY_ARG:
       app->infile = fopen (arg, "r");
       if (app->infile == NULL)

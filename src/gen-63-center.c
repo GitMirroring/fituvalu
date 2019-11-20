@@ -77,6 +77,25 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
                 break;
             }
         }
+      //our static list ran out, let's just use probabilistic primes.
+      if (mpz_cmp (app->divisors[app->num_divisors-1], limit) <= 0 &&
+          count < app->minimum_matching_divisors)
+        {
+          mpz_t p;
+          mpz_init (p);
+          mpz_set (p, app->divisors[app->num_divisors-1]);
+          while (mpz_cmp (p, limit) <= 0)
+            {
+              if (mpz_divisible_p (i, p))
+                {
+                  count++;
+                  if (count >= app->minimum_matching_divisors)
+                    break;
+                }
+              mpz_nextprime (p, p);
+            }
+          mpz_clear (p);
+        }
       if (count >= app->minimum_matching_divisors)
         {
           if (app->out_binary)
@@ -105,6 +124,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
             argp_error (state, "invalid value `%s' for --match option", arg);
           app->minimum_matching_divisors = n;
         }
+      break;
     case 'i':
       app->in_binary = 1;
       break;
