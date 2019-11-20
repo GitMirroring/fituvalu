@@ -26,6 +26,7 @@ pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 int max_recs = 1000;
 struct fv_app_search_63_t
 {
+  int in_binary;
   int num_args;
   int threads;
   int from_stdin;
@@ -224,6 +225,16 @@ process_record (void *arg)
       if (app->threads > 1)
         pthread_mutex_lock (&read_lock);
 
+      if (app->in_binary)
+        {
+          ssize_t read = mpz_inp_raw (n, app->infile);
+          if (!read)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+            }
+        }
+      else
         {
           ssize_t read = fv_getline (&line, &len, app->infile);
           if (read == -1)
@@ -233,13 +244,12 @@ process_record (void *arg)
               break;
             }
           mpz_set_str (num, line, 10);
-          mpz_set (n, num);
         }
+      mpz_set (n, num);
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
-      //if (!mpz_perfect_square_p (n))
         {
           int num_recs = 0;
           generate_progressions (app, n, &recs, &num_recs);
@@ -268,6 +278,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case 'i':
+      app->in_binary = 1;
+      break;
     case 'o':
       app->display_square = display_binary_square_record;
       break;
@@ -297,6 +310,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { 0 }

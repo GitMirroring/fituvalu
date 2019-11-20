@@ -25,9 +25,11 @@ struct fv_app_gen_63_center_t
 {
   FILE *infile;
   int in_binary;
+  int out_binary;
   int num_columns;
   mpz_t *divisors;
   int num_divisors;
+  int minimum_matching_divisors;
 };
 
 static void
@@ -43,10 +45,19 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
   int count = 0;
   while (1)
     {
-      read = fv_getline (&line, &len, app->infile);
-      if (read == -1)
-        break;
-      mpz_set_str (i, line, 10);
+      if (app->in_binary)
+        {
+          read = mpz_inp_raw (i, app->infile);
+          if (!read)
+            break;
+        }
+      else
+        {
+          read = fv_getline (&line, &len, app->infile);
+          if (read == -1)
+            break;
+          mpz_set_str (i, line, 10);
+        }
       if (mpz_divisible_ui_p (i, 2))
         continue;
       if (mpz_divisible_ui_p (i, 3))
@@ -62,19 +73,23 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
           if (mpz_divisible_p (i, app->divisors[j]))
             {
               count++;
-              if (count >= 3)
+              if (count >= app->minimum_matching_divisors)
                 break;
             }
         }
-      if (count >= 3)
-        fprintf (out, "%s", line);
+      if (count >= app->minimum_matching_divisors)
+        {
+          if (app->out_binary)
+            display_binary_number (&i, out);
+          else
+            fprintf (out, "%s", line);
+        }
     }
   mpz_clears (i, limit, NULL);
   if (line)
     free (line);
   return;
 }
-
 
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
@@ -83,6 +98,19 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'm':
+        {
+          long long n = strtoull (arg, &end, 10);
+          if (end == NULL || *end != '\0' || n <= 0)
+            argp_error (state, "invalid value `%s' for --match option", arg);
+          app->minimum_matching_divisors = n;
+        }
+    case 'i':
+      app->in_binary = 1;
+      break;
+    case 'o':
+      app->out_binary = 1;
+      break;
     case ARGP_KEY_ARG:
       app->infile = fopen (arg, "r");
       if (app->infile == NULL)
@@ -124,6 +152,9 @@ fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
 static struct argp_option
 options[] =
 {
+  { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
+  { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
+  { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { 0 }
 };
 
@@ -131,7 +162,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Generate center cells suitable for magic squares of type 6:3.  Odd numbers are passed in on the standard input or FILE and the suitable ones are shown.",
+  "Generate center cells suitable for magic squares of type 6:3.  Odd numbers are passed in on the standard input or FILE and the suitable ones are shown.\vIncoming numbers are generated with `seq 1 2 10000`, etc.",
   0
 };
 
@@ -141,6 +172,7 @@ main (int argc, char **argv)
   struct fv_app_gen_63_center_t app;
   memset (&app, 0, sizeof (app));
   app.infile = stdin;
+  app.minimum_matching_divisors = 3;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_gen_63_center (&app, stdout);
 }
