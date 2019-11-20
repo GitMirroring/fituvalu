@@ -239,7 +239,7 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
-      if (!mpz_perfect_square_p (n))
+      //if (!mpz_perfect_square_p (n))
         {
           int num_recs = 0;
           generate_progressions (app, n, &recs, &num_recs);

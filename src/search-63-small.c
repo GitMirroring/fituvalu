@@ -222,7 +222,7 @@ process_record (void *arg)
           n % 397 == 0)
           */
         {
-          if (!small_is_square (n))
+          //if (!small_is_square (n))
             {
               //struct prec *recs = NULL;
               int num_recs = 0;
