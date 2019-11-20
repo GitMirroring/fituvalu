@@ -162,7 +162,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Generate center cells suitable for magic squares of type 6:3.  Odd numbers are passed in on the standard input or FILE and the suitable ones are shown.\vIncoming numbers are generated with `seq 1 2 10000`, etc.",
+  "Generate center cells suitable for magic squares of type 6:3.  Odd numbers are passed in on the standard input or FILE and the suitable ones are shown.\vIncoming numbers are generated with `seq 1 2 10000`, etc.  The `search-63' program is suitable for passing this program's output to.",
   0
 };
 
