@@ -19,6 +19,9 @@
 #include <math.h>
 #include <argp.h>
 #include <gmp.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <time.h>
 #include "magicsquareutil.h"
 
 struct fv_app_gen_63_center_t
@@ -41,13 +44,32 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
   char *end = NULL;
   unsigned long long int i, limit;
   int count = 0;
+  int num_lines = 0;
+  const int max_num_lines = 10000000;
+          
+  char fname[32];
+  snprintf (fname, sizeof (fname), "/tmp/%s.%d",
+            "gen-63-center-small", getpid ());
   while (1)
     {
       read = fv_getline (&line, &len, app->infile);
       if (read == -1)
         break;
+      num_lines++;
+      if (num_lines == max_num_lines)
+        {
+          FILE *fp = fopen (fname, "a");
+          if (fp)
+            {
+              fprintf (fp, "%lu, %s", time (NULL), line);
+              fclose (fp);
+            }
+          num_lines = 0;
+        }
       i = strtoull (line, &end, 10);
       if (end == NULL || *end != '\n')
+        continue;
+      if (i % 24 != 1)
         continue;
       if (i % 2 == 0)
         continue;
@@ -71,6 +93,7 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       if (count >= app->minimum_matching_divisors)
         fprintf (out, "%s", line);
     }
+  remove (fname);
   if (line)
     free (line);
   return;

@@ -40,8 +40,8 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
   char *orig_line;
   size_t len = 0;
   char *sav;
-  mpz_t i, limit;
-  mpz_inits (i, limit, NULL);
+  mpz_t i, limit, r;
+  mpz_inits (i, limit, r, NULL);
   int count = 0;
   while (1)
     {
@@ -58,6 +58,9 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             break;
           mpz_set_str (i, line, 10);
         }
+      mpz_mod_ui (r, i, 24);
+      if (mpz_cmp_ui (r, 1) != 0)
+        continue;
       if (mpz_divisible_ui_p (i, 2))
         continue;
       if (mpz_divisible_ui_p (i, 3))
@@ -104,7 +107,7 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             fprintf (out, "%s", line);
         }
     }
-  mpz_clears (i, limit, NULL);
+  mpz_clears (i, limit, r, NULL);
   if (line)
     free (line);
   return;
