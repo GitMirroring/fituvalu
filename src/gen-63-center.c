@@ -61,8 +61,6 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       mpz_mod_ui (r, i, 24);
       if (mpz_cmp_ui (r, 1) != 0)
         continue;
-      if (mpz_divisible_ui_p (i, 2))
-        continue;
       if (mpz_divisible_ui_p (i, 3))
         continue;
       if (mpz_perfect_square_p (i))
