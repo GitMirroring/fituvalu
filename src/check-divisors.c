@@ -28,6 +28,7 @@ struct fv_app_check_divisors_t
   int *divisors;
   int num_divisors;
   int any;
+  int invert;
 };
 
 int default_divisors[] = 
@@ -132,7 +133,7 @@ check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
            l = strtok_r (NULL, ",\n", &sav))
         {
           mpz_set_str (i, l, 10);
-          if (app->any)
+          if (app->any && !app->invert)
             {
               for (int j = 0; j < app->num_divisors; j++)
                 {
@@ -140,13 +141,34 @@ check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
                     {
                       fprintf (out, "%llu, ", app->divisors[j]);
                       fprintf (out, "%s", orig_line);
+                      fflush (out);
                     }
+                }
+            }
+          else if (app->any && app->invert)
+            {
+              int found = 0;
+              for (int j = 0; j < app->num_divisors; j++)
+                {
+                  if (mpz_divisible_ui_p (i, app->divisors[j]))
+                    {
+                      found = 1;
+                      break;
+                    }
+                }
+              if (!found)
+                {
+                  fprintf (out, "%s", orig_line);
+                  fflush (out);
                 }
             }
           else
             {
               if (check (app, &i))
-                fprintf (out, "%s", orig_line);
+                {
+                  fprintf (out, "%s", orig_line);
+                  fflush (out);
+                }
             }
         }
       free (orig_line);
@@ -165,6 +187,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'v':
+      app->invert = 1;
+      break;
     case 'a':
       app->any = 1;
       break;
@@ -229,6 +254,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "num-columns", 'n', "NUM", 0, "How many columns there are in a record (with -i)"},
   { "any", 'a', 0, 0, "Show any matching divisors"},
+  { "invert", 'v', 0, OPTION_HIDDEN, ""},
   { 0 }
 };
 
