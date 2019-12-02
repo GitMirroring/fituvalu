@@ -12,16 +12,19 @@
    
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>. */
+
 #include <stdio.h>
 #include <argp.h>
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include <error.h>
 #include "magicsquareutil.h"
 
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
+
 
 int max_recs = 1000;
 struct fv_app_search_63_t
@@ -33,6 +36,7 @@ struct fv_app_search_63_t
   FILE *infile;
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  int debug;
 };
 
 
@@ -80,6 +84,8 @@ void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, 
 static void
 handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs, int num_recs)
 {
+  if (app->debug)
+    error (0, 0, "Checking %d progressions", num_recs);
   int *arr = malloc (sizeof (int) * num_recs);
   //now we try every combination of 3.
   for (int i = 0; i < num_recs; i++)
@@ -278,6 +284,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case 'd':
+      app->debug = 1;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -313,6 +322,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "debug", 'd', 0, OPTION_HIDDEN, "Show extra information while running"},
   { 0 }
 };
 
