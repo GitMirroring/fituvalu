@@ -32,6 +32,7 @@ struct fv_app_gen_63_center_t
   mpz_t *known;
   int num_known;
   int minimum_matching_divisors;
+  int check_known_multiples;
 };
 
 static int
@@ -116,7 +117,7 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       if (count < app->minimum_matching_divisors)
         continue;
 
-      if (!is_known_multiple (app, &i))
+      if (!is_known_multiple (app, &i) || !app->check_known_multiples)
         {
           if (app->out_binary)
             display_binary_number (&i, out);
