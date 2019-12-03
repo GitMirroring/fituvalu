@@ -90,6 +90,9 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
         continue;
       if (i % 3 == 0)
         continue;
+      int imod10 = i % 10;
+      if (imod10 == 3 || imod10 == 7)
+        continue;
       if (small_is_square (i))
         continue;
       limit = sqrtl (i);
