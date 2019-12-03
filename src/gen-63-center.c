@@ -29,8 +29,24 @@ struct fv_app_gen_63_center_t
   int num_columns;
   mpz_t *divisors;
   int num_divisors;
+  mpz_t *known;
+  int num_known;
   int minimum_matching_divisors;
 };
+
+static int
+is_known_multiple (struct fv_app_gen_63_center_t *app, mpz_t *num)
+{
+  for (int i = 0; i < app->num_known; i++)
+    {
+      //precisely matching knowns go through
+      if (mpz_cmp (*num, app->known[i]) <= 0)
+        return 0;
+      if (mpz_divisible_p (*num, app->known[i]))
+        return 1;
+    }
+  return 0;
+}
 
 static void
 gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
@@ -97,7 +113,10 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             }
           mpz_clear (p);
         }
-      if (count >= app->minimum_matching_divisors)
+      if (count < app->minimum_matching_divisors)
+        continue;
+
+      if (!is_known_multiple (app, &i))
         {
           if (app->out_binary)
             display_binary_number (&i, out);
@@ -146,9 +165,31 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
+extern char *known_63_centers[];
+static void
+load_known_centers (struct fv_app_gen_63_center_t *app)
+{
+  mpz_t num;
+  mpz_init (num);
+  char **n = known_63_centers;
+  while (*n != 0)
+    {
+      mpz_set_str (num, *n, 10);
+      if (mpz_cmp_ui (num, 2) != 0 && mpz_cmp_ui (num, 3) != 0)
+        {
+          app->known =
+            realloc (app->known, (app->num_known + 1) * sizeof (mpz_t));
+          mpz_init_set (app->known[app->num_known], num);
+          app->num_known++;
+        }
+      *n++;
+    }
+  mpz_clear (num);
+}
+
 extern char *prime_numbers[];
-int
-fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+static void
+load_primes (struct fv_app_gen_63_center_t *app)
 {
   mpz_t num;
   mpz_init (num);
@@ -166,6 +207,13 @@ fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       *n++;
     }
   mpz_clear (num);
+}
+
+int
+fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+{
+  load_primes (app);
+  load_known_centers (app);
   gen_63_center (app, out);
   return 0;
 }

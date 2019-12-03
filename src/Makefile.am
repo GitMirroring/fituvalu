@@ -463,10 +463,10 @@ search_63_small_LDADD = -lm libmagicsquareutil.la -lpthread
 search_63_SOURCES = search-63.c
 search_63_LDADD = -lm libmagicsquareutil.la -lpthread
 
-gen_63_center_SOURCES = gen-63-center.c prime-numbers.c
+gen_63_center_SOURCES = gen-63-center.c prime-numbers.c known-63-centers.c
 gen_63_center_LDADD = -lm libmagicsquareutil.la -lpthread
 
-gen_63_center_small_SOURCES = gen-63-center-small.c prime-numbers.c
+gen_63_center_small_SOURCES = gen-63-center-small.c prime-numbers.c known-63-centers.c
 gen_63_center_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp
