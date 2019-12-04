@@ -30,6 +30,7 @@ struct fv_app_search_63_t
   int threads;
   FILE *infile;
   FILE *out;
+  int in_binary;
 };
 
 
@@ -199,6 +200,17 @@ process_record (void *arg)
       if (app->threads > 1)
         pthread_mutex_lock (&read_lock);
 
+      if (app->in_binary)
+        {
+          size_t r = fread (&num, sizeof (num), 1, app->infile);
+          if (r == 0)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+              break;
+            }
+        }
+      else
         {
           ssize_t read = fv_getline (&line, &len, app->infile);
           if (read == -1)
@@ -208,19 +220,12 @@ process_record (void *arg)
               break;
             }
           num = strtoull (line, &end, 10);
-          n = num;
         }
+      n = num;
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
-      /*
-      if (n % 5 == 0 || n % 17 == 0 || n % 29 == 0 ||
-          n % 37 == 0 || n % 41 == 0 || n % 61 == 0 ||
-          n % 73 == 0 || n % 89 == 0 || n % 97 == 0 ||
-          n % 149 == 0 || n % 173 == 0 || n % 241 == 0 ||
-          n % 397 == 0)
-          */
         {
           //if (!small_is_square (n))
             {
@@ -252,6 +257,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case 'i':
+      app->in_binary = 1;
+      break;
     case ARGP_KEY_ARG:
       if (app->num_args == 2)
         argp_error (state, "too many arguments");
@@ -279,6 +287,7 @@ static struct argp_option
 options[] =
 {
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { 0 }
 };
 
