@@ -22,12 +22,15 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <time.h>
+#include <pthread.h>
 #include "magicsquareutil.h"
+
+pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
 struct fv_app_gen_63_center_t
 {
   FILE *infile;
-  int in_binary;
   int out_binary;
   int num_columns;
   unsigned long long int *divisors;
@@ -36,7 +39,35 @@ struct fv_app_gen_63_center_t
   int num_known;
   int minimum_matching_divisors;
   int check_known_multiples;
+  int threads;
+  int progress;
+  FILE *out;
 };
+
+struct thread_data_t
+{
+  void *data;
+};
+
+static void
+run_threads (void *data, int num_threads, void* (*func)(void*))
+{
+  int retval;
+  pthread_t threads[num_threads];
+  struct thread_data_t param[num_threads];
+  for (int i = 0; i < num_threads; i++)
+    {
+      param[i].data = data;
+      //run process_perfect_square
+      if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
+        {
+          fprintf (stderr, "can't create a thread!\n");
+          return;
+        }
+    }
+  for (int i = 0; i < num_threads; i++)
+    pthread_join (threads[i], NULL);
+}
 
 static int
 is_known_multiple (struct fv_app_gen_63_center_t *app, unsigned long long *num)
@@ -52,9 +83,12 @@ is_known_multiple (struct fv_app_gen_63_center_t *app, unsigned long long *num)
   return 0;
 }
 
-static void
-gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+static void*
+process_record (void *arg)
 {
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_gen_63_center_t *app =
+    (struct fv_app_gen_63_center_t *) param->data;
   ssize_t read;
   char *line = NULL;
   size_t len = 0;
@@ -69,21 +103,34 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             "gen-63-center-small", getpid ());
   while (1)
     {
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
       read = fv_getline (&line, &len, app->infile);
       if (read == -1)
-        break;
-      num_lines++;
-      if (num_lines == max_num_lines)
         {
-          FILE *fp = fopen (fname, "a");
-          if (fp)
-            {
-              fprintf (fp, "%lu, %s", time (NULL), line);
-              fclose (fp);
-            }
-          num_lines = 0;
+          if (app->threads > 1)
+            pthread_mutex_unlock (&read_lock);
+          break;
         }
-      i = strtoull (line, &end, 10);
+      if (app->progress)
+        {
+          num_lines++;
+          if (num_lines == max_num_lines)
+            {
+              FILE *fp = fopen (fname, "a");
+              if (fp)
+                {
+                  fprintf (fp, "%lu, %s", time (NULL), line);
+                  fclose (fp);
+                }
+              num_lines = 0;
+            }
+        }
+      char *l = strdup (line);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+      i = strtoull (l, &end, 10);
+      free (l);
       if (end == NULL || *end != '\n')
         continue;
       if (i % 24 != 1)
@@ -112,12 +159,19 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
         continue;
         
       if (!is_known_multiple (app, &i) || !app->check_known_multiples)
-        fprintf (out, "%s", line);
+        {
+          pthread_mutex_lock (&display_lock);
+          if (app->out_binary)
+            fwrite (&i, sizeof (i), 1, app->out);
+          else
+            fprintf (app->out, "%s", line);
+          pthread_mutex_unlock (&display_lock);
+        }
     }
   remove (fname);
   if (line)
     free (line);
-  return;
+  return NULL;
 }
 
 static error_t
@@ -127,6 +181,15 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'o':
+      app->out_binary = 1;
+      break;
+    case 'p':
+      app->progress = 1;
+      break;
+    case 't':
+      app->threads = atoi (arg);
+      break;
     case 'm':
         {
           long long n = strtoull (arg, &end, 10);
@@ -142,8 +205,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
-      break;
-    case ARGP_KEY_FINI:
       break;
     }
   return 0;
@@ -194,17 +255,20 @@ load_known_centers (struct fv_app_gen_63_center_t *app)
 }
 
 int
-fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app)
 {
   load_primes (app);
   load_known_centers (app);
-  gen_63_center (app, out);
+  run_threads (app, app->threads, process_record);
   return 0;
 }
 
 static struct argp_option
 options[] =
 {
+  { "out-binary", 'o', 0, 0, "Output raw unsigned long longs instead of text"},
+  { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
   { 0 }
 };
@@ -222,9 +286,11 @@ main (int argc, char **argv)
 {
   struct fv_app_gen_63_center_t app;
   memset (&app, 0, sizeof (app));
+  app.threads = 1;
   app.infile = stdin;
+  app.out = stdout;
   app.minimum_matching_divisors = 3;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_gen_63_center (&app, stdout);
+  return fituvalu_gen_63_center (&app);
 }
 
