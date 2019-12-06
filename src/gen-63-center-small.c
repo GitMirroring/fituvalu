@@ -146,6 +146,8 @@ process_record (void *arg)
       count = 0;
       for (int j = 0; j < app->num_divisors; j++)
         {
+          if (count <= 1 && j > limit) // a way to short-circuit some probably useless checks
+            break;
           if (app->divisors[j] > limit)
             break;
           if (i % app->divisors[j] == 0)
