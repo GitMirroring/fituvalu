@@ -126,11 +126,10 @@ process_record (void *arg)
               num_lines = 0;
             }
         }
-      char *l = strdup (line);
+      unsigned long long int ii = strtoull (line, &end, 10);
+      i = ii;
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
-      i = strtoull (l, &end, 10);
-      free (l);
       if (end == NULL || *end != '\n')
         continue;
       if (i % 24 != 1)
@@ -167,6 +166,7 @@ process_record (void *arg)
             fwrite (&i, sizeof (i), 1, app->out);
           else
             fprintf (app->out, "%s", line);
+          fflush (app->out);
           pthread_mutex_unlock (&display_lock);
         }
     }
