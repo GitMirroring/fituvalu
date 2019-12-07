@@ -442,7 +442,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "COORD1 COORD2 COORD3 COORD4 COORD5",
-  "Make an unfilled 3x3 magic square with 5 perfect squares by giving it a series of 3 square progressions on the standard input.   Put the 5 perfect squares in COORD1..5.  The program iterates over pairs of squares to find two squares that have the correct difference.\vMULT can be 1 or 2.  The `fill-square' program uses the results of this program as its input.",
+  "Make an unfilled 3x3 magic square with 5 perfect squares by giving it a series of 3 square progressions on the standard input.   Put the 5 perfect squares in COORD1..5.  The program iterates over pairs of squares to find two squares that have the correct difference.\vMULT can be 1 or 2.  The `fill-square' program uses the results of this program as its input.  COORD4 and COORD5 appear in descending order.",
   0
 };
 
