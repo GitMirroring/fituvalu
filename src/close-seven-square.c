@@ -158,7 +158,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'n':
       app->negative = 1;
       break;
-    case 'e':
+    case 'f':
       app->dist = 0;
       break;
     case 'i':
@@ -176,7 +176,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "negative", 'n', 0, 0, "Treat negative numbers as positive"},
-  { "exponent", 'e', 0, 0, "Show closeness to square as a fraction"},
+  { "fraction", 'f', 0, 0, "Show the remainder"},
   { 0 },
 };
 
