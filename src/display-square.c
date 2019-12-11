@@ -28,23 +28,28 @@ struct fv_app_display_square_t
   int number_line;
   int cr_no_lf;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
-  int nohat;
+  int hat;
 };
 
 static int
-get_width (int nohat, mpz_t i)
+get_width (int hat, mpz_t i)
 {
   int ret = 0;
-  if (mpz_perfect_square_p (i) && !nohat)
-    {
-      mpz_t root;
-      mpz_init (root);
-      mpz_sqrt (root, i);
-      ret = mpz_sizeinbase (i, 10) + 2 + 1;
-      mpz_clear (root);
-    }
+  if (!hat)
+    ret = mpz_sizeinbase (i, 10) + 3;
   else
-    ret = mpz_sizeinbase (i, 10) + 2;
+    {
+      if (mpz_perfect_square_p (i))
+        {
+          mpz_t root;
+          mpz_init (root);
+          mpz_sqrt (root, i);
+          ret = mpz_sizeinbase (i, 10) + 2 + 1;
+          mpz_clear (root);
+        }
+      else
+        ret = mpz_sizeinbase (i, 10) + 3;
+    }
   return ret;
 }
 
@@ -56,7 +61,7 @@ get_width_of_widest_cell (struct fv_app_display_square_t *app, mpz_t a[3][3])
     {
       for (int j = 0; j < 3; j++)
         {
-          int width = get_width (app->nohat, a[i][i]);
+          int width = get_width (app->hat, a[i][j]);
           if (width > widest)
             widest = width;
         }
@@ -93,13 +98,13 @@ get_magic_number_string (mpz_t a[3][3])
 }
 
 static char *
-get_number_string (int nohat, mpz_t i, int width)
+get_number_string (int hat, mpz_t i, int width)
 {
   char s[32768];
   /* FIXME, it's an unfortunate limit */
   memset (s, 0, sizeof (s));
   memset (s, ' ', width);
-  if (mpz_perfect_square_p (i) && !nohat)
+  if (mpz_perfect_square_p (i) && hat)
     {
       mpz_t root;
       mpz_init (root);
@@ -120,7 +125,7 @@ get_number_string (int nohat, mpz_t i, int width)
           char *buf = malloc (mpz_sizeinbase (i, 10) + 2);
           mpz_get_str (buf, 10, i);
           int length = mpz_sizeinbase (i, 10) + 1;
-          int place = (width - length) / 2;
+          int place = ceil ((width - length) / 2.0);
           strncpy (&s[place], buf, strlen (buf));
           free (buf);
         }
@@ -128,9 +133,9 @@ get_number_string (int nohat, mpz_t i, int width)
         {
           char *buf = malloc (mpz_sizeinbase (i, 10) + 2);
           mpz_get_str (buf, 10, i);
-          int length = mpz_sizeinbase (i, 10) + 1;
-          int place = (width - length) / 2;
-          strncpy (&s[place + 1], buf, strlen (buf));
+          int length = strlen (buf);
+          int place = ceil ((width - length) / 2.0);
+          strncpy (&s[place + 1 - 1], buf, strlen (buf));
           free (buf);
         }
     }
@@ -144,7 +149,7 @@ display_row (struct fv_app_display_square_t *app, int width, mpz_t a[3][3], int 
   for (int i = 0; i < width * 3; i++)
     if (i % width == 0)
       {
-        char *num = get_number_string (app->nohat, a[row][count], width-1);
+        char *num = get_number_string (app->hat, a[row][count], width-1);
         fprintf (out, "|%s", num);
         free (num);
         count++;
@@ -214,28 +219,28 @@ static int
 get_widest_sum (struct fv_app_display_square_t *app, mpz_t row1, mpz_t row2, mpz_t row3, mpz_t col1, mpz_t col2, mpz_t col3, mpz_t diag1, mpz_t diag2)
 {
   int width = 0;
-  int w = get_width (app->nohat, row1);
+  int w = get_width (app->hat, row1);
   if (w > width)
     width = w;
-  w = get_width (app->nohat, row2);
+  w = get_width (app->hat, row2);
   if (w > width)
     width = w;
-  w = get_width (app->nohat, row3);
+  w = get_width (app->hat, row3);
   if (w > width)
     width = w;
-  w = get_width (app->nohat, col1);
+  w = get_width (app->hat, col1);
   if (w > width)
     width = w;
-  w = get_width (app->nohat, col2);
+  w = get_width (app->hat, col2);
   if (w > width)
     width = w;
-  w = get_width (app->nohat, col3);
+  w = get_width (app->hat, col3);
   if (w > width)
     width = w;
-  w = get_width (app->nohat, diag1);
+  w = get_width (app->hat, diag1);
   if (w > width)
     width = w;
-  w = get_width (app->nohat, diag2);
+  w = get_width (app->hat, diag2);
   if (w > width)
     width = w;
   return width;
@@ -285,13 +290,13 @@ display_broken_square (struct fv_app_display_square_t *app, mpz_t a[3][3], FILE 
   display_row (app, width, a, 2, out, buf);
   free (buf);
   display_row_border (width, out);
-  buf = get_number_string (app->nohat, col1, width-1);
+  buf = get_number_string (app->hat, col1, width-1);
   fprintf (out, " %s", buf);
   free (buf);
-  buf = get_number_string (app->nohat, col2, width-1);
+  buf = get_number_string (app->hat, col2, width-1);
   fprintf (out, " %s", buf);
   free (buf);
-  buf = get_number_string (app->nohat, col3, width-1);
+  buf = get_number_string (app->hat, col3, width-1);
   fprintf (out, " %s", buf);
   free (buf);
   buf = get_num_space_str (2, diag1);
@@ -446,7 +451,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->magic_number = 2;
       break;
     case 'h':
-      app->nohat = 1;
+      app->hat = 0;
       break;
     case '3':
       app->csvthree = 1;
@@ -502,6 +507,7 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.magic_number = 1;
   app.read_square = read_square_from_stream;
+  app.hat = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   is_magic_square_init ();
   return fituvalu_display_square (&app, stdin);
