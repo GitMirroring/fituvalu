@@ -122,7 +122,8 @@ process_record (void *arg)
       unsigned long long int distance = s[1][1] - s[2][0];
       unsigned long long int twodistance = distance * 2;
 
-      unsigned long long int sum = s[2][0] + s[1][1] + s[0][2];
+      unsigned long long int sum = s[2][0] + s[1][1];
+      sum = sum + s[0][2];
   
       //iterate over s[2][1], proceeding downwards
       s[2][1] = sum;
@@ -139,7 +140,7 @@ process_record (void *arg)
         {
           if (root <= 0)
             break;
-          if (twodistance > s[2][1])
+          if (twodistance > s[2][1]) //sorry, s[1][2] can't be negative
             break;
           s[1][2] = s[2][1] - twodistance;
 
@@ -175,7 +176,8 @@ process_record (void *arg)
             }
           if (small_is_square2 (s[1][2], &diffroot) && check)
             {
-              s[2][2] = sum - s[2][1] - s[2][0];
+              s[2][2] = sum - s[2][1];
+              s[2][2] = s[2][2] - s[2][0];
               if (small_is_square2 (s[2][2], &diffroot))
                 {
                   unsigned long long int sum_minus_middle = sum - s[1][1];
