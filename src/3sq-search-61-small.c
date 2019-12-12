@@ -15,6 +15,7 @@ struct fv_app_3sq_search_61_small_t
   int threads;
   int numargs;
   FILE *infile;
+  int in_binary;
 };
 
 int
@@ -26,60 +27,45 @@ small_is_square2 (unsigned long long num, long double *root)
    return 0;
 }
 
-static void
-create_square (struct fv_app_3sq_search_61_small_t *app, unsigned long long int (*p)[3], unsigned long long int  *b, unsigned long long int  *c, unsigned long long int  diff)
-{
-  long long int s[3][3];
-  s[2][0] = (*p)[0];
-  s[1][1] = (*p)[1];
-  s[0][2] = (*p)[2];
-  s[0][0] = b[0];
-  s[2][1] = b[1];
-  s[0][1] = c[0];
-  s[2][2] = c[1];
-  s[1][0] = s[2][2] + diff;
-  s[1][2] = s[0][0] - diff;
-  pthread_mutex_lock (&display_lock);
-  fprintf (app->out,
-           "%lld, %lld, %lld, "
-           "%lld, %lld, %lld, "
-           "%lld, %lld, %lld,\n",
-           s[0][0], s[0][1], s[0][2],
-           s[1][0], s[1][1], s[1][2],
-           s[2][0], s[2][1], s[2][2]);
-  fflush (app->out);
-  pthread_mutex_unlock (&display_lock);
-}
-
 struct thread_data_t
 {
   void *data;
 };
 
 static int
-read_numbers (FILE *stream, unsigned long long int *a, char **line, size_t *len)
+read_numbers (FILE *stream, unsigned long long int *a, char **line, size_t *len, int binary)
 {
-  int size = 3;
-  char delim = ',';
-  char s[3];
-  s[0] = delim;
-  s[1] = '\n';
-  s[2] = '\0';
-  int i;
   ssize_t read = 0;
-  for (i = 0; i < size; i++)
+
+  int size = 3;
+  if (binary)
     {
-      if (i == size - 1)
-        read = fv_getline (line, len, stream);
-      else
-        read = fv_getdelim (line, len, delim, stream);
-      if (read == -1)
-        break;
-      char *end = strpbrk (*line, s);
-      if (end)
-        *end = '\0';
-      end = NULL;
-      a[i] = strtoull (*line, &end, 10);
+      size_t ret = fread (a, sizeof (unsigned long long int), size, stream);
+      if (ret != sizeof (unsigned long long int) * size)
+        read = -1; //short read
+    }
+  else
+    {
+      char delim = ',';
+      char s[3];
+      s[0] = delim;
+      s[1] = '\n';
+      s[2] = '\0';
+      int i;
+      for (i = 0; i < size; i++)
+        {
+          if (i == size - 1)
+            read = fv_getline (line, len, stream);
+          else
+            read = fv_getdelim (line, len, delim, stream);
+          if (read == -1)
+            break;
+          char *end = strpbrk (*line, s);
+          if (end)
+            *end = '\0';
+          end = NULL;
+          a[i] = strtoull (*line, &end, 10);
+        }
     }
   return read;
 }
@@ -102,7 +88,7 @@ process_record (void *arg)
 
         {
           unsigned long long int p[3];
-          if (read_numbers (app->infile, p, &line, &len) < 0)
+          if (read_numbers (app->infile, p, &line, &len, app->in_binary) < 0)
             {
               pthread_mutex_unlock (&read_lock);
               break;
@@ -255,6 +241,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     (struct fv_app_3sq_search_61_small_t *) state->input;
   switch (key)
     {
+    case 'i':
+      app->in_binary = 1;
+      break;
     case 't':
       app->threads = atoi (arg);
       break;
@@ -279,6 +268,7 @@ static struct argp_option
 options[] =
 {
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "in-binary", 'i', 0, 0, "Read in unsigned long longs instead of text"},
   { 0 }
 };
 
