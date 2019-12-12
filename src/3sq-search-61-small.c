@@ -134,25 +134,28 @@ process_record (void *arg)
       if (omit)
         continue;
       unsigned long long int distance = s[1][1] - s[2][0];
+      unsigned long long int twodistance = distance * 2;
 
       unsigned long long int sum = s[2][0] + s[1][1] + s[0][2];
   
-      //iterate over s[1][2]
-      s[1][2] = sum;
-      unsigned long long int root = sqrtl (s[1][2]);
-      s[1][2] = root * root;
+      //iterate over s[2][1], proceeding downwards
+      s[2][1] = sum;
+      unsigned long long int root = sqrtl (s[2][1]);
+      s[2][1] = root * root;
 
       root--;
-      s[1][2] -= root;
-      s[1][2] -= root;
-      s[1][2]--;
+      s[2][1] -= root;
+      s[2][1] -= root;
+      s[2][1]--;
 
       long double diffroot;
       while (1)
         {
           if (root <= 0)
             break;
-          s[2][1] = s[1][2] + (distance * 2);
+          if (twodistance > s[2][1])
+            break;
+          s[1][2] = s[2][1] - twodistance;
 
           int check = 0;
           unsigned long long int num4mod10 = s[1][2] % 10;
@@ -184,7 +187,7 @@ process_record (void *arg)
               if (num4mod10 == 9 && num5mod10 == 9)
                 check = 1;
             }
-          if (small_is_square2 (s[2][1], &diffroot) && check)
+          if (small_is_square2 (s[1][2], &diffroot) && check)
             {
               s[2][2] = sum - s[2][1] - s[2][0];
               if (small_is_square2 (s[2][2], &diffroot))
@@ -210,9 +213,9 @@ process_record (void *arg)
 
             }
           root--;
-          s[1][2] -= root;
-          s[1][2] -= root;
-          s[1][2]--;
+          s[2][1] -= root;
+          s[2][1] -= root;
+          s[2][1]--;
         }
     }
   return NULL;
