@@ -41,7 +41,7 @@ read_numbers (FILE *stream, unsigned long long int *a, char **line, size_t *len,
   if (binary)
     {
       size_t ret = fread (a, sizeof (unsigned long long int), size, stream);
-      if (ret != sizeof (unsigned long long int) * size)
+      if (ret != size)
         read = -1; //short read
     }
   else
