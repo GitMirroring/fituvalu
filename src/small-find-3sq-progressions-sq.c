@@ -29,12 +29,13 @@ struct fv_app_find_3sq_progressions_sq_t
   int num_args;
   int threads;
   int showroot;
-  int show_diff;
   int from_stdin;
   FILE *infile;
   FILE *out;
   int gcd;
   unsigned long long int num;
+  int out_binary;
+  int in_binary;
 };
 
 static unsigned long long int
@@ -94,16 +95,28 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, un
                 {
                   root = sqrtl (progression[2]);
                   pthread_mutex_lock (&display_lock);
-                  fprintf (app->out, "%llu, %llu, %llu, %llu\n", progression[0],
-                           progression[1], progression[2], root);
+                  if (app->out_binary)
+                    {
+                      fwrite (progression, sizeof (unsigned long long), 3,
+                              app->out);
+                      fwrite (&root, sizeof (unsigned long long), 1, app->out);
+                    }
+                  else
+                    fprintf (app->out, "%llu, %llu, %llu, %llu\n",
+                             progression[0], progression[1], progression[2],
+                             root);
                   fflush (app->out);
                   pthread_mutex_unlock (&display_lock);
                 }
               else
                 {
                   pthread_mutex_lock (&display_lock);
-                  fprintf (app->out, "%llu, %llu, %llu\n", progression[0],
-                           progression[1], progression[2]);
+                  if (app->out_binary)
+                    fwrite (progression, sizeof (unsigned long long), 3,
+                            app->out);
+                  else
+                    fprintf (app->out, "%llu, %llu, %llu\n", progression[0],
+                             progression[1], progression[2]);
                   fflush (app->out);
                   pthread_mutex_unlock (&display_lock);
                 }
@@ -166,13 +179,26 @@ process_record (void *arg)
       pthread_mutex_lock (&read_lock);
 
         {
-          ssize_t read = getline (&line, &len, app->infile);
-          if (read == -1)
+          if (app->in_binary)
             {
-              pthread_mutex_unlock (&read_lock);
-              break;
+              size_t read = fread (&num, sizeof (unsigned long long), 1,
+                                   app->infile);
+              if (read != 1)
+                {
+                  pthread_mutex_unlock (&read_lock);
+                  break;
+                }
             }
-          num = strtoull (line, &end, 10);
+          else
+            {
+              ssize_t read = getline (&line, &len, app->infile);
+              if (read == -1)
+                {
+                  pthread_mutex_unlock (&read_lock);
+                  break;
+                }
+              num = strtoull (line, &end, 10);
+            }
           progression[1] = num;
         }
       pthread_mutex_unlock (&read_lock);
@@ -204,11 +230,14 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_3sq_progressions_sq_t *app = (struct fv_app_find_3sq_progressions_sq_t *) state->input;
   switch (key)
     {
+    case 'i':
+      app->in_binary = 1;
+      break;
+    case 'o':
+      app->out_binary = 1;
+      break;
     case '1':
       app->one = 1;
-      break;
-    case 'd':
-      app->show_diff = 1;
       break;
     case 'n':
       app->showroot = 0;
@@ -253,6 +282,8 @@ options[] =
   { "show-diff", 'd', 0, 0, "Also show the diff"},
   { "one", '1', 0, 0, "Find one progression per perfect square."},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "out-binary", 'o', 0, 0, "Write out raw unsigned long longs instead of text"},
+  { "in-binary", 'i', 0, 0, "Read in raw unsigned long longs instead of text"},
   { 0 }
 };
 
