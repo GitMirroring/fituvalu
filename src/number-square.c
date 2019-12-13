@@ -22,8 +22,6 @@
 
 struct fv_app_display_magic_square_t
 {
-  int preceding_square;
-  int succeeding_square;
   mpz_t *filters;
   int num_filters;
   int showmax;
@@ -31,6 +29,7 @@ struct fv_app_display_magic_square_t
   int showdiff;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  int filter_extra_magic;
 };
 
 static void
@@ -89,6 +88,30 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
             }
           mpz_clear (sum);
         }
+      else if (app->filter_extra_magic)
+        {
+          int found = 0;
+          mpz_t sum, n;
+          mpz_inits (sum, n, NULL);
+          mpz_set (sum, a[0][0]);
+          mpz_add (sum, sum, a[0][1]);
+          mpz_add (sum, sum, a[0][2]);
+          for (i = 0; i < 3; i++)
+            {
+              for (j = 0; j < 3; j++)
+                {
+                  mpz_abs (n, a[i][j]);
+                  found = mpz_cmp (n, sum) > 0;
+                  if (found)
+                    break;
+                }
+              if (found)
+                break;
+            }
+          if (found)
+            app->display_square (a, stdout);
+          mpz_clears (sum, n, NULL);
+        }
       else if (app->showmax)
         {
           mpz_t m;
@@ -121,31 +144,6 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
           display_textual_number (&diff, stdout);
           mpz_clears (mi, ma, diff, NULL);
         }
-      else if (app->preceding_square)
-        {
-          mpz_t sum, root, square;
-          mpz_inits (sum, root, square, NULL);
-          mpz_set (sum, a[0][0]);
-          mpz_add (sum, sum, a[0][1]);
-          mpz_add (sum, sum, a[0][2]);
-          mpz_sqrt (root, sum);
-          mpz_mul (square, root, root);
-          display_textual_number (&square, stdout);
-          mpz_clears (sum, root, square, NULL);
-        }
-      else if (app->succeeding_square)
-        {
-          mpz_t sum, root, square;
-          mpz_inits (sum, root, square, NULL);
-          mpz_set (sum, a[0][0]);
-          mpz_add (sum, sum, a[0][1]);
-          mpz_add (sum, sum, a[0][2]);
-          mpz_sqrt (root, sum);
-          mpz_add_ui (root, root, 1);
-          mpz_mul (square, root, root);
-          display_textual_number (&square, stdout);
-          mpz_clears (sum, root, square, NULL);
-        }
       else
         {
           mpz_t sum;
@@ -173,11 +171,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_display_magic_square_t *app = (struct fv_app_display_magic_square_t *) state->input;
   switch (key)
     {
-    case 's':
-      app->succeeding_square = 1;
-      break;
-    case 'p':
-      app->preceding_square = 1;
+    case 'F':
+      app->filter_extra_magic = 1;
       break;
     case 'f':
       app->filters = realloc (app->filters,
@@ -208,12 +203,13 @@ static struct argp_option
 options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
-  { "max", 'm', 0, 0, "Show the largest value instead of the magic number"},
-  { "min", 'M', 0, 0, "Show the smallest value instead of the magic number"},
+  { "max", 'm', 0, 0, "Show the largest value instead of magic number"},
+  { "min", 'M', 0, 0, "Show the smallest value instead of magic number"},
   { "diff", 'd', 0, OPTION_HIDDEN, "Show the difference between the largest value and the smallest value"},
   { "filter", 'f', "NUM", 0, "Only show squares with magic number NUM"},
   { "preceding-square", 'p', 0, 0, "Show the square that precedes the magic number"},
   { "succeeding-square", 's', 0, 0, "Show the square that succeeds the magic number"},
+  { "filter-extra-magic", 'F', 0, 0, "Only show squares that contain a value of larger magnitude than the magic number"},
   { 0 },
 };
 
