@@ -26,6 +26,8 @@ struct fv_app_mod_magic_square_t
   mpz_t num;
   int num_filters;
   int *filters;
+  int num_cfilters;
+  int *cfilters;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
 };
@@ -68,6 +70,21 @@ fituvalu_mod_magic_square (struct fv_app_mod_magic_square_t *app, FILE *stream)
           if (count == 9)
             app->display_square (a, stdout);
         }
+      else if (app->num_cfilters)
+        {
+          mpz_t num;
+          mpz_init (num);
+          int found = 0;
+          for (int k = 0; k < app->num_cfilters; k++)
+            {
+              mpz_mod (num, a[1][1], app->num);
+              if (mpz_cmp_ui (num, app->cfilters[k]) == 0)
+                found = 1;
+            }
+          mpz_clear (num);
+          if (found)
+            app->display_square (a, stdout);
+        }
       else
         {
           for (i = 0; i < 3; i++)
@@ -97,6 +114,21 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'o':
       app->display_square = display_binary_square_record;
+      break;
+    case 'c':
+        {
+          char *end = NULL;
+          int num = strtoul (arg, &end, 10);
+          if (num >= 0)
+            {
+              app->cfilters =
+                realloc (app->cfilters , (app->num_cfilters + 1) * sizeof (int));
+              app->cfilters[app->num_cfilters] = num;
+              app->num_cfilters++;
+            }
+          else
+            argp_error (state, "%s is an invalid value for -c", arg);
+        }
       break;
     case 'f':
         {
@@ -136,6 +168,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "REM", 0, "Show squares that a value that is REM mod NUM"},
+  { "center-filter", 'c', "REM", 0, "Show squares that have a center value that is REM mod NUM"},
   { 0 }
 };
 
