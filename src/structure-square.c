@@ -26,7 +26,89 @@ struct fv_app_find_structure_type_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   char *filter;
   int dist;
+  int minmax;
 };
+
+static void
+convert_mpf_text (char *buf, FILE *out)
+{
+  char *s = strdup (buf);
+  //-0.225072074826084296873e-1
+  if (buf[0] == '-')
+    fprintf (out, "-");
+  char *e = strchr (s, 'e');
+  char *dot = strchr (s, '.');
+  if (e && dot)
+    {
+      dot++;
+      char *ptr = dot;
+      *e = '\0';
+      e++;
+      int numzeroes = atoi (e);
+      if (numzeroes > 0)
+        {
+          for (int i = 0; i < numzeroes; i++)
+            {
+              fprintf (out, "%c", *ptr);
+              ptr++;
+            }
+          fprintf (out, ".%s", ptr);
+        }
+      else if (numzeroes < 0)
+        {
+          numzeroes *= -1;
+          fprintf (out, "0.");
+          for (int i = 0; i < numzeroes; i++)
+            fprintf (out, "0");
+          fprintf (out, "%s", ptr);
+        }
+      else
+        {
+          fprintf (out, "0.%s", ptr);
+        }
+    }
+  else
+    fprintf (out, "%s", s);
+  free (s);
+}
+
+static void
+dump_float2 (mpf_t num, FILE *out)
+{
+  char *buf = NULL;
+  size_t sizbuf = 0;
+  FILE *mem = open_memstream (&buf, &sizbuf);
+  mpf_out_str (mem, 10, 0, num);
+  fclose (mem);
+  convert_mpf_text (buf, out);
+  free (buf);
+}
+
+static void
+show_minmax (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
+{
+  mpz_t mi, ma, sum;
+  mpz_inits (mi, ma, sum, NULL);
+  magic_square_get_magic_number (s, &sum);
+  magic_square_get_lowest_number (s, &mi);
+  magic_square_get_largest_number (s, &ma);
+  mpf_t mif, maf, suf;
+  mpf_inits (mif, maf, suf, NULL);
+  mpf_set_z (suf, sum);
+  mpf_set_z (mif, mi);
+  mpf_set_z (maf, ma);
+  mpf_div (maf, maf, suf);
+  mpf_div (mif, mif, suf);
+  display_textual_number_no_newline (sum, out);
+  fprintf (out, ", ");
+  dump_float2 (mif, out);
+  fprintf (out, ", ");
+  dump_float2 (maf, out);
+  fprintf (out, ",\n");
+  mpf_clears (mif, maf, suf, NULL);
+  mpz_clears (mi, ma, sum, NULL);
+  return;
+}
 
 static void
 show_twobytwo (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
@@ -145,41 +227,6 @@ square_matcher (int ar[5][2], int sq[3][3], mpz_t (*s)[3][3], int mul)
 }
 
 static void
-dump_float (mpf_t num, FILE *out)
-{
-  char *buf = NULL;
-  size_t sizbuf = 0;
-  FILE *mem = open_memstream (&buf, &sizbuf);
-  mpf_out_str (mem, 10, 0, num);
-  fclose (mem);
-  char *e = strchr (buf, 'e');
-  if (e)
-    {
-      *e = '\0';
-      e++;
-      int numzeroes = atoi (e);
-      if (numzeroes > 0)
-        {
-        }
-      else if (numzeroes < 0)
-        {
-          numzeroes *= -1;
-          char *dot = strchr (buf, '.');
-          fprintf (out, "0.");
-          dot++;
-          for (int i = 0; i < numzeroes; i++)
-            fprintf (out, "0");
-          fprintf (out, "%s", dot);
-        }
-      else
-        {
-          fprintf (out, "%s", buf);
-        }
-    }
-  free (buf);
-}
-
-static void
 dump_closeness (FILE *out, mpz_t dist, mpz_t num)
 {
 //  display_textual_number_no_newline (num, out);
@@ -196,7 +243,7 @@ dump_closeness (FILE *out, mpz_t dist, mpz_t num)
   //display_textual_number_no_newline (dd, out);
   //mpz_clear (dd);
   //fprintf (out, ", ");
-  dump_float (r, out);
+  dump_float2 (r, out);
   //fprintf (out, "\n");
   mpf_clears (n, d, r, NULL);
 }
@@ -475,6 +522,8 @@ fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in
             ;
           else if (app->filter && !app->dist)
             ;
+          else if (app->minmax)
+            show_minmax (app, s, out);
           else if (app->twobytwo)
             show_twobytwo (app, s, out);
           else if (app->dist)
@@ -500,6 +549,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_structure_type_t *app = (struct fv_app_find_structure_type_t *) state->input;
   switch (key)
     {
+    case 'm':
+      app->minmax = 1;
+      break;
     case 'd':
       app->dist = 1;
       break;
@@ -530,6 +582,7 @@ options[] =
   { "filter", 'f', "congrua+1", OPTION_HIDDEN, "Only show magic squares that have this type"},
   { "twobytwo", '2', 0, OPTION_HIDDEN, "Show the sum of each 2x2 region"},
   { "dist", 'd', 0, OPTION_HIDDEN, "Show how far we had to iterate (for fives or better)"},
+  { "min-max", 'm', 0, OPTION_HIDDEN, "Show min and max values as a percent of the magic number"},
   { 0 }
 };
 
