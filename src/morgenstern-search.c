@@ -606,7 +606,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
         argp_error (state, "too many arguments");
       else
         {
-          if (access (arg, R_OK) == 0)
+          if (strcmp (arg, "-") == 0)
+            {
+              app->infile = stdin;
+              app->num_args++;
+            }
+          else if (access (arg, R_OK) == 0)
             {
               app->infile = fopen (arg, "r");
               app->num_args++;
