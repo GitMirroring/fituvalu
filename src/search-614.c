@@ -25,18 +25,15 @@
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
-
 struct fv_app_search_614_t
 {
   int in_binary;
   int num_args;
   int threads;
-  int from_stdin;
   FILE *infile;
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
 };
-
 
 struct thread_data_t
 {
@@ -225,20 +222,6 @@ generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
 static void
 handle_progression (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3], int digit)
 {
-  /*
-  if (app->gcd)
-    {
-      mpz_t gcd;
-      mpz_init (gcd);
-      mpz_set (gcd, lo);
-      mpz_gcd (gcd, gcd, n);
-      mpz_gcd (gcd, gcd, hi);
-      int ret = mpz_cmp_ui (gcd, 1) == 0;
-      mpz_clear (gcd);
-      if (ret)
-        return;
-    }
-  */
   generate_614_type_1 (app, n, lo, hi, s, digit);
   generate_614_type_2 (app, n, lo, hi, s, digit);
 }
