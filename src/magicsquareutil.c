@@ -2386,3 +2386,59 @@ magic_square_get_magic_number (mpz_t a[3][3], mpz_t *m)
   mpz_add (*m, a[0][0], a[1][1]);
   mpz_add (*m, *m, a[2][2]);
 }
+
+static void
+convert_mpf_text (char *buf, FILE *out)
+{
+  char *s = strdup (buf);
+  //-0.225072074826084296873e-1
+  if (buf[0] == '-')
+    fprintf (out, "-");
+  char *e = strchr (s, 'e');
+  char *dot = strchr (s, '.');
+  if (e && dot)
+    {
+      dot++;
+      char *ptr = dot;
+      *e = '\0';
+      e++;
+      int numzeroes = atoi (e);
+      if (numzeroes > 0)
+        {
+          for (int i = 0; i < numzeroes; i++)
+            {
+              fprintf (out, "%c", *ptr);
+              ptr++;
+            }
+          fprintf (out, ".%s", ptr);
+        }
+      else if (numzeroes < 0)
+        {
+          numzeroes *= -1;
+          fprintf (out, "0.");
+          for (int i = 0; i < numzeroes; i++)
+            fprintf (out, "0");
+          fprintf (out, "%s", ptr);
+        }
+      else
+        {
+          fprintf (out, "0.%s", ptr);
+        }
+    }
+  else
+    fprintf (out, "%s", s);
+  free (s);
+}
+
+void
+display_floating_point_number (mpf_t num, FILE *out)
+{
+  char *buf = NULL;
+  size_t sizbuf = 0;
+  FILE *mem = open_memstream (&buf, &sizbuf);
+  mpf_out_str (mem, 10, 0, num);
+  fclose (mem);
+  convert_mpf_text (buf, out);
+  free (buf);
+}
+

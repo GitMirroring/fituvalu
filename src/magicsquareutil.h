@@ -205,5 +205,5 @@ void search_616_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)
 void magic_square_get_magic_number (mpz_t a[3][3], mpz_t *m);
 void magic_square_get_largest_number (mpz_t a[3][3], mpz_t *m);
 void magic_square_get_lowest_number (mpz_t a[3][3], mpz_t *low);
-
+void display_floating_point_number (mpf_t num, FILE *out);
 #endif

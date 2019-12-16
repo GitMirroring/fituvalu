@@ -30,61 +30,6 @@ struct fv_app_find_structure_type_t
 };
 
 static void
-convert_mpf_text (char *buf, FILE *out)
-{
-  char *s = strdup (buf);
-  //-0.225072074826084296873e-1
-  if (buf[0] == '-')
-    fprintf (out, "-");
-  char *e = strchr (s, 'e');
-  char *dot = strchr (s, '.');
-  if (e && dot)
-    {
-      dot++;
-      char *ptr = dot;
-      *e = '\0';
-      e++;
-      int numzeroes = atoi (e);
-      if (numzeroes > 0)
-        {
-          for (int i = 0; i < numzeroes; i++)
-            {
-              fprintf (out, "%c", *ptr);
-              ptr++;
-            }
-          fprintf (out, ".%s", ptr);
-        }
-      else if (numzeroes < 0)
-        {
-          numzeroes *= -1;
-          fprintf (out, "0.");
-          for (int i = 0; i < numzeroes; i++)
-            fprintf (out, "0");
-          fprintf (out, "%s", ptr);
-        }
-      else
-        {
-          fprintf (out, "0.%s", ptr);
-        }
-    }
-  else
-    fprintf (out, "%s", s);
-  free (s);
-}
-
-static void
-dump_float2 (mpf_t num, FILE *out)
-{
-  char *buf = NULL;
-  size_t sizbuf = 0;
-  FILE *mem = open_memstream (&buf, &sizbuf);
-  mpf_out_str (mem, 10, 0, num);
-  fclose (mem);
-  convert_mpf_text (buf, out);
-  free (buf);
-}
-
-static void
 show_minmax (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
 {
   mpz_t mi, ma, sum;
@@ -101,9 +46,9 @@ show_minmax (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
   mpf_div (mif, mif, suf);
   display_textual_number_no_newline (sum, out);
   fprintf (out, ", ");
-  dump_float2 (mif, out);
+  display_floating_point_number (mif, out);
   fprintf (out, ", ");
-  dump_float2 (maf, out);
+  display_floating_point_number (maf, out);
   fprintf (out, ",\n");
   mpf_clears (mif, maf, suf, NULL);
   mpz_clears (mi, ma, sum, NULL);
@@ -243,7 +188,7 @@ dump_closeness (FILE *out, mpz_t dist, mpz_t num)
   //display_textual_number_no_newline (dd, out);
   //mpz_clear (dd);
   //fprintf (out, ", ");
-  dump_float2 (r, out);
+  display_floating_point_number (r, out);
   //fprintf (out, "\n");
   mpf_clears (n, d, r, NULL);
 }
