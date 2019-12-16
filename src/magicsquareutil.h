@@ -202,5 +202,8 @@ void search_610_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, 
 void search_612_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
 void search_615_3sq (mpz_t *progression, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
 void search_616_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3], int check, void (*func)(void *, mpz_t (*)[3][3]), void *data);
+void magic_square_get_magic_number (mpz_t a[3][3], mpz_t *m);
+void magic_square_get_largest_number (mpz_t a[3][3], mpz_t *m);
+void magic_square_get_lowest_number (mpz_t a[3][3], mpz_t *low);
 
 #endif

@@ -2358,3 +2358,31 @@ search_616_3sq (mpz_t *progression, mpz_t twodistance, mpz_t *b, mpz_t (*s)[3][3
     }
   mpz_clears (i, iroot, j, sum, p, NULL);
 }
+
+void
+magic_square_get_lowest_number (mpz_t a[3][3], mpz_t *low)
+{
+  mpz_set_si (*low, -1);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      if (mpz_cmp (a[i][j], *low) < 0 || mpz_cmp_si (*low, -1) == 0)
+        mpz_set (*low, a[i][j]);
+}
+
+void
+magic_square_get_largest_number (mpz_t a[3][3], mpz_t *m)
+{
+  mpz_set_ui (*m, 0);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      if (mpz_cmp (a[i][j], *m) > 0)
+        mpz_set (*m, a[i][j]);
+}
+
+void
+magic_square_get_magic_number (mpz_t a[3][3], mpz_t *m)
+{
+  mpz_set_ui (*m, 0);
+  mpz_add (*m, a[0][0], a[1][1]);
+  mpz_add (*m, *m, a[2][2]);
+}

@@ -32,30 +32,6 @@ struct fv_app_display_magic_square_t
   int filter_extra_magic;
 };
 
-static void
-get_lowest_number (mpz_t a[3][3], mpz_t *low)
-{
-  mpz_set_si (*low, -1);
-
-  int j, k;
-  for (j = 0; j < 3; j++)
-    for (k = 0; k < 3; k++)
-      {
-        if (mpz_cmp (a[j][k], *low) < 0 || mpz_cmp_si (*low, -1) == 0)
-          mpz_set (*low, a[j][k]);
-      }
-}
-
-static void
-get_largest_number (mpz_t sq[3][3], mpz_t m)
-{
-  mpz_set_ui (m, 0);
-  for (int i = 0; i < 3; i++)
-  for (int j = 0; j < 3; j++)
-    if (mpz_cmp (sq[i][j], m) > 0)
-      mpz_set (m, sq[i][j]);
-}
-
 int
 fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *stream)
 {
@@ -78,9 +54,7 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
         {
           mpz_t sum;
           mpz_init (sum);
-          mpz_set (sum, a[0][0]);
-          mpz_add (sum, sum, a[0][1]);
-          mpz_add (sum, sum, a[0][2]);
+          magic_square_get_magic_number (a, &sum);
           for (i = 0; i < app->num_filters; i++)
             {
               if (mpz_cmp (app->filters[i], sum) == 0)
@@ -93,9 +67,7 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
           int found = 0;
           mpz_t sum, n;
           mpz_inits (sum, n, NULL);
-          mpz_set (sum, a[0][0]);
-          mpz_add (sum, sum, a[0][1]);
-          mpz_add (sum, sum, a[0][2]);
+          magic_square_get_magic_number (a, &sum);
           for (i = 0; i < 3; i++)
             {
               for (j = 0; j < 3; j++)
@@ -116,7 +88,7 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
         {
           mpz_t m;
           mpz_init (m);
-          get_largest_number (a, m);
+          magic_square_get_largest_number (a, &m);
           display_textual_number (&m, stdout);
           mpz_clear (m);
         }
@@ -124,7 +96,7 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
         {
           mpz_t m;
           mpz_init (m);
-          get_lowest_number (a, &m);
+          magic_square_get_lowest_number (a, &m);
           display_textual_number (&m, stdout);
           mpz_clear (m);
         }
@@ -132,8 +104,8 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
         {
           mpz_t mi, ma, diff;
           mpz_inits (mi, ma, diff, NULL);
-          get_lowest_number (a, &mi);
-          get_largest_number (a, ma);
+          magic_square_get_lowest_number (a, &mi);
+          magic_square_get_largest_number (a, &ma);
           if (mpz_cmp_ui (mi, 0) < 0)
             {
               mpz_abs (mi, mi);
