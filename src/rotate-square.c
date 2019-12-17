@@ -25,6 +25,7 @@ struct fv_app_rotate_square_t
   int one;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
+  int six;
 };
 
 
@@ -34,6 +35,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_rotate_square_t *app = (struct fv_app_rotate_square_t *) state->input;
   switch (key)
     {
+    case '6':
+      app->six = 1;
+      break;
     case '1':
       app->one = 1;
       break;
@@ -58,6 +62,77 @@ compare_square (mpz_t (*l)[3][3], mpz_t (*r)[3][3])
           return ret;
       }
   return 0;
+}
+
+static int
+check_rotation (mpz_t (*s)[3][3], int a, int b, int c, int d, int e, int f, int g, int h, int i)
+{
+  return
+    mpz_perfect_square_p ((*s)[0][0]) == a &&
+    mpz_perfect_square_p ((*s)[0][1]) == b &&
+    mpz_perfect_square_p ((*s)[0][2]) == c &&
+    mpz_perfect_square_p ((*s)[1][0]) == d &&
+    mpz_perfect_square_p ((*s)[1][1]) == e &&
+    mpz_perfect_square_p ((*s)[1][2]) == f &&
+    mpz_perfect_square_p ((*s)[2][0]) == g &&
+    mpz_perfect_square_p ((*s)[2][1]) == h &&
+    mpz_perfect_square_p ((*s)[2][2]) == i;
+}
+
+static void
+rotate_to_shape (mpz_t (*s)[3][3], int a, int b, int c, int d, int e, int f, int g, int h, int i)
+{
+  int j;
+  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+    return;
+  for (j = 0; j < 4; j++)
+    {
+      rotate_square (s);
+      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+        return;
+    }
+  flip_square_horizontally (s);
+  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+    return;
+  for (j = 0; j < 4; j++)
+    {
+      rotate_square (s);
+      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+        return;
+    }
+  flip_square_vertically (s);
+  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+    return;
+  for (j = 0; j < 4; j++)
+    {
+      rotate_square (s);
+      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+        return;
+    }
+}
+
+static void
+rotate_six (mpz_t (*a)[3][3], int type)
+{
+  switch (type)
+    {
+    case 1: return rotate_to_shape (a, 0, 0, 1, 0, 1, 1, 1, 1, 1);
+    case 2: return rotate_to_shape (a, 0, 1, 1, 1, 0, 1, 1, 1, 0);
+    case 3: return rotate_to_shape (a, 1, 0, 1, 1, 0, 1, 1, 0, 1);
+    case 4: return rotate_to_shape (a, 0, 1, 0, 1, 1, 1, 1, 0, 1);
+    case 5: return rotate_to_shape (a, 0, 0, 0, 1, 1, 1, 1, 1, 1);
+    case 6: return rotate_to_shape (a, 0, 1, 0, 1, 1, 1, 0, 1, 1);
+    case 7: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 1, 0, 1);
+    case 8: return rotate_to_shape (a, 0, 0, 1, 1, 1, 0, 1, 1, 1);
+    case 9: return rotate_to_shape (a, 0, 0, 1, 1, 0, 1, 1, 1, 1);
+    case 10: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 0, 1, 1);
+    case 11: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 1, 1, 0);
+    case 12: return rotate_to_shape (a, 0, 1, 0, 1, 0, 1, 1, 1, 1);
+    case 13: return rotate_to_shape (a, 0, 1, 1, 1, 1, 0, 1, 0, 1);
+    case 14: return rotate_to_shape (a, 1, 0, 1, 0, 1, 0, 1, 1, 1);
+    case 15: return rotate_to_shape (a, 0, 1, 1, 1, 0, 0, 1, 1, 1);
+    case 16: return rotate_to_shape (a, 1, 0, 1, 0, 0, 1, 1, 1, 1);
+    }
 }
 
 static void
@@ -144,6 +219,16 @@ fituvalu_rotate_square (struct fv_app_rotate_square_t *app, FILE *in, FILE *out)
           normalize_square (&result);
           app->display_square (result, out);
         }
+      else if (app->six)
+        {
+          int num;
+          int type = square_get_type (&result, &num);
+          if (num == 6)
+            {
+              rotate_six (&result, type);
+              app->display_square (result, out);
+            }
+        }
       else
         {
           for (j = 0; j < 4; j++)
@@ -167,8 +252,6 @@ fituvalu_rotate_square (struct fv_app_rotate_square_t *app, FILE *in, FILE *out)
             for (j = 0; j < 3; j++)
               mpz_clears (a[i][j], result[i][j], NULL);
         }
-      if (app->one == 0)
-        break;
     }
   return 0;
 }
@@ -179,6 +262,7 @@ options[] =
   { "one", '1', 0, 0, "Show the square with the smallest values in order" },
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "six", '6', 0, 0, "Rotate squares with six perfect squares to their standard orientation"},
     { 0 }
 };
 

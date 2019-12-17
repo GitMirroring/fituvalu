@@ -206,4 +206,8 @@ void magic_square_get_magic_number (mpz_t a[3][3], mpz_t *m);
 void magic_square_get_largest_number (mpz_t a[3][3], mpz_t *m);
 void magic_square_get_lowest_number (mpz_t a[3][3], mpz_t *low);
 void display_floating_point_number (mpf_t num, FILE *out);
+int square_get_type (mpz_t (*a)[3][3], int *num_squares);
+int get_type_from_signature (int signature, int num_squares);
+int get_type_index (int i);
+int map_from_bremner (int num_squares, int type);
 #endif

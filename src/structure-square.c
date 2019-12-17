@@ -27,6 +27,7 @@ struct fv_app_find_structure_type_t
   char *filter;
   int dist;
   int minmax;
+  int perc;
 };
 
 static void
@@ -84,22 +85,116 @@ show_twobytwo (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *ou
 }
 
 static void
+swap_mpz (mpz_t *src, mpz_t *dst)
+{
+  mpz_t sw;
+  mpz_init (sw);
+  mpz_set (sw, *src);
+  mpz_set (*src, *dst);
+  mpz_set (*dst, sw);
+  mpz_clear (sw);
+}
+
+static void
+get_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], mpz_t (*n)[6][3])
+{
+
+  mpz_set ((*n)[0][0], s[0][0]);
+  mpz_set ((*n)[0][1], s[1][1]);
+  mpz_set ((*n)[0][2], s[2][2]);
+  if (mpz_cmp ((*n)[0][0], (*n)[0][2]) > 0)
+    swap_mpz (&(*n)[0][0], &(*n)[0][2]);
+
+  mpz_set ((*n)[1][0], s[0][2]);
+  mpz_set ((*n)[1][1], s[1][1]);
+  mpz_set ((*n)[1][2], s[2][0]);
+  if (mpz_cmp ((*n)[1][0], (*n)[1][2]) > 0)
+    swap_mpz (&(*n)[1][0], &(*n)[1][2]);
+
+  mpz_set ((*n)[2][0], s[2][1]);
+  mpz_set ((*n)[2][1], s[0][0]);
+  mpz_set ((*n)[2][2], s[1][2]);
+  if (mpz_cmp ((*n)[2][0], (*n)[2][2]) > 0)
+    swap_mpz (&(*n)[2][0], &(*n)[2][2]);
+
+  mpz_set ((*n)[3][0], s[0][1]);
+  mpz_set ((*n)[3][1], s[2][2]);
+  mpz_set ((*n)[3][2], s[1][0]);
+  if (mpz_cmp ((*n)[3][0], (*n)[3][2]) > 0)
+    swap_mpz (&(*n)[3][0], &(*n)[3][2]);
+
+  mpz_set ((*n)[4][0], s[0][1]);
+  mpz_set ((*n)[4][1], s[2][0]);
+  mpz_set ((*n)[4][2], s[1][2]);
+  if (mpz_cmp ((*n)[4][0], (*n)[4][2]) > 0)
+    swap_mpz (&(*n)[4][0], &(*n)[4][2]);
+
+  mpz_set ((*n)[5][0], s[1][0]);
+  mpz_set ((*n)[5][1], s[0][2]);
+  mpz_set ((*n)[5][2], s[2][1]);
+  if (mpz_cmp ((*n)[5][0], (*n)[5][2]) > 0)
+    swap_mpz (&(*n)[5][0], &(*n)[5][2]);
+}
+
+static void
 show_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
 {
-  mpz_t n[3];
-  mpz_inits (n[0], n[1], n[2], NULL);
+  mpz_t n[6][3];
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (n[i][j]);
 
-  mpz_set (n[0], s[1][1]);
+  get_structure_type (app, s, &n);
 
-  mpz_sub (n[1], s[0][0], s[1][1]);
-  mpz_abs (n[1], n[1]);
-
-  mpz_sub (n[2], s[2][1], s[0][0]);
-  mpz_abs (n[2], n[2]);
-
-  display_three_record (n, out);
-  mpz_clears (n[0], n[1], n[2], NULL);
+  mpz_t congruum;
+  mpz_init (congruum);
+  display_textual_number_no_newline (n[0][1], out);
+  fprintf (out, ", ");
+  mpz_sub (congruum, n[0][1], n[0][0]);
+  display_textual_number_no_newline (congruum, out);
+  fprintf (out, ", ");
+  mpz_sub (congruum, n[1][1], n[1][0]);
+  display_textual_number_no_newline (congruum, out);
+  fprintf (out, ",\n");
+  mpz_clear (congruum);
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (n[i][j]);
 }
+
+static void
+show_structure_type_percentage (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
+{
+  mpz_t n[6][3];
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (n[i][j]);
+
+  get_structure_type (app, s, &n);
+
+  for (int i = 0; i < 6; i++)
+    {
+      if (mpz_perfect_square_p (n[i][0]) &&
+          mpz_perfect_square_p (n[i][1]) &&
+          mpz_perfect_square_p (n[i][2]))
+        {
+          mpf_t a, b, r;
+          mpf_inits (a, b, r, NULL);
+          mpf_set_z (a, n[i][1]);
+          mpf_set_z (b, n[i][0]);
+          display_textual_number_no_newline (n[i][1], out);
+          fprintf (out, ", ");
+          mpf_div (r, b, a);
+          display_floating_point_number (r, out);
+          fprintf (out, ",\n");
+          mpf_clears (a, b, r, NULL);
+        }
+    }
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (n[i][j]);
+}
+
 
 static int
 is_right_side_up (mpz_t (*s)[3][3])
@@ -467,6 +562,8 @@ fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in
             ;
           else if (app->filter && !app->dist)
             ;
+          else if (app->perc)
+            show_structure_type_percentage (app, s, out);
           else if (app->minmax)
             show_minmax (app, s, out);
           else if (app->twobytwo)
@@ -494,6 +591,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_structure_type_t *app = (struct fv_app_find_structure_type_t *) state->input;
   switch (key)
     {
+    case 'p':
+      app->perc = 1;
+      break;
     case 'm':
       app->minmax = 1;
       break;
@@ -528,6 +628,7 @@ options[] =
   { "twobytwo", '2', 0, OPTION_HIDDEN, "Show the sum of each 2x2 region"},
   { "dist", 'd', 0, OPTION_HIDDEN, "Show how far we had to iterate (for fives or better)"},
   { "min-max", 'm', 0, OPTION_HIDDEN, "Show min and max values as a percent of the magic number"},
+  { "percentage", 'p', 0, 0, "Instead of showing the congrua show percentage"},
   { 0 }
 };
 
@@ -535,7 +636,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 3x3 magic squares from the standard input, and determine the structure: the congrua and the value of the center square.\vThe nine values must be separated by a comma and terminated by a newline.",
+  "Accept 3x3 magic squares from the standard input, and determine the structure: the congrua and the value of the center square.\vThe nine values must be separated by a comma and terminated by a newline.  Percentage refers to the distance searched from 1 to the lower square, divided by the center value of the three square progression.",
   0
 };
 
