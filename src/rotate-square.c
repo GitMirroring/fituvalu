@@ -26,6 +26,7 @@ struct fv_app_rotate_square_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   int six;
+  int congruum;
 };
 
 
@@ -35,6 +36,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_rotate_square_t *app = (struct fv_app_rotate_square_t *) state->input;
   switch (key)
     {
+    case 'c':
+      app->congruum = 1;
+      break;
     case '6':
       app->six = 1;
       break;
@@ -112,7 +116,7 @@ rotate_to_shape (mpz_t (*s)[3][3], int a, int b, int c, int d, int e, int f, int
 }
 
 static void
-rotate_six (mpz_t (*a)[3][3], int type)
+_rotate_six (mpz_t (*a)[3][3], int type)
 {
   switch (type)
     {
@@ -133,6 +137,45 @@ rotate_six (mpz_t (*a)[3][3], int type)
     case 15: return rotate_to_shape (a, 0, 1, 1, 1, 0, 0, 1, 1, 1);
     case 16: return rotate_to_shape (a, 1, 0, 1, 0, 0, 1, 1, 1, 1);
     }
+}
+
+static void
+rotate_six (mpz_t (*a)[3][3], int type)
+{
+  _rotate_six (a, type);
+  //some are symmetrical, we want the lowest congruum to be left to right, top to bottom
+  mpz_t c[2];
+  mpz_inits (c[0], c[1], NULL);
+  mpz_sub (c[0], (*a)[1][1], (*a)[0][0]);
+  mpz_abs (c[0], c[0]);
+  mpz_sub (c[1], (*a)[1][1], (*a)[0][2]);
+  mpz_abs (c[1], c[1]);
+  if (mpz_cmp (c[0], c[1]) > 0)
+    {
+      switch (type)
+        {
+        case 2:
+          flip_square_vertically (a);
+          flip_square_horizontally (a);
+          break;
+        case 3:
+          flip_square_horizontally (a);
+          break;
+        case 4:
+          flip_square_horizontally (a);
+          break;
+        case 5:
+          flip_square_horizontally (a);
+          break;
+        case 12:
+          flip_square_horizontally (a);
+          break;
+        case 14:
+          flip_square_horizontally (a);
+          break;
+        }
+    }
+  mpz_clears (c[0], c[1], NULL);
 }
 
 static void
@@ -189,6 +232,50 @@ normalize_square (mpz_t (*a)[3][3])
         mpz_clear (squares[i][j][k]);
 }
 
+static void
+rotate_congruum (mpz_t (*a)[3][3])
+{
+  /*
+   * a congruum is the difference between perfect squares in a three
+   * square progression, and this isn't quite that because we don't care
+   * if they're perfect squares or not.
+   */
+  mpz_t c[2];
+  mpz_inits (c[0], c[1], NULL);
+  mpz_sub (c[0], (*a)[1][1], (*a)[0][0]);
+  mpz_abs (c[0], c[0]);
+  mpz_sub (c[0], (*a)[1][1], (*a)[0][2]);
+  mpz_abs (c[1], c[1]);
+
+  if (mpz_cmp (c[0], c[1]) < 0)
+    {
+      // if the lowest congrua is already in the primary diagonal
+      // check to see if the lowest value is in the top left
+      if (mpz_cmp ((*a)[0][0], (*a)[2][2]) > 0)
+        {
+          flip_square_vertically (a);
+          flip_square_horizontally (a);
+        }
+    }
+  else
+    {
+      // the lowest congrua is on the alternate diagonal so we need to
+      // flip it horizontally once for certain
+      // but then it might need to be flipped again so that the lowest value
+      // is in the top left corner
+      int flip = 0;
+      if (mpz_cmp ((*a)[0][2], (*a)[2][0]) > 0)
+        flip = 1;
+      flip_square_horizontally (a);
+      if (flip)
+        {
+          flip_square_vertically (a);
+          flip_square_horizontally (a);
+        }
+    }
+  mpz_clears (c[0], c[1], NULL);
+}
+
 int
 fituvalu_rotate_square (struct fv_app_rotate_square_t *app, FILE *in, FILE *out)
 {
@@ -217,6 +304,11 @@ fituvalu_rotate_square (struct fv_app_rotate_square_t *app, FILE *in, FILE *out)
       if (app->one)
         {
           normalize_square (&result);
+          app->display_square (result, out);
+        }
+      else if (app->congruum)
+        {
+          rotate_congruum (&result);
           app->display_square (result, out);
         }
       else if (app->six)
@@ -263,6 +355,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "six", '6', 0, 0, "Rotate squares with six perfect squares to their standard orientation"},
+  { "congruum", 'c', 0, 0, "Rotate squares so that the lowest congrua goes from top left to bottom right"},
     { 0 }
 };
 
