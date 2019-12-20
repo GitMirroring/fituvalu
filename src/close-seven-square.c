@@ -31,14 +31,17 @@ struct fv_app_close_seven_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int fraction_histogram;
   int histogram[10];
+  int just_negative;
 };
 
 static void
-get_list_of_non_squares (mpz_t (*s)[3][3], mpz_t **list, int *num)
+get_list_of_non_squares (mpz_t (*s)[3][3], mpz_t **list, int *num, int just_negative)
 {
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       {
+        if (mpz_sgn ((*s)[i][j]) > 0 && just_negative)
+          continue;
         if (!mpz_perfect_square_p ((*s)[i][j]))
           {
             *list = realloc (*list, sizeof (mpz_t) * ((*num) + 1));
@@ -69,7 +72,8 @@ show_closest_to_square (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
 {
   int num_non_squares = 0;
   mpz_t *non_squares = NULL;
-  get_list_of_non_squares (s, &non_squares, &num_non_squares);
+  get_list_of_non_squares (s, &non_squares, &num_non_squares,
+                           app->just_negative);
   if (num_non_squares <= 3)
     {
       int count = 0;
@@ -123,7 +127,8 @@ calculate_histogram (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
 {
   int num_non_squares = 0;
   mpz_t *non_squares = NULL;
-  get_list_of_non_squares (s, &non_squares, &num_non_squares);
+  get_list_of_non_squares (s, &non_squares, &num_non_squares,
+                           app->just_negative);
   if (num_non_squares <= 3)
     {
       int count = 0;
@@ -230,6 +235,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'n':
       app->negative = 1;
       break;
+    case 'N':
+      app->just_negative = 1;
+      app->negative = 1;
+      break;
     case 'f':
       app->dist = 0;
       break;
@@ -248,6 +257,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "negative", 'n', 0, 0, "Treat negative numbers as positive"},
+  { "just-negative", 'N', 0, OPTION_HIDDEN, "Disregard all positive numbers"},
   { "fraction", 'f', 0, 0, "Show the remainder"},
   { "fraction-histogram", 'h', 0, 0, "Show a histogram of the fractions"},
   { 0 },
