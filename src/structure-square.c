@@ -19,19 +19,28 @@
 #include <stdlib.h>
 #include "magicsquareutil.h"
 
+struct filter_rec
+{
+  int idx;
+  double min;
+  double max;
+};
 struct fv_app_find_structure_type_t
 {
   int twobytwo;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
-  char *filter;
   int dist;
   int minmax;
   int perc;
+  int num_filters;
+  struct filter_rec *filters;
+  FILE *out;
+  int percentage_histogram;
 };
 
 static void
-show_minmax (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
+show_minmax (struct fv_app_find_structure_type_t *app, mpz_t s[3][3])
 {
   mpz_t mi, ma, sum;
   mpz_inits (mi, ma, sum, NULL);
@@ -45,42 +54,42 @@ show_minmax (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
   mpf_set_z (maf, ma);
   mpf_div (maf, maf, suf);
   mpf_div (mif, mif, suf);
-  display_textual_number_no_newline (sum, out);
-  fprintf (out, ", ");
-  display_floating_point_number (mif, out);
-  fprintf (out, ", ");
-  display_floating_point_number (maf, out);
-  fprintf (out, ",\n");
+  display_textual_number_no_newline (sum, app->out);
+  fprintf (app->out, ", ");
+  display_floating_point_number (mif, app->out);
+  fprintf (app->out, ", ");
+  display_floating_point_number (maf, app->out);
+  fprintf (app->out, ",\n");
   mpf_clears (mif, maf, suf, NULL);
   mpz_clears (mi, ma, sum, NULL);
   return;
 }
 
 static void
-show_twobytwo (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
+show_twobytwo (struct fv_app_find_structure_type_t *app, mpz_t s[3][3])
 {
   mpz_t sum;
   mpz_init (sum);
   mpz_add (sum, s[0][0], s[0][1]);
   mpz_add (sum, sum, s[1][0]);
   mpz_add (sum, sum, s[1][1]);
-  display_textual_number_no_newline (sum, out);
-  fprintf (out, ", ");
+  display_textual_number_no_newline (sum, app->out);
+  fprintf (app->out, ", ");
   mpz_add (sum, s[0][1], s[0][2]);
   mpz_add (sum, sum, s[1][1]);
   mpz_add (sum, sum, s[1][2]);
-  display_textual_number_no_newline (sum, out);
-  fprintf (out, ", ");
+  display_textual_number_no_newline (sum, app->out);
+  fprintf (app->out, ", ");
   mpz_add (sum, s[1][0], s[1][1]);
   mpz_add (sum, sum, s[2][0]);
   mpz_add (sum, sum, s[2][1]);
-  display_textual_number_no_newline (sum, out);
-  fprintf (out, ", ");
+  display_textual_number_no_newline (sum, app->out);
+  fprintf (app->out, ", ");
   mpz_add (sum, s[1][1], s[1][2]);
   mpz_add (sum, sum, s[2][1]);
   mpz_add (sum, sum, s[2][2]);
-  display_textual_number_no_newline (sum, out);
-  fprintf (out, ",\n");
+  display_textual_number_no_newline (sum, app->out);
+  fprintf (app->out, ",\n");
   mpz_clear (sum);
 }
 
@@ -137,7 +146,7 @@ get_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], mpz
 }
 
 static void
-show_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
+show_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3])
 {
   mpz_t n[6][3];
   for (int i = 0; i < 6; i++)
@@ -148,14 +157,14 @@ show_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FI
 
   mpz_t congruum;
   mpz_init (congruum);
-  display_textual_number_no_newline (n[0][1], out);
-  fprintf (out, ", ");
+  display_textual_number_no_newline (n[0][1], app->out);
+  fprintf (app->out, ", ");
   mpz_sub (congruum, n[0][1], n[0][0]);
-  display_textual_number_no_newline (congruum, out);
-  fprintf (out, ", ");
+  display_textual_number_no_newline (congruum, app->out);
+  fprintf (app->out, ", ");
   mpz_sub (congruum, n[1][1], n[1][0]);
-  display_textual_number_no_newline (congruum, out);
-  fprintf (out, ",\n");
+  display_textual_number_no_newline (congruum, app->out);
+  fprintf (app->out, ",\n");
   mpz_clear (congruum);
   for (int i = 0; i < 6; i++)
     for (int j = 0; j < 3; j++)
@@ -163,7 +172,7 @@ show_structure_type (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FI
 }
 
 static void
-show_structure_type_percentage (struct fv_app_find_structure_type_t *app, mpz_t s[3][3], FILE *out)
+show_structure_type_percentage (struct fv_app_find_structure_type_t *app, mpz_t s[3][3])
 {
   mpz_t n[6][3];
   for (int i = 0; i < 6; i++)
@@ -182,11 +191,11 @@ show_structure_type_percentage (struct fv_app_find_structure_type_t *app, mpz_t 
           mpf_inits (a, b, r, NULL);
           mpf_set_z (a, n[i][1]);
           mpf_set_z (b, n[i][0]);
-          display_textual_number_no_newline (n[i][1], out);
-          fprintf (out, ", ");
+          display_textual_number_no_newline (n[i][1], app->out);
+          fprintf (app->out, ", ");
           mpf_div (r, b, a);
-          display_floating_point_number (r, out);
-          fprintf (out, ",\n");
+          display_floating_point_number (r, app->out);
+          fprintf (app->out, ",\n");
           mpf_clears (a, b, r, NULL);
         }
     }
@@ -456,7 +465,7 @@ dump_null_record (FILE *out)
 }
 
 static void
-show_dist (struct fv_app_find_structure_type_t *app, mpz_t (*s)[3][3], FILE *out)
+show_dist (struct fv_app_find_structure_type_t *app, mpz_t (*s)[3][3])
 {
   int sq[3][3];
   int num_squares = 0;
@@ -467,12 +476,12 @@ show_dist (struct fv_app_find_structure_type_t *app, mpz_t (*s)[3][3], FILE *out
 
   if (num_squares < 5)
     {
-      dump_null_record (out);
+      dump_null_record (app->out);
       return;
     }
   if (!is_magic_square (*s, 1))
     {
-      dump_null_record (out);
+      dump_null_record (app->out);
       return;
     }
 
@@ -509,8 +518,8 @@ show_dist (struct fv_app_find_structure_type_t *app, mpz_t (*s)[3][3], FILE *out
         {
           if (results[d-1][c-1] == 0)
             {
-              dump_closeness (out, dist, result);
-              fprintf (out, ", d%dc%d, ", d, c);
+              dump_closeness (app->out, dist, result);
+              fprintf (app->out, ", d%dc%d, ", d, c);
             }
           results[d-1][c-1]++;
         }
@@ -524,7 +533,7 @@ show_dist (struct fv_app_find_structure_type_t *app, mpz_t (*s)[3][3], FILE *out
 
   if (num == 0)
     {
-      dump_null_record (out);
+      dump_null_record (app->out);
       return;
     }
   /*
@@ -535,17 +544,59 @@ show_dist (struct fv_app_find_structure_type_t *app, mpz_t (*s)[3][3], FILE *out
     if (results[1][i])
       fprintf (out, "d2c%d, ", i+1);
   */
-  fprintf (out, "\n");
+  fprintf (app->out, "\n");
 
   return;
 }
 
+static int
+filter_by_percentage (struct fv_app_find_structure_type_t *app, struct filter_rec *rec, mpz_t s[3][3])
+{
+  int ret = 0;
+  mpz_t n[6][3];
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (n[i][j]);
+
+  get_structure_type (app, s, &n);
+
+  int count = 0;
+  for (int i = 0; i < 6; i++)
+    {
+      if (mpz_perfect_square_p (n[i][0]) &&
+          mpz_perfect_square_p (n[i][1]) &&
+          mpz_perfect_square_p (n[i][2]))
+        {
+          mpf_t a, b, r;
+          mpf_inits (a, b, r, NULL);
+          mpf_set_z (a, n[i][1]);
+          mpf_set_z (b, n[i][0]);
+          mpf_div (r, b, a);
+          count++;
+          //is r between MIN and MAX?
+          if (count == rec->idx)
+            {
+              if (mpf_cmp_d (r, rec->min) >= 0 &&
+                  mpf_cmp_d (r, rec->max) < 0)
+                ret = 1;
+            }
+          mpf_clears (a, b, r, NULL);
+        }
+    }
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (n[i][j]);
+  return ret;
+}
+
 int
-fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in, FILE *out)
+fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in)
 {
   char *line = NULL;
   size_t len = 0;
   ssize_t read;
+  int histogram[2][10];
+  memset (histogram, 0, sizeof (histogram));
 
   mpz_t s[3][3];
   for (int i = 0; i < 3; i++)
@@ -558,21 +609,58 @@ fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in
         break;
       if (is_magic_square (s, 1))
         {
-          if (app->filter && app->dist)
-            ;
-          else if (app->filter && !app->dist)
-            ;
-          else if (app->perc)
-            show_structure_type_percentage (app, s, out);
+          if (app->perc)
+            show_structure_type_percentage (app, s);
+          else if (app->num_filters)
+            {
+              int found = 0;
+              for (int i = 0; i < app->num_filters; i++)
+                {
+                  if (filter_by_percentage (app, &app->filters[i], s))
+                    {
+                      found = 1;
+                      break;
+                    }
+                }
+              if (found)
+                app->display_square (s, app->out);
+            }
+          else if (app->percentage_histogram)
+            {
+              struct filter_rec rec;
+
+              for (int i = 0; i < 2; i++)
+                {
+                  int count = 0;
+                  for (double j = 0; j < 0.9; j += 0.1, count++)
+                    {
+                      rec.idx = i + 1;
+                      rec.min = j;
+                      rec.max = j + 0.1;
+                      if (filter_by_percentage (app, &rec, s))
+                        histogram[i][count]++;
+                    }
+                }
+            }
           else if (app->minmax)
-            show_minmax (app, s, out);
+            show_minmax (app, s);
           else if (app->twobytwo)
-            show_twobytwo (app, s, out);
+            show_twobytwo (app, s);
           else if (app->dist)
-            show_dist (app, &s, out);
+            show_dist (app, &s);
           else
-            show_structure_type (app, s, out);
+            show_structure_type (app, s);
         }
+    }
+
+  if (app->percentage_histogram)
+    {
+      int count = 0;
+      for (double j = 0; j < 0.9; j += 0.1, count++)
+        printf ("%d, %2.1lf, %d\n", 1, j + 0.1, histogram[0][count]);
+      count = 0;
+      for (double j = 0; j < 0.9; j += 0.1, count++)
+        printf ("%d, %2.1lf, %d\n", 2, j + 0.1, histogram[1][count]);
     }
 
   for (int i = 0; i < 3; i++)
@@ -585,12 +673,47 @@ fituvalu_find_structure_type (struct fv_app_find_structure_type_t *app, FILE *in
   return 0;
 }
 
+static int
+parse_filter_rec (char *s, struct filter_rec *rec)
+{
+  int retval = sscanf (s, "%d,%lf,%lf", &rec->idx, &rec->min, &rec->max);
+  if (rec->idx != 1 && rec->idx != 2)
+    return 0;
+  if (rec->min < 0 || rec->min >= rec->max)
+    return 0;
+  if (rec->max < 0)
+    return 0;
+  if (rec->min > 1)
+    return 0;
+  if (rec->max > 1)
+    return 0;
+  return retval == 3;
+}
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_find_structure_type_t *app = (struct fv_app_find_structure_type_t *) state->input;
   switch (key)
     {
+    case 'h':
+      app->percentage_histogram = 1;
+      break;
+    case 'f':
+        {
+          struct filter_rec rec;
+          if (parse_filter_rec (arg, &rec))
+            {
+              app->filters =
+                realloc (app->filters,
+                         sizeof (struct filter_rec) * (app->num_filters + 1));
+              app->filters[app->num_filters] = rec;
+              app->num_filters++;
+            }
+          else
+            argp_error (state, "invalid filter '%s'", arg);
+        }
+      break;
     case 'p':
       app->perc = 1;
       break;
@@ -602,9 +725,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'o':
       app->display_square = display_binary_square_record;
-      break;
-    case 'f':
-      app->filter = arg;
       break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
@@ -624,11 +744,12 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "filter", 'f', "congrua+1", OPTION_HIDDEN, "Only show magic squares that have this type"},
   { "twobytwo", '2', 0, OPTION_HIDDEN, "Show the sum of each 2x2 region"},
   { "dist", 'd', 0, OPTION_HIDDEN, "Show how far we had to iterate (for fives or better)"},
   { "min-max", 'm', 0, OPTION_HIDDEN, "Show min and max values as a percent of the magic number"},
   { "percentage", 'p', 0, 0, "Instead of showing the congrua show percentage"},
+  { "filter", 'f', "1|2,MIN,MAX", 0, "Show magic squares that have a congruum percentage between MIN and MAX, on the 1st or 2nd congrua."},
+  { "percentage-histogram", 'h', 0, 0, "Show a histogram of congrua percentages"},
   { 0 }
 };
 
@@ -647,7 +768,8 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.read_square = read_square_from_stream;
   app.display_square = display_square_record;
+  app.out = stdout;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   is_magic_square_init ();
-  return fituvalu_find_structure_type (&app, stdin, stdout);
+  return fituvalu_find_structure_type (&app, stdin);
 }
