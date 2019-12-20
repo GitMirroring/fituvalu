@@ -757,7 +757,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 3x3 magic squares from the standard input, and determine the structure: the congrua and the value of the center square.\vThe nine values must be separated by a comma and terminated by a newline.  Percentage refers to the distance searched from 1 to the lower square, divided by the center value of the three square progression.",
+  "Accept 3x3 magic squares from the standard input, and determine the structure: the congrua and the value of the center square.\vThe nine values must be separated by a comma and terminated by a newline.  Percentage refers to the lower value of the three square progression divided by the center value.",
   0
 };
 
