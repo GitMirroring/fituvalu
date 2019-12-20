@@ -89,8 +89,8 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       count = 0;
       for (int j = 0; j < app->num_divisors; j++)
         {
-          if (count <= 1 && mpz_cmp_ui (limit, j) <= 0) // a way to short-circuit some probably useless checks
-            break;
+          //if (count <= 1 && mpz_cmp_ui (limit, j) <= 0) // a way to short-circuit some probably useless checks
+            //break;
           if (mpz_cmp (app->divisors[j], limit) > 0)
             break;
           if (mpz_divisible_p (i, app->divisors[j]))
