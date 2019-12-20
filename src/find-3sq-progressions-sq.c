@@ -21,6 +21,7 @@
 
 struct fv_app_find_3sq_progressions_sq_t
 {
+  int tenth;
   int one;
   int gcd;
   int num_args;
@@ -54,6 +55,13 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_sq_t *app, mp
   mpz_inits (i, iroot, diff, limit, root, gcd, NULL);
   mpz_cdiv_q_ui (limit, progression[1], 2);
   mpz_set_ui (i, 1);
+  if (app->tenth)
+    {
+      mpz_cdiv_q_ui (i, limit, 3); //closest integer to sqrt(10) i guess.
+      mpz_sub (i, i, limit);
+      mpz_abs (i, i);
+      mpz_sqrt (iroot, i);
+    }
   while (1)
     {
       if (mpz_cmp (i, limit) > 0)
@@ -146,6 +154,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_find_3sq_progressions_sq_t *app = (struct fv_app_find_3sq_progressions_sq_t *) state->input;
   switch (key)
     {
+    case 't':
+      app->tenth = 1;
+      break;
     case '1':
       app->one = 1;
       break;
@@ -198,7 +209,8 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "no-root", 'n', 0, 0, "Don't show the root of the fourth number"},
   { "show-diff", 'd', 0, 0, "Also show the diff"},
-  { "one", '1', 0, 0, "Stop after finding one progression."},
+  { "one", '1', 0, 0, "Stop after finding one progression"},
+  { "tenth", 't', 0, 0, "Only do the final tenth of the search"},
   { 0 }
 };
 
