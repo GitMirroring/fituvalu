@@ -29,6 +29,8 @@ struct fv_app_close_seven_t
   int dist;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  int fraction_histogram;
+  int histogram[10];
 };
 
 static void
@@ -116,6 +118,67 @@ show_closest_to_square (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
   free (non_squares);
 }
 
+static void
+calculate_histogram (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
+{
+  int num_non_squares = 0;
+  mpz_t *non_squares = NULL;
+  get_list_of_non_squares (s, &non_squares, &num_non_squares);
+  if (num_non_squares <= 3)
+    {
+      int count = 0;
+      mpf_t r[3], n;
+      mpf_inits (r[0], r[1], r[2], n, NULL);
+      for (int i = 0; i < num_non_squares; i++)
+        {
+          if (app->negative)
+            mpz_abs (non_squares[i], non_squares[i]);
+          if (mpz_sgn (non_squares[i]) > 0)
+            {
+              mpf_set_z (n, non_squares[i]);
+              mpf_sqrt (r[count], n);
+              mpf_floor (n, r[count]);
+              mpf_sub (r[count], r[count], n);
+
+              if (mpf_cmp_d (r[count], 0.1) <= 0)
+                app->histogram[0]++;
+              else if (mpf_cmp_d (r[count], 0.2) <= 0)
+                app->histogram[1]++;
+              else if (mpf_cmp_d (r[count], 0.3) <= 0)
+                app->histogram[2]++;
+              else if (mpf_cmp_d (r[count], 0.4) <= 0)
+                app->histogram[3]++;
+              else if (mpf_cmp_d (r[count], 0.5) <= 0)
+                app->histogram[4]++;
+              else if (mpf_cmp_d (r[count], 0.6) <= 0)
+                app->histogram[5]++;
+              else if (mpf_cmp_d (r[count], 0.7) <= 0)
+                app->histogram[6]++;
+              else if (mpf_cmp_d (r[count], 0.8) <= 0)
+                app->histogram[7]++;
+              else if (mpf_cmp_d (r[count], 0.9) <= 0)
+                app->histogram[8]++;
+              else
+                app->histogram[9]++;
+
+              count++;
+            }
+        }
+      mpf_clears (r[0], r[1], r[2], n, NULL);
+    }
+  for (int i = 0; i < num_non_squares; i++)
+    mpz_clear (non_squares[i]);
+  free (non_squares);
+}
+
+static void
+show_histogram (struct fv_app_close_seven_t *app)
+{
+  double p = 0.1;
+  for (int i = 0; i < 10; i++, p +=0.1)
+    fprintf (app->out, "%2.1f, %d\n", p, app->histogram[i]);
+}
+
 int
 fituvalu_close_seven (struct fv_app_close_seven_t *app)
 {
@@ -137,8 +200,14 @@ fituvalu_close_seven (struct fv_app_close_seven_t *app)
 
       if (!is_magic_square (a, 1))
         continue;
-      show_closest_to_square (app, &a);
+      if (app->fraction_histogram)
+        calculate_histogram (app, &a);
+      else
+        show_closest_to_square (app, &a);
     }
+
+  if (app->fraction_histogram)
+    show_histogram (app);
 
   for (i = 0; i < 3; i++)
     for (j = 0; j < 3; j++)
@@ -155,6 +224,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_close_seven_t *app = (struct fv_app_close_seven_t *) state->input;
   switch (key)
     {
+    case 'h':
+      app->fraction_histogram = 1;
+      break;
     case 'n':
       app->negative = 1;
       break;
@@ -177,6 +249,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "negative", 'n', 0, 0, "Treat negative numbers as positive"},
   { "fraction", 'f', 0, 0, "Show the remainder"},
+  { "fraction-histogram", 'h', 0, 0, "Show a histogram of the fractions"},
   { 0 },
 };
 
