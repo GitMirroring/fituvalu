@@ -210,4 +210,5 @@ int square_get_type (mpz_t (*a)[3][3], int *num_squares);
 int get_type_from_signature (int signature, int num_squares);
 int get_type_index (int i);
 int map_from_bremner (int num_squares, int type);
+int get_last_digit (mpz_t n);
 #endif

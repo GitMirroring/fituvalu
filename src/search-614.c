@@ -60,16 +60,6 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
     pthread_join (threads[i], NULL);
 }
 
-static int
-get_last_digit (mpz_t n)
-{
-  mpz_t r;
-  mpz_init (r);
-  int ret = mpz_mod_ui (r, n, 10);
-  mpz_clear (r);
-  return ret;
-}
-
 static void
 generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3], int digit)
 {

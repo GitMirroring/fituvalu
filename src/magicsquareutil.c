@@ -3134,3 +3134,13 @@ map_from_bremner (int num_squares, int type)
     type = map_eight_from_bremner (type);
   return type;
 }
+
+int
+get_last_digit (mpz_t n)
+{
+  mpz_t r;
+  mpz_init (r);
+  int ret = mpz_mod_ui (r, n, 10);
+  mpz_clear (r);
+  return ret;
+}
