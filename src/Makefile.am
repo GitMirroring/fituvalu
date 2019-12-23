@@ -77,7 +77,8 @@ bin_PROGRAMS = \
 	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
 	     filter-perfect-square search-63-small search-63 gen-63-center \
-	     gen-63-center-small search-614 search-64 search-616
+	     gen-63-center-small search-614 search-64 search-616 \
+	     search-616-small
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -471,6 +472,9 @@ search_614_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_616_SOURCES = search-616.c
 search_616_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_616_small_SOURCES = search-616-small.c
+search_616_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_63_center_SOURCES = gen-63-center.c prime-numbers.c known-63-centers.c
 gen_63_center_LDADD = -lm libmagicsquareutil.la -lpthread

@@ -118,7 +118,12 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t n, mpz_t lo, mpz_t h
                   else if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
                     dup = 1;
                   if (!dup)
-                    app->display_square (*s, app->out);
+                    {
+                      pthread_mutex_lock (&display_lock);
+                      app->display_square (*s, app->out);
+                      fflush (app->out);
+                      pthread_mutex_unlock (&display_lock);
+                    }
                 }
             }
         }
@@ -218,6 +223,7 @@ process_record (void *arg)
             {
               if (app->threads > 1)
                 pthread_mutex_unlock (&read_lock);
+              break;
             }
         }
       else

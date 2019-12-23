@@ -120,7 +120,12 @@ generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
               if (!dup &&
                   mpz_perfect_square_p (j) &&
                   mpz_perfect_square_p ((*s)[0][0]))
-                app->display_square (*s, app->out);
+                {
+                  pthread_mutex_lock (&display_lock);
+                  app->display_square (*s, app->out);
+                  fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
+                }
 
             }
         }
@@ -195,7 +200,12 @@ generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
               if (!dup &&
                   mpz_perfect_square_p (j) &&
                   mpz_perfect_square_p ((*s)[2][2]))
-                app->display_square (*s, app->out);
+                {
+                  pthread_mutex_lock (&display_lock);
+                  app->display_square (*s, app->out);
+                  fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
+                }
 
             }
         }

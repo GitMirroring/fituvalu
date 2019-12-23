@@ -82,8 +82,10 @@ check_and_dump (struct fv_app_search_64_t *app, mpz_t sum, mpz_t sum_minus_middl
 
       if (!dup)
         {
+          pthread_mutex_lock (&display_lock);
           app->display_square (*s, app->out);
           fflush (app->out);
+          pthread_mutex_unlock (&display_lock);
         }
     }
 }
