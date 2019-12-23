@@ -63,8 +63,9 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 static void
 generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3], int digit)
 {
-  mpz_t i, iroot, j, sum, distance, distance2, sum_minus_middle;
-  mpz_inits (i, iroot, j, sum, distance, distance2, sum_minus_middle, NULL);
+  mpz_t i, iroot, j, sum, distance, distance2, sum_minus_middle, neglimit;
+  mpz_inits (i, iroot, j, sum, distance, distance2, sum_minus_middle,
+             neglimit, NULL);
 
   mpz_sub (distance, n, lo);
   mpz_mul_ui (distance2, distance, 2);
@@ -101,6 +102,7 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t n, mpz_t lo, mpz_t h
             {
 
               mpz_add ((*s)[1][1], (*s)[2][0], distance);
+              mpz_neg (neglimit, (*s)[1][1]);
               mpz_mul_ui (sum, (*s)[1][1], 3);
 
               mpz_sub (sum_minus_middle, sum, (*s)[1][1]);
@@ -110,6 +112,8 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t n, mpz_t lo, mpz_t h
               if (mpz_perfect_square_p ((*s)[0][0]))
                 {
                   mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
+                  if (mpz_cmp ((*s)[1][2], neglimit) < 0)
+                    break;
                   mpz_sub ((*s)[2][1], sum_minus_middle, (*s)[0][1]);
                   //check for dups
                   int dup = 0;
@@ -138,7 +142,8 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t n, mpz_t lo, mpz_t h
       if (mpz_cmp_ui (i, 0) <= 0)
         break;
     }
-  mpz_clears (i, iroot, j, sum, distance, distance2, sum_minus_middle, NULL);
+  mpz_clears (i, iroot, j, sum, distance, distance2, sum_minus_middle,
+              neglimit, NULL);
 }
 
 static void

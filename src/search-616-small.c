@@ -63,6 +63,7 @@ static void
 generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
 {
   unsigned long long i, iroot, j, sum, distance, distance2, sum_minus_middle;
+  long long int neglimit;
 
   distance = n - lo;
   distance2 = distance * 2;
@@ -99,6 +100,7 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsi
             {
 
               (*s)[1][1] = (*s)[2][0] + distance;
+              neglimit = (*s)[1][1] * -1;
               sum = (*s)[1][1] * 3;
 
               sum_minus_middle = sum - (*s)[1][1];
@@ -108,6 +110,8 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsi
               if (small_is_square ((*s)[0][0]))
                 {
                   (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+                  if ((*s)[1][2] < neglimit)
+                    break;
                   (*s)[2][1] = sum_minus_middle - (*s)[0][1];
                   //check for dups
                   int dup = 0;
