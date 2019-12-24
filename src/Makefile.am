@@ -79,7 +79,7 @@ bin_PROGRAMS = \
 	     filter-perfect-square search-63-small search-63 gen-63-center \
 	     gen-63-center-small search-614 search-64 search-616 \
 	     search-616-small search-62 search-62-small \
-	     count-negatives
+	     count-negatives search-615 search-615-small
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -476,6 +476,12 @@ search_64_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_614_SOURCES = search-614.c
 search_614_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_615_SOURCES = search-615.c
+search_615_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_615_small_SOURCES = search-615-small.c
+search_615_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_616_SOURCES = search-616.c
 search_616_LDADD = -lm libmagicsquareutil.la -lpthread

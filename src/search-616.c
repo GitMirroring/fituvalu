@@ -32,6 +32,7 @@ struct fv_app_search_616_t
   int threads;
   FILE *infile;
   FILE *out;
+  int mult;
   void (*display_square) (mpz_t s[3][3], FILE *out);
 };
 
@@ -73,7 +74,7 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t n, mpz_t lo, mpz_t h
   //we start at sum counting down, and checking downwards for squares
   mpz_add (sum, lo, n);
   mpz_add (sum, sum, hi);
-  mpz_mul_ui (i, sum, 33333);
+  mpz_mul_ui (i, sum, app->mult);
 
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
@@ -273,8 +274,14 @@ static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_search_616_t *app = (struct fv_app_search_616_t *) state->input;
+  char *end = NULL;
   switch (key)
     {
+    case 'm':
+      app->mult = strtol (arg, &end, 10);
+      if (end == NULL || *end != '\0' || app->mult <= 0)
+        argp_error (state, "invalid argument `%s' to option --mult", arg);
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -310,6 +317,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "multiply", 'm', "MULT", 0, "Multiply the sum of the three square progression by MULT to get a starting value to search downwards from"},
   { 0 }
 };
 
@@ -317,7 +325,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:16 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  Magic squares of type 6:16 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:16 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for MULT is 33333.  Magic squares of type 6:16 have the following form:\n"
 "  +---+---+---+\n"
 "  | X | X | X |\n"
 "  +---+---+---+\n"
@@ -336,6 +344,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
+  app.mult = 33333;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_616 (&app);

@@ -32,6 +32,7 @@ struct fv_app_search_62_t
   int threads;
   FILE *infile;
   FILE *out;
+  int mult;
 };
 
 struct thread_data_t
@@ -69,7 +70,7 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
   //we start at sum counting down, and checking downwards for squares
   sum = lo + n;
   sum = sum + hi;
-  i = sum * 6666;
+  i = sum * app->mult;
 
   iroot = sqrtl (i);
   i = iroot * iroot;
@@ -277,8 +278,14 @@ static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_search_62_t *app = (struct fv_app_search_62_t *) state->input;
+  char *end = NULL;
   switch (key)
     {
+    case 'm':
+      app->mult = strtol (arg, &end, 10);
+      if (end == NULL || *end != '\0' || app->mult <= 0)
+        argp_error (state, "invalid argument `%s' to option --mult", arg);
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -310,6 +317,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "multiply", 'm', "MULT", 0, "Multiply the sum of the three square progression by MULT to get a starting value to search downwards from"},
   { 0 }
 };
 
@@ -317,7 +325,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:2 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  Magic squares of type 6:2 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:2 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default MULT is 6666.  Magic squares of type 6:2 have the following form:\n"
 "  +---+---+---+\n"
 "  |   | X | X |\n"
 "  +---+---+---+\n"
@@ -336,6 +344,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
+  app.mult = 6666;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_62 (&app);
 }
