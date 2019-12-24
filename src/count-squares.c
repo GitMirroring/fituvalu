@@ -156,7 +156,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
               app->num_only_show++;
             }
           else
-            argp_error (state, "%s is an invalid count for -S", arg);
+            argp_error (state, "%s is an invalid count for -f", arg);
         }
       break;
     case ARGP_KEY_INIT:

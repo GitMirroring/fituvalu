@@ -78,7 +78,8 @@ bin_PROGRAMS = \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
 	     filter-perfect-square search-63-small search-63 gen-63-center \
 	     gen-63-center-small search-614 search-64 search-616 \
-	     search-616-small
+	     search-616-small search-62 search-62-small \
+	     count-negatives
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -458,6 +459,12 @@ cycle_square_63_LDADD = -lm libmagicsquareutil.la -lpthread
 zerocen_SOURCES = zerocen.c
 zerocen_LDADD = -lm -lpthread
 
+search_62_SOURCES = search-62.c
+search_62_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_62_small_SOURCES = search-62-small.c
+search_62_small_LDADD = -lm libmagicsquareutil.la -lpthread
+
 search_63_small_SOURCES = search-63-small.c
 search_63_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -481,5 +488,8 @@ gen_63_center_LDADD = -lm libmagicsquareutil.la -lpthread
 
 gen_63_center_small_SOURCES = gen-63-center-small.c prime-numbers.c known-63-centers.c
 gen_63_center_small_LDADD = -lm libmagicsquareutil.la -lpthread
+
+count_negatives_SOURCES = count-negatives.c
+count_negatives_LDADD = -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp
