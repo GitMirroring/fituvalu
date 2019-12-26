@@ -33,6 +33,7 @@ struct fv_app_search_64_t
   FILE *infile;
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  int mult;
 };
 
 struct thread_data_t
@@ -113,7 +114,10 @@ handle_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t lo, mpz_t hi
 
   mpz_sub (distance, (*s)[1][1], lo);
 
-  mpz_set (i, sum);
+  if (app->mult)
+    mpz_mul_ui (i, n, app->mult);
+  else
+    mpz_set (i, sum);
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
@@ -261,9 +265,15 @@ fituvalu_search_64 (struct fv_app_search_64_t *app)
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
+  char *end = NULL;
   struct fv_app_search_64_t *app = (struct fv_app_search_64_t *) state->input;
   switch (key)
     {
+    case 'm':
+      app->mult = strtol (arg, &end, 10);
+      if (end == NULL || *end != '\0' || app->mult <= 0)
+        argp_error (state, "invalid argument `%s' to option --mult", arg);
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -299,6 +309,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "multiply", 'm', "MULT", 0, "Multiply the center value by MULT to get a starting value for the bottom left to search downwards from"},
   { 0 }
 };
 
@@ -306,7 +317,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  Magic squares of type 6:4 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  The default value for MULT is 3.  Magic squares of type 6:4 have the following form:\n"
 "  +---+---+---+\n"
 "  |   | X |   |\n"
 "  +---+---+---+\n"
@@ -325,6 +336,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
+  app.mult = 3;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_64 (&app);
