@@ -72,7 +72,8 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsi
   //we start at sum counting down, and checking downwards for squares
   sum = lo + n;
   sum = sum + hi;
-  i = sum * app->mult;
+
+  i = n * app->mult;
 
   iroot = sqrtl (i);
   i = iroot * iroot;
@@ -307,7 +308,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "multiply", 'm', "MULT", 0, "Multiply the sum of the three square progression by MULT to get a starting value to search downwards from"},
+  { "multiply", 'm', "MULT", 0, "Multiply the bottom right value by MULT to get a starting value for the top right value to search downwards from"},
   { 0 }
 };
 
@@ -315,7 +316,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:16 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited by its use of 64 bit integers.  The default value for MULT is 33333.  Magic squares of type 6:16 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:16 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited by its use of 64 bit integers.  The default value for MULT is 3.  Magic squares of type 6:16 have the following form:\n"
 "  +---+---+---+\n"
 "  | X | X | X |\n"
 "  +---+---+---+\n"
