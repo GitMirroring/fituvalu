@@ -151,9 +151,9 @@ generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
   //back up one distance because although we're counting down,
   //we're checking forwards for perfect squares
   //(max value anywhere in this square is sum)
-  mpz_sub (iroot, sum, distance);
+  mpz_sub (i, sum, distance);
 
-  mpz_sqrt (iroot, sum);
+  mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
 // +---+---+---+
