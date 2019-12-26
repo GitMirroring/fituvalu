@@ -68,9 +68,7 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
   distance = n - lo;
 
   //we start at sum counting down, and checking downwards for squares
-  sum = lo + n;
-  sum = sum + hi;
-  i = sum * app->mult;
+  i = n * app->mult;
 
   iroot = sqrtl (i);
   i = iroot * iroot;
@@ -317,7 +315,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "multiply", 'm', "MULT", 0, "Multiply the sum of the three square progression by MULT to get a starting value to search downwards from"},
+  { "multiply", 'm', "MULT", 0, "Multiply the top right value by MULT to get the lower left value to search downwards from"},
   { 0 }
 };
 
@@ -325,7 +323,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:2 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default MULT is 6666.  Magic squares of type 6:2 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:2 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default value for MULT is 280.  Magic squares of type 6:2 have the following form:\n"
 "  +---+---+---+\n"
 "  |   | X | X |\n"
 "  +---+---+---+\n"
@@ -344,7 +342,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
-  app.mult = 6666;
+  app.mult = 280;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_62 (&app);
 }
