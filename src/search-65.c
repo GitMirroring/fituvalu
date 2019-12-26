@@ -96,9 +96,13 @@ generate_65_type_1 (struct fv_app_search_65_t *app, mpz_t sum, mpz_t sum_minus_m
 {
   mpz_set ((*s)[1][0], lo);
   mpz_set ((*s)[1][2], hi);
+  //mpz_set ((*s)[1][2], lo);
+  //mpz_set ((*s)[1][0], hi);
 
   mpz_set ((*s)[2][0], d);
   mpz_set ((*s)[2][2], e);
+  //mpz_set ((*s)[2][2], d);
+  //mpz_set ((*s)[2][0], e);
 
   check_and_dump (app, sum, sum_minus_middle, s);
 }
@@ -118,6 +122,7 @@ handle_progressions (struct fv_app_search_65_t *app, mpz_t n, mpz_t lo, mpz_t hi
     mpz_mul_ui (i, n, app->mult);
   else
     mpz_set (i, sum);
+
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
@@ -131,7 +136,7 @@ handle_progressions (struct fv_app_search_65_t *app, mpz_t n, mpz_t lo, mpz_t hi
       if (mpz_perfect_square_p (j))
         generate_65_type_1 (app, sum, sum_minus_middle, lo, hi, i, j, s);
 
-      if (mpz_cmp (distance, j) > 0)
+      if (mpz_cmp (distance, i) > 0)
         break;
 
       mpz_sub_ui (iroot, iroot, 1);
@@ -317,7 +322,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  The default value for MULT is 2.  Magic squares of type 6:4 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:5 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  The default value for MULT is 2.  Magic squares of type 6:5 have the following form:\n"
 "  +---+---+---+\n"
 "  |   |   |   |\n"
 "  +---+---+---+\n"
