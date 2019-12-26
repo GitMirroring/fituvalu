@@ -30,6 +30,7 @@ struct fv_app_count_negatives_t
   int check[3][3];
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
   void (*disp_record) (mpz_t *vec, int size, FILE *out);
+  int invert;
 };
 
 int
@@ -75,15 +76,31 @@ fituvalu_display_negative_count (struct fv_app_count_negatives_t *app, FILE *str
         {
           for (int i = 0; i < app->num_only_show; i++)
             {
-              if (app->only_show[i] == count)
+              if (app->invert)
                 {
-                  app->disp_record (a, app->num_columns, stdout);
-                  break;
+                  if (app->only_show[i] != count)
+                    {
+                      app->disp_record (a, app->num_columns, stdout);
+                      break;
+                    }
+                  else if (app->gt && count < app->only_show[i])
+                    {
+                      app->disp_record (a, app->num_columns, stdout);
+                      break;
+                    }
                 }
-              else if (app->gt && count >= app->only_show[i])
+              else
                 {
-                  app->disp_record (a, app->num_columns, stdout);
-                  break;
+                  if (app->only_show[i] == count)
+                    {
+                      app->disp_record (a, app->num_columns, stdout);
+                      break;
+                    }
+                  else if (app->gt && count >= app->only_show[i])
+                    {
+                      app->disp_record (a, app->num_columns, stdout);
+                      break;
+                    }
                 }
             }
         }
@@ -122,6 +139,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_count_negatives_t *app = (struct fv_app_count_negatives_t *) state->input;
   switch (key)
     {
+    case 'v':
+      app->invert = 1;
+      break;
     case 'c':
         {
           if (app->only_check == 0)
@@ -179,6 +199,7 @@ options[] =
   { "filter", 'f', "NUM-NEGATIVES", 0, "Instead of showing the count, show the magic square if it has NUM-NEGATIVES negative numbers"},
   { "num-columns", 'n', "COLS", 0, "Instead of reading in 9 numbers read in this many"},
   { "gt", 'g', 0, 0, "Output magic squares with NUM-NEGATIVES or more"},
+  { "invert", 'v', 0, OPTION_HIDDEN, "Invert the filter"},
   { 0 }
 };
 
