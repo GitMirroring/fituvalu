@@ -1,0 +1,325 @@
+/* Copyright (C) 2019 Ben Asselstine
+   
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+   
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+   
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <http://www.gnu.org/licenses/>. */
+
+#include <stdio.h>
+#include <argp.h>
+#include <math.h>
+#include <string.h>
+#include <stdlib.h>
+#include <pthread.h>
+#include <error.h>
+#include "magicsquareutil.h"
+
+pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
+
+struct fv_app_search_64_t
+{
+  int in_binary;
+  int num_args;
+  int threads;
+  FILE *infile;
+  FILE *out;
+  int mult;
+};
+
+struct thread_data_t
+{
+  void *data;
+};
+
+static void
+run_threads (void *data, int num_threads, void* (*func)(void*))
+{
+  int retval;
+  pthread_t threads[num_threads];
+  struct thread_data_t param[num_threads];
+  for (int i = 0; i < num_threads; i++)
+    {
+      param[i].data = data;
+      //run process_perfect_square
+      if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
+        {
+          fprintf (stderr, "can't create a thread!\n");
+          return;
+        }
+    }
+  for (int i = 0; i < num_threads; i++)
+    pthread_join (threads[i], NULL);
+}
+
+static void
+generate_64_type_1 (struct fv_app_search_64_t *app, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long lo, unsigned long long hi, unsigned long long d, unsigned long long e, long long (*s)[3][3])
+{
+  (*s)[1][0] = lo;
+  (*s)[1][2] = hi;
+
+  (*s)[2][0] = d;
+  (*s)[2][2] = e;
+
+  (*s)[2][1] = sum - (*s)[2][0];
+  (*s)[2][1] = (*s)[2][1] - (*s)[2][2];
+
+  (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+
+  if (small_is_square ((*s)[0][1]))
+    {
+      (*s)[0][0] = sum_minus_middle - (*s)[2][2];
+      (*s)[0][2] = sum_minus_middle - (*s)[2][0];
+
+      int dup = 0;
+      if ((*s)[1][1] == (*s)[0][0])
+        dup = 1;
+      else if ((*s)[1][1] == (*s)[0][2])
+        dup = 1;
+
+      if (!dup)
+        {
+          pthread_mutex_lock (&display_lock);
+          fprintf (app->out,
+                   "%lld, %lld, %lld, "
+                   "%lld, %lld, %lld, "
+                   "%lld, %lld, %lld,\n",
+                   (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                   (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                   (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+          fflush (app->out);
+          pthread_mutex_unlock (&display_lock);
+        }
+    }
+}
+
+static void
+handle_progression (struct fv_app_search_64_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+{
+  unsigned long long sum, sum_minus_middle, i, j, iroot, distance;
+
+  sum = (*s)[1][1] * 3;
+  sum_minus_middle = sum - (*s)[1][1];
+
+  distance = (*s)[1][1] - lo;
+
+  if (app->mult)
+    i = n * app->mult;
+  else
+    i = sum;
+
+  iroot = sqrtl (i);
+  i = iroot * iroot;
+
+  //iterate from sum downwards, checking downwards for another square
+  //we start at sum because we want at most two negative numbers
+  //three negatives means we can't find a seven
+  while (1)
+    {
+      j = i - distance;
+
+      if (small_is_square (j))
+        generate_64_type_1 (app, sum, sum_minus_middle, lo, hi, i, j, s);
+
+      if (distance > j)
+        break;
+
+      iroot = iroot - 1;
+      i = i - iroot;
+      i = i - iroot;
+      i = i - 1;
+    }
+}
+
+static void
+generate_progressions (struct fv_app_search_64_t *app, unsigned long long n, long long (*s)[3][3])
+{
+  int ld = n % 10;
+  if (ld != 1 && ld != 5 && ld != 9)
+    return;
+
+  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+
+  limit = n / 2;
+  i = 1;
+  iroot = 1;
+  while (1)
+    {
+      if (i > limit)
+        break;
+
+      diff = n - i;
+
+      if (small_is_square (diff))
+        {
+          mm = iroot;
+          nn = sqrtl (diff);
+          mn = mm * nn;
+          twomn = mn * 2;
+          lo = n;
+          lo = lo - twomn;
+          hi = n;
+          hi = hi + twomn;
+      
+          if (n > 1)
+            handle_progression (app, n, lo, hi, s, ld);
+        }
+      if (i == 1)
+        {
+          i = 4;
+          iroot = 2;
+          continue;
+        }
+      i = i + iroot;
+      i = i + iroot;
+      i = i + 1;
+      iroot = iroot + 1;
+    }
+  return;
+}
+
+static void*
+process_record (void *arg)
+{
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  unsigned long long n, num;
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_search_64_t *app =
+    (struct fv_app_search_64_t *) param->data;
+
+  long long s[3][3];
+
+  while (1)
+    {
+      //go get the next progression to work on
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
+
+      if (app->in_binary)
+        {
+          size_t read = fread (&n, sizeof (unsigned long long), 1, app->infile);
+          if (read != 1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+              break;
+            }
+        }
+      else
+        {
+          ssize_t read = fv_getline (&line, &len, app->infile);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+              break;
+            }
+          num = strtoull (line, &end, 10);
+        }
+      n = num;
+
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+
+      //now we work on n
+        {
+          s[1][1] = n;
+          generate_progressions (app, n, &s);
+        }
+    }
+
+  if (line)
+    free (line);
+  return NULL;
+}
+
+int
+fituvalu_search_64 (struct fv_app_search_64_t *app)
+{
+  run_threads (app, app->threads, process_record);
+  return 0;
+}
+
+static error_t
+parse_opt (int key, char *arg, struct argp_state *state)
+{
+  char *end = NULL;
+  struct fv_app_search_64_t *app = (struct fv_app_search_64_t *) state->input;
+  switch (key)
+    {
+    case 'm':
+      app->mult = strtol (arg, &end, 10);
+      if (end == NULL || *end != '\0' || app->mult <= 0)
+        argp_error (state, "invalid argument `%s' to option --mult", arg);
+      break;
+    case 'i':
+      app->in_binary = 1;
+      break;
+    case ARGP_KEY_ARG:
+      if (app->num_args == 2)
+        argp_error (state, "too many arguments");
+      else
+        {
+          app->infile = fopen (arg, "r");
+          if (!app->infile)
+            argp_error (state, "could not open `%s' for reading");
+          app->num_args++;
+        }
+      break;
+    case 't':
+      app->threads = atoi (arg);
+      break;
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
+    case ARGP_KEY_FINI:
+      break;
+    }
+  return 0;
+}
+
+static struct argp_option
+options[] =
+{
+  { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
+  { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "multiply", 'm', "MULT", 0, "Multiply the center value by MULT to get a starting value for the bottom left to search downwards from"},
+  { 0 }
+};
+
+static struct argp
+argp =
+{
+  options, parse_opt, "[FILE]",
+  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  The default value for MULT is 3.  Magic squares of type 6:4 have the following form:\n"
+"  +---+---+---+\n"
+"  |   | X |   |\n"
+"  +---+---+---+\n"
+"  | X | X | X |\n"
+"  +---+---+---+\n"
+"  | X |   | X |\n"
+"  +---+---+---+\n",
+  0
+};
+
+int
+main (int argc, char **argv)
+{
+  struct fv_app_search_64_t app;
+  memset (&app, 0, sizeof (app));
+  app.threads = 1;
+  app.infile = stdin;
+  app.out = stdout;
+  app.mult = 3;
+  argp_parse (&argp, argc, argv, 0, 0, &app);
+  return fituvalu_search_64 (&app);
+}

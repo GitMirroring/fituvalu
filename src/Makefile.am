@@ -80,7 +80,7 @@ bin_PROGRAMS = \
 	     gen-63-center-small search-614 search-64 search-616 \
 	     search-616-small search-62 search-62-small \
 	     count-negatives search-615 search-615-small search-61 \
-	     search-61-small search-65 search-65-small
+	     search-61-small search-65 search-65-small search-64-small
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -474,6 +474,9 @@ search_63_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_64_SOURCES = search-64.c
 search_64_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_64_small_SOURCES = search-64-small.c
+search_64_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_65_SOURCES = search-65.c
 search_65_LDADD = -lm libmagicsquareutil.la -lpthread
