@@ -3144,3 +3144,14 @@ get_last_digit (mpz_t n)
   mpz_clear (r);
   return ret;
 }
+
+int
+mpz_cmp_str (mpz_t i, char *str)
+{
+  mpz_t n;
+  mpz_init (n);
+  mpz_set_str (n, str, 10);
+  int ret = mpz_cmp (n, i);
+  mpz_clear (n);
+  return ret;
+}
