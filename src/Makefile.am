@@ -76,12 +76,16 @@ bin_PROGRAMS = \
 	     no-two-same gen-middle-squares structure-square \
 	     gen-six-sq mn-expand 2sq-search-63-small close-seven-square \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
-	     filter-perfect-square search-63-small search-63 gen-63-center \
-	     gen-63-center-small search-614 search-64 search-616 \
-	     search-616-small search-62 search-62-small \
-	     count-negatives search-615 search-615-small search-61 \
-	     search-61-small search-65 search-65-small search-64-small \
-	     search-614-small
+	     filter-perfect-square  count-negatives  \
+	     search-61-small search-61 \
+	     search-62-small search-62 \
+	     search-63-small search-63 gen-63-center gen-63-center-small \
+             search-64-small search-64 \
+             search-65-small search-65 \
+	     search-66-small search-66 \
+	     search-614-small search-614 \
+             search-615-small search-615 \
+             search-616-small search-616
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -502,6 +506,12 @@ search_616_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_61_SOURCES = search-61.c
 search_61_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_66_SOURCES = search-66.c
+search_66_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_66_small_SOURCES = search-66-small.c
+search_66_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_61_small_SOURCES = search-61-small.c
 search_61_small_LDADD = -lm libmagicsquareutil.la -lpthread
