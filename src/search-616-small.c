@@ -316,7 +316,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:16 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited by its use of 64 bit integers.  The default value for MULT is 3.  Magic squares of type 6:16 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:16 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited by its use of 64-bit integers.  The default value for MULT is 3.  Magic squares of type 6:16 have the following form:\n"
 "  +---+---+---+\n"
 "  | X | X | X |\n"
 "  +---+---+---+\n"
