@@ -114,10 +114,8 @@ handle_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t lo, mpz_t hi
 
   mpz_sub (distance, (*s)[1][1], lo);
 
-  if (app->mult)
-    mpz_mul_ui (i, n, app->mult);
-  else
-    mpz_set (i, sum);
+  mpz_mul_ui (i, n, app->mult);
+
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 

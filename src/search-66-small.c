@@ -126,13 +126,7 @@ handle_progression (struct fv_app_search_66_t *app, unsigned long long n, unsign
   distance = (*s)[2][2] - lo;
   distance2 = distance * 2;
 
-  if (app->mult)
-    i = n * app->mult;
-  else
-    {
-      unsigned long long sum = lo + hi + n;
-      i = sum;
-    }
+  i = n * app->mult;
 
   iroot = sqrtl (i);
   i = iroot * iroot;
