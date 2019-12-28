@@ -300,7 +300,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  This program is limited to 64-bit integers.  The default value for MULT is 3.  Magic squares of type 6:4 have the following form:\n"
+  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  This program is limited to 64-bit integers.  The default value for MULT is 3.  Magic squares of type 6:4 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+\n"
 "  |   | X |   |\n"
 "  +---+---+---+\n"
