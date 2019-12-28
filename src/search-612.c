@@ -103,12 +103,6 @@ check_and_dump (struct fv_app_search_612_t *app, mpz_t (*s)[3][3])
         dup = 1;
       else if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
         dup = 1;
-      /*
-      else if (mpz_cmp ((*s)[1][1], (*s)[2][2]) == 0)
-        dup = 1;
-      else if (mpz_cmp ((*s)[1][1], (*s)[1][0]) == 0)
-        dup = 1;
-        */
 
       if (!dup)
         {
