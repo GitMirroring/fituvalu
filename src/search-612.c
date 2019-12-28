@@ -147,7 +147,7 @@ handle_progressions (struct fv_app_search_612_t *app, mpz_t n, mpz_t lo, mpz_t h
   mpz_sub (distance, (*s)[2][2], lo);
   mpz_mul_ui (distance2, distance, 2);
 
-  mpz_mul_ui (i, n, app->mult);
+  mpz_mul_ui (i, hi, app->mult);
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
