@@ -88,6 +88,7 @@ bin_PROGRAMS = \
 	     search-69-small search-69 \
 	     search-610-small search-610 \
 	     search-611-small search-611 \
+	     search-612-small search-612 \
 	     search-614-small search-614 \
              search-615-small search-615 \
              search-616-small search-616
@@ -547,6 +548,12 @@ search_611_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_611_small_SOURCES = search-611-small.c
 search_611_small_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_612_SOURCES = search-612.c
+search_612_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_612_small_SOURCES = search-612-small.c
+search_612_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 search_61_small_SOURCES = search-61-small.c
 search_61_small_LDADD = -lm libmagicsquareutil.la -lpthread
