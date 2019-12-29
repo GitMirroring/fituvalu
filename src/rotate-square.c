@@ -135,7 +135,7 @@ _rotate_six (mpz_t (*a)[3][3], int type)
     case 13: return rotate_to_shape (a, 0, 1, 1, 1, 1, 0, 1, 0, 1);
     case 14: return rotate_to_shape (a, 1, 0, 1, 0, 1, 0, 1, 1, 1);
     case 15: return rotate_to_shape (a, 1, 0, 1, 1, 0, 1, 1, 1, 0);
-    case 16: return rotate_to_shape (a, 1, 0, 1, 0, 0, 1, 1, 1, 1);
+    case 16: return rotate_to_shape (a, 1, 1, 1, 1, 0, 0, 1, 0, 1);
     }
 }
 
