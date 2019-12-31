@@ -32,6 +32,9 @@ struct fv_app_search_615_t
   int threads;
   FILE *infile;
   FILE *out;
+  double median;
+  double max;
+  double percent;
   int mult;
 };
 
@@ -283,9 +286,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
   switch (key)
     {
     case 'm':
-      app->mult = strtol (arg, &end, 10);
-      if (end == NULL || *end != '\0' || app->mult <= 0)
-        argp_error (state, "invalid argument `%s' to option --mult", arg);
+      app->percent = strtod (arg, &end);
+      if (end == NULL || *end != '\0' || app->percent <= 0)
+        argp_error (state, "invalid argument `%s' to option --multiply", arg);
+      app->percent /= 100.0;
       break;
     case 'i':
       app->in_binary = 1;
@@ -308,6 +312,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
+      app->mult = ceil (app->max * app->percent);
       break;
     }
   return 0;
@@ -318,7 +323,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "multiply", 'm', "MULT", 0, "Multiply the sum of the three square progression by MULT to get a starting value to search downwards from"},
+  { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { 0 }
 };
 
@@ -326,14 +331,14 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:15 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default value for MULT is 666666.  Magic squares of type 6:15 have the following layout of squares vs non-squares:\n"
-"  +---+---+---+\n"
-"  | X |   | X |\n"
-"  +---+---+---+\n"
-"  | X |   | X |\n"
-"  +---+---+---+\n"
-"  | X | X |   |\n"
-"  +---+---+---+\n",
+  "Find 3x3 magic squares of the type 6:15 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default value for PERC is 0.0015895998183739555.  Magic squares of type 6:15 have the following layout of squares vs non-squares:\n"
+"  +---+---+---+   +---+---+---+\n"
+"  | X |   | X |   | Z |   | B |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
+"  | X |   | X |   | A |   | D |   downwards, checking for a new square E at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-a below D.\n"
+"  | X | X |   |   | E | C |   |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+\n",
   0
 };
 
@@ -345,7 +350,9 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
-  app.mult = 666666;
+  app.median = 4.4007;
+  app.max = 830529.7879;
+  app.percent = (app.median * 3.0) / app.max;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_615 (&app);
 }

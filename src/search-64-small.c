@@ -32,7 +32,6 @@ struct fv_app_search_64_t
   int threads;
   FILE *infile;
   FILE *out;
-  int mult;
 };
 
 struct thread_data_t
@@ -111,7 +110,7 @@ handle_progression (struct fv_app_search_64_t *app, unsigned long long n, unsign
 
   distance = (*s)[1][1] - lo;
 
-  i = n * app->mult;
+  i = sum;
 
   iroot = sqrtl (i);
   i = iroot * iroot;
@@ -253,11 +252,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_64_t *app = (struct fv_app_search_64_t *) state->input;
   switch (key)
     {
-    case 'm':
-      app->mult = strtol (arg, &end, 10);
-      if (end == NULL || *end != '\0' || app->mult <= 0)
-        argp_error (state, "invalid argument `%s' to option --mult", arg);
-      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -289,7 +283,6 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "multiply", 'm', "MULT", 0, "Multiply the center value by MULT to get a starting value for the bottom left to search downwards from"},
   { 0 }
 };
 
@@ -297,14 +290,14 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  This program is limited to 64-bit integers.  The default value for MULT is 3.  Magic squares of type 6:4 have the following layout of squares vs non-squares:\n"
-"  +---+---+---+\n"
-"  |   | X |   |\n"
-"  +---+---+---+\n"
-"  | X | X | X |\n"
-"  +---+---+---+\n"
-"  | X |   | X |\n"
-"  +---+---+---+\n",
+  "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  This program is limited to 64-bit integers.  Magic squares of type 6:4 have the following layout of squares vs non-squares:\n"
+"  +---+---+---+   +---+---+---+\n"
+"  |   | X |   |   |   | Z |   |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
+"  | X | X | X |   | A | B | C |   downwards, checking for a new square E at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
+"  | X |   | X |   | D |   | E |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+\n",
   0
 };
 
@@ -316,7 +309,6 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
-  app.mult = 3;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_64 (&app);
 }

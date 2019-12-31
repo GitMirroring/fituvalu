@@ -309,14 +309,13 @@ argp =
 {
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:1 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Magic squares of type 6:1 have the following layout of squares vs non-squares:\n"
-"  +---+---+---+\n"
-"  |   |   | X |\n"
-"  +---+---+---+\n"
-"  |   | X | X |\n"
-"  +---+---+---+\n"
-"  | X | X | X |\n"
-"  +---+---+---+\n",
-
+"  +---+---+---+   +---+---+---+\n"
+"  |   |   | X |   |   |   | C |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
+"  |   | X | X |   |   | B | E |   downwards, checking for a new square E at a\n"
+"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
+"  | X | X | X |   | A | D | Z |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+\n",
   0
 };
 

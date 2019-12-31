@@ -297,14 +297,14 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:13 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default vaue for MULT is 3.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
-"  +---+---+---+\n"
-"  |   | X | X |\n"
-"  +---+---+---+\n"
-"  | X | X |   |\n"
-"  +---+---+---+\n"
-"  | X |   | X |\n"
-"  +---+---+---+\n",
+  "Find 3x3 magic squares of the type 6:13 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default value for MULT is 3.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
+"  +---+---+---+   +---+---+---+\n"
+"  |   | X | X |   |   | Z | A |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
+"  | X | X |   |   | E | B |   |   downwards, checking for a new square E at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
+"  | X |   | X |   | C |   | D |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+\n",
   0
 };
 

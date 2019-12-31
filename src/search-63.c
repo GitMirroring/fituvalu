@@ -331,13 +331,13 @@ argp =
 {
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:3 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must not be perfect squares.  Magic squares of type 6:3 have the following layout of squares vs non-squares:\n"
-"  +---+---+---+\n"
-"  | X | X | X |\n"
-"  +---+---+---+\n"
-"  |   |   |   |\n"
-"  +---+---+---+\n"
-"  | X | X | X |\n"
-"  +---+---+---+\n",
+"  +---+---+---+   +---+---+---+\n"
+"  | X | X | X |   | A | C | E |   Find three number arithmetic progressions\n"
+"  +---+---+---+   +---+---+---+   that have non-square n at their center.  The\n"  
+"  |   |   |   |   |   | n |   |   progressions are A,n,B, C,n,D, and E,n,F.\n"
+"  +---+---+---+   +---+---+---+   Try every combination of three progressions\n"
+"  | X | X | X |   | F | D | B |   in every position to find a magic square.\n"
+"  +---+---+---+   +---+---+---+\n",
   0
 };
 

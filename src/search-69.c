@@ -33,6 +33,9 @@ struct fv_app_search_69_t
   FILE *infile;
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  double median;
+  double max;
+  double percent;
   int mult;
 };
 
@@ -69,7 +72,7 @@ generate_69_type_1 (struct fv_app_search_69_t *app, mpz_t n, mpz_t lo, mpz_t hi,
 
   mpz_sub (distance, n, lo);
 
-  //we start at sum counting down, and checking downwards for squares
+  //we start counting down, and checking downwards for squares
   mpz_mul_ui (i, hi, app->mult);
 
   mpz_sqrt (iroot, i);
@@ -287,9 +290,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
   switch (key)
     {
     case 'm':
-      app->mult = strtol (arg, &end, 10);
-      if (end == NULL || *end != '\0' || app->mult <= 0)
-        argp_error (state, "invalid argument `%s' to option --mult", arg);
+      app->percent = strtod (arg, &end);
+      if (end == NULL || *end != '\0' || app->percent <= 0)
+        argp_error (state, "invalid argument `%s' to option --multiply", arg);
+      app->percent /= 100.0;
       break;
     case 'i':
       app->in_binary = 1;
@@ -315,6 +319,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
+      app->mult = ceil (app->max * app->percent);
       break;
     }
   return 0;
@@ -326,7 +331,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "multiply", 'm', "MULT", 0, "Multiply the centermost value on the bottom row by MULT to get a starting value for the middle right value to search downwards from"},
+  { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { 0 }
 };
 
@@ -334,14 +339,14 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:9 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  The default vaue for MULT is 3.  Magic squares of type 6:9 have the following layout of squares vs non-squares:\n"
-"  +---+---+---+\n"
-"  |   |   | X |\n"
-"  +---+---+---+\n"
-"  | X |   | X |\n"
-"  +---+---+---+\n"
-"  | X | X | X |\n"
-"  +---+---+---+\n",
+  "Find 3x3 magic squares of the type 6:9 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.006751823647016226.  Magic squares of type 6:9 have the following layout of squares vs non-squares:\n"
+"  +---+---+---+   +---+---+---+\n"
+"  |   |   | X |   |   |   | B |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
+"  | X |   | X |   | A |   | D |   downwards, checking for a new square E at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
+"  | X | X | X |   | E | C | Z |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+\n",
   0
 };
 
@@ -353,7 +358,9 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
-  app.mult = 3; //not a good number here
+  app.median = 2.2768;
+  app.max = 101163.7797;
+  app.percent = (app.median * 3.0) / app.max;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_69 (&app);
