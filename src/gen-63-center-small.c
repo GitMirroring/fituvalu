@@ -42,6 +42,7 @@ struct fv_app_gen_63_center_t
   int threads;
   int progress;
   FILE *out;
+  int quicker;
 };
 
 struct thread_data_t
@@ -145,7 +146,7 @@ process_record (void *arg)
       count = 0;
       for (int j = 0; j < app->num_divisors; j++)
         {
-          if (count <= 1 && j > limit) // a way to short-circuit some probably useless checks
+          if (app->quicker && count <= 1 && j > limit) // a way to short-circuit some probably useless checks
             break;
           if (app->divisors[j] > limit)
             break;
@@ -183,6 +184,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'q':
+      app->quicker = 1;
+      break;
     case 'o':
       app->out_binary = 1;
       break;
@@ -272,6 +276,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
+  { "quicker", 'q', 0, OPTION_HIDDEN, "Short-circuit a bunch of prime division checks"},
   { 0 }
 };
 

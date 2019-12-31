@@ -33,6 +33,7 @@ struct fv_app_gen_63_center_t
   int num_known;
   int minimum_matching_divisors;
   int check_known_multiples;
+  int quicker;
 };
 
 static int
@@ -89,8 +90,9 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       count = 0;
       for (int j = 0; j < app->num_divisors; j++)
         {
-          //if (count <= 1 && mpz_cmp_ui (limit, j) <= 0) // a way to short-circuit some probably useless checks
-            //break;
+          // a way to short-circuit some probably useless checks
+          if (app->quicker && count <= 1 && mpz_cmp_ui (limit, j) <= 0)
+            break;
           if (mpz_cmp (app->divisors[j], limit) > 0)
             break;
           if (mpz_divisible_p (i, app->divisors[j]))
@@ -143,6 +145,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'q':
+      app->quicker = 1;
+      break;
     case 'm':
         {
           long long n = strtoull (arg, &end, 10);
@@ -230,6 +235,7 @@ options[] =
   { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "quicker", 'q', 0, OPTION_HIDDEN, "Short-circuit a bunch of prime division checks"},
   { 0 }
 };
 
