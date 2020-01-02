@@ -64,17 +64,9 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_610_type_1 (struct fv_app_search_610_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long int (*s)[3][3])
+generate_610_type_1 (struct fv_app_search_610_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, long long int (*s)[3][3])
 {
-  unsigned long long int i, iroot, j, sum, sum_minus_middle, distance;
-
-  distance = n - lo;
-
-  //we start at sum counting down, and checking downwards for squares
-  i = hi * app->mult;
-
-  iroot = sqrtl (i);
-  i = iroot * iroot;
+  unsigned long long int sum, sum_minus_middle;
 
   (*s)[2][1] = hi;
   (*s)[1][0] = lo;
@@ -87,50 +79,126 @@ generate_610_type_1 (struct fv_app_search_610_t *app, unsigned long long n, unsi
   //  |   | C | E |
   //  +---+---+---+
 
+  (*s)[1][1] = i;
+
+  sum = i * 3;
+  sum_minus_middle = sum - i;
+
+  (*s)[0][0] = (*s)[1][1] + distance;
+
+  (*s)[2][2] = j;
+
+  (*s)[2][0] = sum - (*s)[2][1];
+  (*s)[2][0] = (*s)[2][0] - (*s)[2][2];
+
+  (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+  (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+
+    {
+      //check for dups
+      int dup = 0;
+      if ((*s)[1][1] == (*s)[0][2])
+        dup = 1;
+      else if ((*s)[1][1] == (*s)[2][1])
+        dup = 1;
+      if (!dup)
+        {
+          if (small_is_square ((*s)[1][2]))
+            {
+              pthread_mutex_lock (&display_lock);
+              fprintf (app->out,
+                       "%lld, %lld, %lld, "
+                       "%lld, %lld, %lld, "
+                       "%lld, %lld, %lld,\n",
+                       (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                       (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                       (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+        }
+    }
+}
+
+static void
+generate_610_type_2 (struct fv_app_search_610_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, long long int (*s)[3][3])
+{
+  unsigned long long int sum, sum_minus_middle;
+
+  (*s)[2][1] = lo;
+  (*s)[1][0] = hi;
+
+  //  +---+---+---+
+  //  |   |   | B |
+  //  +---+---+---+
+  //  | C | E |   |
+  //  +---+---+---+
+  //  |   | A | D |
+  //  +---+---+---+
+
+  (*s)[1][1] = j;
+
+  sum = j * 3;
+  sum_minus_middle = sum - j;
+
+  (*s)[0][0] = (*s)[1][1] - distance;
+
+  (*s)[2][2] = i;
+
+  (*s)[2][0] = sum - (*s)[2][1];
+  (*s)[2][0] = (*s)[2][0] - (*s)[2][2];
+
+  (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+  (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+
+    {
+      //check for dups
+      int dup = 0;
+      if ((*s)[1][1] == (*s)[0][2])
+        dup = 1;
+      else if ((*s)[1][1] == (*s)[2][1])
+        dup = 1;
+      if (!dup)
+        {
+          if (small_is_square ((*s)[1][2]))
+            {
+              pthread_mutex_lock (&display_lock);
+              fprintf (app->out,
+                       "%lld, %lld, %lld, "
+                       "%lld, %lld, %lld, "
+                       "%lld, %lld, %lld,\n",
+                       (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                       (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                       (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+        }
+    }
+}
+
+
+static void
+handle_progression (struct fv_app_search_610_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3])
+{
+  unsigned long long int i, iroot, j, distance;
+
+  distance = n - lo;
+
+  //we start at sum counting down, and checking downwards for squares
+  i = hi * app->mult;
+
+  iroot = sqrtl (i);
+  i = iroot * iroot;
+
   while (1)
     {
-      (*s)[1][1] = i;
-
-      sum = i * 3;
-      sum_minus_middle = sum - i;
-
       j = i - distance;
 
-      (*s)[0][0] = (*s)[1][1] + distance;
-
-      (*s)[2][2] = j;
-
+      if (small_is_square (j))
         {
-          (*s)[2][0] = sum - (*s)[2][1];
-          (*s)[2][0] = (*s)[2][0] - (*s)[2][2];
-
-          (*s)[1][2] = sum_minus_middle - (*s)[1][0];
-          (*s)[0][1] = sum_minus_middle - (*s)[2][1];
-
-            {
-              //check for dups
-              int dup = 0;
-              if ((*s)[1][1] == (*s)[0][2])
-                dup = 1;
-              else if ((*s)[1][1] == (*s)[2][1])
-                dup = 1;
-              if (!dup)
-                {
-                  if (small_is_square ((*s)[2][2]) && small_is_square ((*s)[1][2]))
-                    {
-                      pthread_mutex_lock (&display_lock);
-                      fprintf (app->out,
-                               "%lld, %lld, %lld, "
-                               "%lld, %lld, %lld, "
-                               "%lld, %lld, %lld,\n",
-                               (*s)[0][0], (*s)[0][1], (*s)[0][2],
-                               (*s)[1][0], (*s)[1][1], (*s)[1][2],
-                               (*s)[2][0], (*s)[2][1], (*s)[2][2]);
-                      fflush (app->out);
-                      pthread_mutex_unlock (&display_lock);
-                    }
-                }
-            }
+          generate_610_type_1 (app, n, lo, hi, i, j, distance, s);
+          generate_610_type_2 (app, n, lo, hi, i, j, distance, s);
         }
 
       if (distance > i)
@@ -143,12 +211,6 @@ generate_610_type_1 (struct fv_app_search_610_t *app, unsigned long long n, unsi
       if (i == 0)
         break;
     }
-}
-
-static void
-handle_progression (struct fv_app_search_610_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3])
-{
-  generate_610_type_1 (app, n, lo, hi, s);
 }
 
 static void
@@ -320,7 +382,14 @@ argp =
 "  | X | X | X |   | A | D |   |   downwards, checking for a new square E at a\n"
 "  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
 "  |   | X | X |   |   | C | E |   Z is a square that shakes out.\n"
-"  +---+---+---+   +---+---+---+\n",
+"  +---+---+---+   +---+---+---+\n"
+"                  +---+---+---+\n"
+"                  |   |   | B |\n"
+"                  +---+---+---+\n"
+"                  | C | E |   |\n"
+"                  +---+---+---+\n"
+"                  |   | A | D |\n"
+"                  +---+---+---+\n",
   0
 };
 

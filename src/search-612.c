@@ -121,6 +121,13 @@ check_and_dump (struct fv_app_search_612_t *app, mpz_t (*s)[3][3])
 static void
 generate_612_type_1 (struct fv_app_search_612_t *app, mpz_t lo, mpz_t hi, mpz_t d, mpz_t e, mpz_t distance, mpz_t (*s)[3][3])
 {
+  //  +---+---+---+
+  //  |   | A |   |
+  //  +---+---+---+
+  //  | C |   | E |
+  //  +---+---+---+
+  //  |   | D | B |
+  //  +---+---+---+
   mpz_set ((*s)[0][1], lo);
   mpz_set ((*s)[1][0], hi);
 
@@ -133,19 +140,32 @@ generate_612_type_1 (struct fv_app_search_612_t *app, mpz_t lo, mpz_t hi, mpz_t 
 }
 
 static void
-handle_progressions (struct fv_app_search_612_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
+generate_612_type_2 (struct fv_app_search_612_t *app, mpz_t lo, mpz_t hi, mpz_t d, mpz_t e, mpz_t distance, mpz_t (*s)[3][3])
 {
   //  +---+---+---+
-  //  |   | A |   |
+  //  |   | C |   |
   //  +---+---+---+
-  //  | C |   | E |
+  //  | A |   | D |
   //  +---+---+---+
-  //  |   | D | B |
+  //  |   | E | B |
   //  +---+---+---+
+  mpz_set ((*s)[0][1], hi);
+  mpz_set ((*s)[1][0], lo);
 
+  mpz_set ((*s)[2][1], e);
+  mpz_set ((*s)[1][2], d);
+
+  mpz_add ((*s)[0][0], e, distance);
+
+  check_and_dump (app, s);
+}
+
+
+static void
+handle_progressions (struct fv_app_search_612_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
+{
   mpz_t sum, i, j, iroot, distance, distance2;
   mpz_inits (sum, i, j, iroot, distance, distance2, NULL);
-
 
   mpz_sub (distance, (*s)[2][2], lo);
   mpz_mul_ui (distance2, distance, 2);
@@ -160,7 +180,10 @@ handle_progressions (struct fv_app_search_612_t *app, mpz_t n, mpz_t lo, mpz_t h
       mpz_sub (j, i, distance2);
 
       if (mpz_perfect_square_p (j))
-        generate_612_type_1 (app, lo, hi, i, j, distance, s);
+        {
+          generate_612_type_1 (app, lo, hi, i, j, distance, s);
+          generate_612_type_2 (app, lo, hi, i, j, distance, s);
+        }
 
       mpz_sub_ui (iroot, iroot, 1);
       mpz_sub (i, i, iroot);
@@ -358,7 +381,14 @@ argp =
 "  | X |   | X |   | C |   | E |   downwards, checking for a new square E at a\n"
 "  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
 "  | X | X | X |   | Z | D | B |   Z is a square that shakes out.\n"
-"  +---+---+---+   +---+---+---+\n",
+"  +---+---+---+   +---+---+---+\n"
+"                  +---+---+---+\n"
+"                  |   | C |   |\n"
+"                  +---+---+---+\n"
+"                  | A |   | D |\n"
+"                  +---+---+---+\n"
+"                  | Z | E | B |\n"
+"                  +---+---+---+\n",
   0
 };
 

@@ -128,7 +128,7 @@ handle_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t lo, mpz_t hi
       if (mpz_perfect_square_p (j))
         generate_64_type_1 (app, sum, sum_minus_middle, lo, hi, i, j, s);
 
-      if (mpz_cmp (distance, j) > 0)
+      if (mpz_cmp (distance, i) > 0)
         break;
 
       mpz_sub_ui (iroot, iroot, 1);

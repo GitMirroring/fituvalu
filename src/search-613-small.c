@@ -147,8 +147,8 @@ static void
 generate_progressions (struct fv_app_search_613_t *app, unsigned long long n, long long (*s)[3][3])
 {
   int ld = n % 10;
-  if (ld != 1 && ld != 5 && ld != 9)
-    return;
+  //if (ld != 1 && ld != 5 && ld != 9)
+    //return;
   unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
 
   limit = n / 2;
@@ -297,7 +297,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:13 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default value for MULT is 3.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
+  "Find 3x3 magic squares of the type 6:13 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X | X |   |   | Z | A |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"

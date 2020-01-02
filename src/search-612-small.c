@@ -124,6 +124,66 @@ generate_612_type_1 (struct fv_app_search_612_t *app, unsigned long long lo, uns
 }
 
 static void
+generate_612_type_2 (struct fv_app_search_612_t *app, unsigned long long lo, unsigned long long hi, unsigned long long d, unsigned long long e, unsigned long long distance, long long (*s)[3][3])
+{
+  unsigned long long sum = 0;
+  (*s)[0][1] = hi;
+  (*s)[1][0] = lo;
+
+  (*s)[2][1] = e;
+  (*s)[1][2] = d;
+
+  (*s)[0][0] = e + distance;
+
+  if ((*s)[2][1] > (*s)[0][1])
+    {
+      sum = (*s)[2][1] - (*s)[0][1];
+      sum = sum / 2;
+      (*s)[1][1] = (*s)[0][1] + sum;
+    }
+  else
+    {
+      sum = (*s)[0][1] - (*s)[2][1];
+      sum = sum / 2;
+      (*s)[1][1] = (*s)[2][1] + sum;
+    }
+  sum = (*s)[1][1] * 3;
+
+  (*s)[2][0] = sum - (*s)[2][1];
+  (*s)[2][0] = (*s)[2][0] - (*s)[2][2];
+
+  if (small_is_square ((*s)[2][0]))
+    {
+      (*s)[0][2] = sum - (*s)[0][1];
+      (*s)[0][2] = (*s)[0][2] - (*s)[0][0];
+
+      sum = sum - (*s)[0][2];
+      sum = sum - (*s)[1][1];
+      sum = sum - (*s)[2][0];
+
+      int dup = 0;
+      if (sum != 0)
+        dup = 1;
+      else if ((*s)[1][1] == (*s)[0][0])
+        dup = 1;
+
+      if (!dup)
+        {
+          pthread_mutex_lock (&display_lock);
+          fprintf (app->out,
+                   "%lld, %lld, %lld, "
+                   "%lld, %lld, %lld, "
+                   "%lld, %lld, %lld,\n",
+                   (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                   (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                   (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+          fflush (app->out);
+          pthread_mutex_unlock (&display_lock);
+        }
+    }
+}
+
+static void
 handle_progression (struct fv_app_search_612_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
 {
   unsigned long long i, j, iroot, distance, distance2;
@@ -144,7 +204,10 @@ handle_progression (struct fv_app_search_612_t *app, unsigned long long n, unsig
       j = i - distance2;
 
       if (small_is_square (j))
-        generate_612_type_1 (app, lo, hi, i, j, distance, s);
+        {
+          generate_612_type_1 (app, lo, hi, i, j, distance, s);
+          generate_612_type_2 (app, lo, hi, i, j, distance, s);
+        }
 
       iroot = iroot - 1;
       i = i - iroot;
@@ -328,7 +391,14 @@ argp =
 "  | X |   | X |   | C |   | E |   downwards, checking for a new square E at a\n"
 "  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
 "  | X | X | X |   | Z | D | B |   Z is a square that shakes out.\n"
-"  +---+---+---+   +---+---+---+\n",
+"  +---+---+---+   +---+---+---+\n"
+"                  +---+---+---+\n"
+"                  |   | C |   |\n"
+"                  +---+---+---+\n"
+"                  | A |   | D |\n"
+"                  +---+---+---+\n"
+"                  | Z | E | B |\n"
+"                  +---+---+---+\n",
   0
 };
 

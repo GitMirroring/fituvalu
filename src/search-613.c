@@ -61,7 +61,49 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_613_type_1 (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
+generate_613_type_1 (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3])
+{
+  //     +---+---+---+
+  //     |   |   | A |
+  //     +---+---+---+
+  //     | E | B |   |
+  //     +---+---+---+
+  //     | C |   | D |
+  //     +---+---+---+
+
+  mpz_set ((*s)[2][0], hi);
+  mpz_set ((*s)[0][2], lo);
+
+  mpz_set ((*s)[2][2], i);
+
+  mpz_add ((*s)[0][1], (*s)[2][2], distance);
+
+  mpz_set ((*s)[1][0], j);
+
+  mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
+  mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
+  mpz_sub ((*s)[2][1], sum_minus_middle, (*s)[0][1]);
+    {
+      //check for dups
+      int dup = 0;
+      if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
+        dup = 1;
+      if (!dup)
+        {
+          if (mpz_perfect_square_p ((*s)[0][1]))
+            {
+              pthread_mutex_lock (&display_lock);
+              app->display_square (*s, app->out);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+
+        }
+    }
+}
+
+static void
+handle_progression (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
 {
   mpz_t i, iroot, j, sum, sum_minus_middle, distance;
   mpz_inits (i, iroot, j, sum, sum_minus_middle, distance, NULL);
@@ -75,51 +117,14 @@ generate_613_type_1 (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t h
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
-  mpz_set ((*s)[2][0], hi);
-  mpz_set ((*s)[0][2], lo);
-
-  //     +---+---+---+
-  //     |   |   | A |
-  //     +---+---+---+
-  //     | E | B |   |
-  //     +---+---+---+
-  //     | C |   | D |
-  //     +---+---+---+
-
   mpz_sub (sum_minus_middle, sum, n);
 
   while (1)
     {
-      mpz_set ((*s)[2][2], i);
-
       mpz_sub (j, i, distance);
 
-      mpz_add ((*s)[0][1], (*s)[2][2], distance);
-
-      mpz_set ((*s)[1][0], j);
-
-      mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
-      mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
-      mpz_sub ((*s)[2][1], sum_minus_middle, (*s)[0][1]);
-        {
-              //check for dups
-              int dup = 0;
-              if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
-                dup = 1;
-              if (!dup)
-                {
-                  if (mpz_perfect_square_p ((*s)[0][1]) &&
-                      mpz_perfect_square_p ((*s)[1][0]))
-                    {
-                      pthread_mutex_lock (&display_lock);
-                      app->display_square (*s, app->out);
-                      fflush (app->out);
-                      pthread_mutex_unlock (&display_lock);
-                    }
-
-                }
-        }
-
+      if (mpz_perfect_square_p (j))
+        generate_613_type_1 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s);
 
       if (mpz_cmp (distance, i) > 0)
         break;
@@ -134,17 +139,9 @@ generate_613_type_1 (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t h
 }
 
 static void
-handle_progression (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
-{
-  generate_613_type_1 (app, n, lo, hi, s);
-}
-
-static void
 generate_progressions (struct fv_app_search_613_t *app, mpz_t n, mpz_t (*s)[3][3])
 {
   int ld = get_last_digit (n);
-  if (ld != 1 && ld != 5 && ld != 9)
-    return;
   mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
   mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, NULL);
 
@@ -306,7 +303,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:13 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for MULT is 3.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
+  "Find 3x3 magic squares of the type 6:13 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X | X |   |   | Z | A |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"

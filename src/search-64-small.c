@@ -125,7 +125,7 @@ handle_progression (struct fv_app_search_64_t *app, unsigned long long n, unsign
       if (small_is_square (j))
         generate_64_type_1 (app, sum, sum_minus_middle, lo, hi, i, j, s);
 
-      if (distance > j)
+      if (distance > i)
         break;
 
       iroot = iroot - 1;
