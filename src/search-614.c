@@ -104,12 +104,6 @@ generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
 static void
 generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3], int digit)
 {
-  int debug = 0;
-  if (mpz_get_ui (i) == 18769 && mpz_get_ui (j) == 13225)
-    debug = 1;
-  if (debug)
-    printf ("plop\n");
-
   // +---+---+---+
   // |   |   | C |
   // +---+---+---+
