@@ -72,11 +72,7 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsi
   distance = n - lo;
   distance2 = distance * 2;
 
-  //we start at sum counting down, and checking downwards for squares
-  sum = lo + n;
-  sum = sum + hi;
-
-  i = n * app->mult;
+  i = hi * app->mult;
 
   iroot = sqrtl (i);
   i = iroot * iroot;

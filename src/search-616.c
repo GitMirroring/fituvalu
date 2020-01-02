@@ -74,10 +74,7 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t n, mpz_t lo, mpz_t h
   mpz_sub (distance, n, lo);
   mpz_mul_ui (distance2, distance, 2);
 
-  mpz_add (sum, lo, n);
-  mpz_add (sum, sum, hi);
-
-  mpz_mul_ui (i, n, app->mult);
+  mpz_mul_ui (i, hi, app->mult);
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
