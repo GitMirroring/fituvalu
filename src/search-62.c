@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -65,10 +65,10 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
+generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, j, sum, distance;
-  mpz_inits (i, iroot, j, sum, distance, NULL);
+  mpz_t i, iroot, j, sum;
+  mpz_inits (i, iroot, j, sum, NULL);
 
   mpz_sub (distance, n, lo);
 
@@ -90,30 +90,44 @@ generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
 
   while (1)
     {
-      mpz_set ((*s)[2][0], i);
 
       mpz_sub (j, i, distance);
 
-      mpz_set ((*s)[1][2], j);
-      if (mpz_cmp_ui ((*s)[1][2], 0) < 0)
+      if (mpz_cmp_ui (j, 0) < 0)
         break;
+      if (mpz_cmp ((*s)[2][1], j) != 0)
         {
+          int odd = 0;
+          int dup = 0;
+      
+          mpz_set ((*s)[1][2], j);
+          mpz_set ((*s)[2][0], i);
+
           mpz_add ((*s)[0][1], (*s)[2][0], distance);
 
+          if (mpz_cmp ((*s)[2][1], (*s)[0][1]) > 0)
             {
-              if (mpz_cmp ((*s)[2][1], (*s)[0][1]) > 0)
+              mpz_sub (sum, (*s)[2][1], (*s)[0][1]);
+              odd = mpz_odd_p (sum);
+              if (!odd)
                 {
-                  mpz_sub (sum, (*s)[2][1], (*s)[0][1]);
                   mpz_cdiv_q_ui (sum, sum, 2);
                   mpz_add ((*s)[1][1], (*s)[0][1], sum);
                 }
-              else
+            }
+          else
+            {
+              mpz_sub (sum, (*s)[0][1], (*s)[2][1]);
+              odd = mpz_odd_p (sum);
+              if (!odd)
                 {
-                  mpz_sub (sum, (*s)[0][1], (*s)[2][1]);
                   mpz_cdiv_q_ui (sum, sum, 2);
                   mpz_add ((*s)[1][1], (*s)[2][1], sum);
                 }
+            }
 
+          if (!odd)
+            {
               mpz_mul_ui (sum, (*s)[1][1], 3);
 
               mpz_sub ((*s)[0][0], sum, (*s)[0][1]);
@@ -123,15 +137,7 @@ generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
               mpz_sub ((*s)[2][2], (*s)[2][2], (*s)[2][0]);
 
               //check for dups
-              int dup = 0;
-              if (mpz_cmp ((*s)[2][1], (*s)[1][2]) == 0)
-                dup = 1;
-              else if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
-                dup = 1;
-              mpz_sub (sum, sum, (*s)[0][0]);
-              mpz_sub (sum, sum, (*s)[1][1]);
-              mpz_sub (sum, sum, (*s)[2][2]);
-              if (mpz_cmp_ui (sum, 0) != 0)
+              if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
                 dup = 1;
               if (!dup)
                 {
@@ -148,7 +154,6 @@ generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
             }
         }
 
-
       if (mpz_cmp (distance, i) > 0)
         break;
       mpz_sub_ui (iroot, iroot, 1);
@@ -158,20 +163,20 @@ generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
       if (mpz_cmp_ui (i, 0) <= 0)
         break;
     }
-  mpz_clears (i, iroot, j, sum, distance, NULL);
+  mpz_clears (i, iroot, j, sum, NULL);
 }
 
 static void
-handle_progression (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
+handle_progression (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
 {
-  generate_62_type_1 (app, n, lo, hi, s);
+  generate_62_type_1 (app, n, lo, hi, distance, s);
 }
 
 static void
 generate_progressions (struct fv_app_search_62_t *app, mpz_t n, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
-  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, NULL);
+  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi;
+  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -185,9 +190,8 @@ generate_progressions (struct fv_app_search_62_t *app, mpz_t n, mpz_t (*s)[3][3]
 
       if (mpz_perfect_square_p (diff))
         {
-          mpz_set (mm, iroot);
           mpz_sqrt (nn, diff);
-          mpz_mul (mn, mm, nn);
+          mpz_mul (mn, iroot, nn);
           mpz_mul_ui (twomn, mn, 2);
           mpz_set (lo, n);
           mpz_sub (lo, lo, twomn);
@@ -195,7 +199,7 @@ generate_progressions (struct fv_app_search_62_t *app, mpz_t n, mpz_t (*s)[3][3]
           mpz_add (hi, hi, twomn);
       
           if (mpz_cmp_ui (n, 1) > 0)
-            handle_progression (app, n, lo, hi, s);
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -208,7 +212,7 @@ generate_progressions (struct fv_app_search_62_t *app, mpz_t n, mpz_t (*s)[3][3]
       mpz_add_ui (i, i, 1);
       mpz_add_ui (iroot, iroot, 1);
     }
-  mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, NULL);
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
   return;
 }
 

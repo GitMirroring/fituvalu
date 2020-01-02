@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -64,11 +64,9 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long int (*s)[3][3])
+generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long int (*s)[3][3])
 {
-  unsigned long long int i, iroot, j, sum, distance;
-
-  distance = n - lo;
+  unsigned long long int i, iroot, j, sum;
 
   //we start at sum counting down, and checking downwards for squares
   i = hi * app->mult;
@@ -89,30 +87,41 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
 
   while (1)
     {
-      (*s)[2][0] = i;
 
       j = i - distance;
 
-      (*s)[1][2] = j;
-      if ((*s)[1][2] < 0)
+      if (j < 0)
         break;
+      if ((*s)[2][1] != j)
         {
+          int odd = 0;
+          (*s)[1][2] = j;
+          (*s)[2][0] = i;
           (*s)[0][1] = (*s)[2][0] + distance;
 
+          if ((*s)[2][1] > (*s)[0][1])
             {
-              if ((*s)[2][1] > (*s)[0][1])
+              sum = (*s)[2][1] - (*s)[0][1];
+              odd = sum & 0x1;
+              if (!odd)
                 {
-                  sum = (*s)[2][1] - (*s)[0][1];
                   sum = sum / 2;
                   (*s)[1][1] = (*s)[0][1] + sum;
                 }
-              else
+            }
+          else
+            {
+              sum = (*s)[0][1] - (*s)[2][1];
+              odd = sum & 0x1;
+              if (!odd)
                 {
-                  sum = (*s)[0][1] - (*s)[2][1];
                   sum = sum / 2;
                   (*s)[1][1] = (*s)[2][1] + sum;
                 }
+            }
 
+          if (!odd)
+            {
               sum = (*s)[1][1] * 3;
 
               (*s)[0][0] = sum - (*s)[0][1];
@@ -123,14 +132,7 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
 
               //check for dups
               int dup = 0;
-              if ((*s)[2][1] == (*s)[1][2])
-                dup = 1;
-              else if ((*s)[1][1] == (*s)[0][0])
-                dup = 1;
-              sum = sum - (*s)[0][0];
-              sum = sum - (*s)[1][1];
-              sum = sum - (*s)[2][2];
-              if (sum != 0)
+              if ((*s)[1][1] == (*s)[0][0])
                 dup = 1;
               if (!dup)
                 {
@@ -164,15 +166,15 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
 }
 
 static void
-handle_progression (struct fv_app_search_62_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3])
+handle_progression (struct fv_app_search_62_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  generate_62_type_1 (app, n, lo, hi, s);
+  generate_62_type_1 (app, n, lo, hi, distance, s);
 }
 
 static void
 generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, long long (*s)[3][3])
 {
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi;
 
   limit = n / 2;
   i = 1;
@@ -186,9 +188,8 @@ generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, lon
 
       if (small_is_square (diff))
         {
-          mm = iroot;
           nn = sqrtl (diff);
-          mn = mm * nn;
+          mn = iroot * nn;
           twomn = mn * 2;
           lo = n;
           lo = lo - twomn;
@@ -196,7 +197,7 @@ generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, lon
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, s);
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {
