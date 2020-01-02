@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -32,6 +32,7 @@ struct fv_app_search_613_t
   int threads;
   FILE *infile;
   FILE *out;
+  int chance_of_seven;
 };
 
 struct thread_data_t
@@ -68,7 +69,7 @@ generate_613_type_1 (struct fv_app_search_613_t *app, unsigned long long n, unsi
 
   //we start at sum counting down, and checking downwards for squares
   sum = n * 3;
-  i = n * 4;
+  i = sum;
 
   iroot = sqrtl (i);
   i = iroot * iroot;
@@ -105,6 +106,9 @@ generate_613_type_1 (struct fv_app_search_613_t *app, unsigned long long n, unsi
               //check for dups
               int dup = 0;
               if ((*s)[1][1] == (*s)[0][0])
+                dup = 1;
+              else if (app->chance_of_seven &&
+                       (*s)[0][0] < 0 && (*s)[1][2] < 0 && (*s)[2][1] < 0)
                 dup = 1;
               if (!dup)
                 {
@@ -259,6 +263,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'N':
+      app->chance_of_seven = 0;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -290,6 +297,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "allow-three-negatives", 'N', 0, OPTION_HIDDEN, "Allow squares with three negative numbers"},
   { 0 }
 };
 
@@ -316,6 +324,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
+  app.chance_of_seven = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_613 (&app);
 }

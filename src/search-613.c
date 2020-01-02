@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -32,6 +32,7 @@ struct fv_app_search_613_t
   int threads;
   FILE *infile;
   FILE *out;
+  int chance_of_seven;
   void (*display_square) (mpz_t s[3][3], FILE *out);
 };
 
@@ -88,6 +89,11 @@ generate_613_type_1 (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t h
       int dup = 0;
       if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
         dup = 1;
+      else if (app->chance_of_seven &&
+               mpz_cmp_ui ((*s)[0][0], 0) < 0 &&
+               mpz_cmp_ui ((*s)[1][2], 0) < 0 &&
+               mpz_cmp_ui ((*s)[2][1], 0) < 0)
+        dup = 1;
       if (!dup)
         {
           if (mpz_perfect_square_p ((*s)[0][1]))
@@ -112,7 +118,7 @@ handle_progression (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t hi
 
   //we start at sum counting down, and checking downwards for squares
   mpz_mul_ui (sum, n, 3);
-  mpz_mul_ui (i, n, 4);
+  mpz_set (i, sum);
 
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
@@ -261,6 +267,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'N':
+      app->chance_of_seven = 0;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -296,6 +305,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "allow-three-negatives", 'N', 0, OPTION_HIDDEN, "Allow squares with three negative numbers"},
   { 0 }
 };
 
@@ -322,6 +332,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
+  app.chance_of_seven = 1;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_613 (&app);

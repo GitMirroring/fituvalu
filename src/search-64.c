@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -32,6 +32,7 @@ struct fv_app_search_64_t
   int threads;
   FILE *infile;
   FILE *out;
+  int chance_of_seven;
   void (*display_square) (mpz_t s[3][3], FILE *out);
 };
 
@@ -60,10 +61,15 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
     pthread_join (threads[i], NULL);
 }
 
-
 static void
-check_and_dump (struct fv_app_search_64_t *app, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
+generate_64_type_1 (struct fv_app_search_64_t *app, mpz_t sum, mpz_t sum_minus_middle, mpz_t lo, mpz_t hi, mpz_t d, mpz_t e, mpz_t (*s)[3][3])
 {
+  mpz_set ((*s)[1][0], lo);
+  mpz_set ((*s)[1][2], hi);
+
+  mpz_set ((*s)[2][0], d);
+  mpz_set ((*s)[2][2], e);
+
   mpz_sub ((*s)[2][1], sum, (*s)[2][0]);
   mpz_sub ((*s)[2][1], (*s)[2][1], (*s)[2][2]);
 
@@ -79,6 +85,11 @@ check_and_dump (struct fv_app_search_64_t *app, mpz_t sum, mpz_t sum_minus_middl
         dup = 1;
       else if (mpz_cmp ((*s)[1][1], (*s)[0][2]) == 0)
         dup = 1;
+      else if (app->chance_of_seven &&
+               mpz_cmp_ui ((*s)[0][0], 0) < 0 &&
+               mpz_cmp_ui ((*s)[0][2], 0) < 0 &&
+               mpz_cmp_ui ((*s)[2][1], 0) < 0)
+        dup = 1;
 
       if (!dup)
         {
@@ -88,18 +99,6 @@ check_and_dump (struct fv_app_search_64_t *app, mpz_t sum, mpz_t sum_minus_middl
           pthread_mutex_unlock (&display_lock);
         }
     }
-}
-
-static void
-generate_64_type_1 (struct fv_app_search_64_t *app, mpz_t sum, mpz_t sum_minus_middle, mpz_t lo, mpz_t hi, mpz_t d, mpz_t e, mpz_t (*s)[3][3])
-{
-  mpz_set ((*s)[1][0], lo);
-  mpz_set ((*s)[1][2], hi);
-
-  mpz_set ((*s)[2][0], d);
-  mpz_set ((*s)[2][2], e);
-
-  check_and_dump (app, sum, sum_minus_middle, s);
 }
 
 static void
@@ -121,6 +120,8 @@ handle_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t lo, mpz_t hi
   //iterate from sum downwards, checking downwards for another square
   //we start at sum because we want at most two negative numbers
   //three negatives means we can't find a seven
+  //well, we're still hitting negatives, so we do an extra check
+  //can we pick a better starting point for i to avoid this?
   while (1)
     {
       mpz_sub (j, i, distance);
@@ -266,6 +267,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_64_t *app = (struct fv_app_search_64_t *) state->input;
   switch (key)
     {
+    case 'N':
+      app->chance_of_seven = 0;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -301,6 +305,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "allow-three-negatives", 'N', 0, OPTION_HIDDEN, "Allow squares with three negative numbers"},
   { 0 }
 };
 
@@ -327,6 +332,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
+  app.chance_of_seven = 1;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_64 (&app);

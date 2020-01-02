@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -32,6 +32,7 @@ struct fv_app_search_64_t
   int threads;
   FILE *infile;
   FILE *out;
+  int chance_of_seven;
 };
 
 struct thread_data_t
@@ -72,7 +73,6 @@ generate_64_type_1 (struct fv_app_search_64_t *app, unsigned long long sum, unsi
   (*s)[2][1] = (*s)[2][1] - (*s)[2][2];
 
   (*s)[0][1] = sum_minus_middle - (*s)[2][1];
-
   if (small_is_square ((*s)[0][1]))
     {
       (*s)[0][0] = sum_minus_middle - (*s)[2][2];
@@ -82,6 +82,9 @@ generate_64_type_1 (struct fv_app_search_64_t *app, unsigned long long sum, unsi
       if ((*s)[1][1] == (*s)[0][0])
         dup = 1;
       else if ((*s)[1][1] == (*s)[0][2])
+        dup = 1;
+      else if (app->chance_of_seven &&
+               (*s)[0][0] < 0 && (*s)[0][2] < 0 && (*s)[2][1] < 0)
         dup = 1;
 
       if (!dup)
@@ -118,6 +121,8 @@ handle_progression (struct fv_app_search_64_t *app, unsigned long long n, unsign
   //iterate from sum downwards, checking downwards for another square
   //we start at sum because we want at most two negative numbers
   //three negatives means we can't find a seven
+  //well, we're still hitting negatives, so we do an extra check
+  //can we pick a better starting point for i to avoid this?
   while (1)
     {
       j = i - distance;
@@ -252,6 +257,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_64_t *app = (struct fv_app_search_64_t *) state->input;
   switch (key)
     {
+    case 'N':
+      app->chance_of_seven = 0;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -283,6 +291,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "allow-three-negatives", 'N', 0, OPTION_HIDDEN, "Allow squares with three negative numbers"},
   { 0 }
 };
 
@@ -309,6 +318,7 @@ main (int argc, char **argv)
   app.threads = 1;
   app.infile = stdin;
   app.out = stdout;
+  app.chance_of_seven = 1;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_64 (&app);
 }
