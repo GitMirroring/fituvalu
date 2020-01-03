@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -178,11 +178,9 @@ generate_68_type_2 (struct fv_app_search_68_t *app, unsigned long long n, unsign
 }
 
 static void
-handle_progression (struct fv_app_search_68_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3])
+handle_progression (struct fv_app_search_68_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long int distance, long long (*s)[3][3])
 {
-  unsigned long long int i, iroot, j, sum, sum_minus_middle, distance;
-
-  distance = n - lo;
+  unsigned long long int i, iroot, j, sum, sum_minus_middle;
 
   //we start at sum counting down, and checking downwards for squares
   i = hi * app->mult;
@@ -218,7 +216,7 @@ generate_progressions (struct fv_app_search_68_t *app, unsigned long long n, lon
   int ld = n % 10;
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi;
 
   limit = n / 2;
   i = 1;
@@ -232,9 +230,8 @@ generate_progressions (struct fv_app_search_68_t *app, unsigned long long n, lon
 
       if (small_is_square (diff))
         {
-          mm = iroot;
           nn = sqrtl (diff);
-          mn = mm * nn;
+          mn = iroot * nn;
           twomn = mn * 2;
           lo = n;
           lo = lo - twomn;
@@ -242,7 +239,7 @@ generate_progressions (struct fv_app_search_68_t *app, unsigned long long n, lon
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, s);
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {
