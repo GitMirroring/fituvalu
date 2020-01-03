@@ -119,7 +119,7 @@ generate_67_type_2 (struct fv_app_search_67_t *app, mpz_t n, mpz_t lo, mpz_t hi,
   mpz_set ((*s)[2][2], j);
   mpz_set ((*s)[1][0], i);
 
-  mpz_add ((*s)[0][1], (*s)[2][2], distance);
+  mpz_sub ((*s)[0][1], (*s)[2][2], distance);
 
   mpz_sub ((*s)[2][1], sum, (*s)[2][0]);
   mpz_sub ((*s)[2][1], (*s)[2][1], (*s)[2][2]);
