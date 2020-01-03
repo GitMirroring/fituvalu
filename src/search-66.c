@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -73,54 +73,11 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
   //  +---+---+---+
 
 static void
-check_and_dump (struct fv_app_search_66_t *app, mpz_t (*s)[3][3])
-{
-  mpz_t sum;
-  mpz_init (sum);
-  if (mpz_cmp ((*s)[2][1], (*s)[0][1]) > 0)
-    {
-      mpz_sub (sum, (*s)[2][1], (*s)[0][1]);
-      mpz_cdiv_q_ui (sum, sum, 2);
-      mpz_add ((*s)[1][1], (*s)[0][1], sum);
-    }
-  else
-    {
-      mpz_sub (sum, (*s)[0][1], (*s)[2][1]);
-      mpz_cdiv_q_ui (sum, sum, 2);
-      mpz_add ((*s)[1][1], (*s)[2][1], sum);
-    }
-  mpz_mul_ui (sum, (*s)[1][1], 3);
-
-  if (mpz_perfect_square_p ((*s)[1][1]))
-    {
-      mpz_sub ((*s)[0][2], sum, (*s)[0][1]);
-      mpz_sub ((*s)[0][2], (*s)[0][2], (*s)[0][0]);
-
-      mpz_sub ((*s)[2][0], sum, (*s)[2][1]);
-      mpz_sub ((*s)[2][0], (*s)[2][0], (*s)[2][2]);
-
-      int dup = 0;
-      if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
-        dup = 1;
-      else if (mpz_cmp ((*s)[1][1], (*s)[2][2]) == 0)
-        dup = 1;
-      else if (mpz_cmp ((*s)[1][1], (*s)[1][0]) == 0)
-        dup = 1;
-
-      if (!dup)
-        {
-          pthread_mutex_lock (&display_lock);
-          app->display_square (*s, app->out);
-          fflush (app->out);
-          pthread_mutex_unlock (&display_lock);
-        }
-    }
-  mpz_clear (sum);
-}
-
-static void
 generate_66_type_1 (struct fv_app_search_66_t *app, mpz_t lo, mpz_t hi, mpz_t d, mpz_t e, mpz_t distance, mpz_t (*s)[3][3])
 {
+  int odd = 0;
+  mpz_t sum;
+  mpz_init (sum);
   mpz_set ((*s)[0][1], lo);
   mpz_set ((*s)[1][0], hi);
 
@@ -129,11 +86,60 @@ generate_66_type_1 (struct fv_app_search_66_t *app, mpz_t lo, mpz_t hi, mpz_t d,
 
   mpz_add ((*s)[0][0], e, distance);
 
-  check_and_dump (app, s);
+  if (mpz_cmp ((*s)[2][1], (*s)[0][1]) > 0)
+    {
+      mpz_sub (sum, (*s)[2][1], (*s)[0][1]);
+      odd = mpz_odd_p (sum);
+      if (!odd)
+        {
+          mpz_cdiv_q_ui (sum, sum, 2);
+          mpz_add ((*s)[1][1], (*s)[0][1], sum);
+        }
+    }
+  else
+    {
+      mpz_sub (sum, (*s)[0][1], (*s)[2][1]);
+      odd = mpz_odd_p (sum);
+      if (!odd)
+        {
+          mpz_cdiv_q_ui (sum, sum, 2);
+          mpz_add ((*s)[1][1], (*s)[2][1], sum);
+        }
+    }
+  if (!odd)
+    {
+      mpz_mul_ui (sum, (*s)[1][1], 3);
+
+      if (mpz_perfect_square_p ((*s)[1][1]) && mpz_perfect_square_p (e))
+        {
+          mpz_sub ((*s)[0][2], sum, (*s)[0][1]);
+          mpz_sub ((*s)[0][2], (*s)[0][2], (*s)[0][0]);
+
+          mpz_sub ((*s)[2][0], sum, (*s)[2][1]);
+          mpz_sub ((*s)[2][0], (*s)[2][0], (*s)[2][2]);
+
+          int dup = 0;
+          if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
+            dup = 1;
+          else if (mpz_cmp ((*s)[1][1], (*s)[2][2]) == 0)
+            dup = 1;
+          else if (mpz_cmp ((*s)[1][1], (*s)[1][0]) == 0)
+            dup = 1;
+
+          if (!dup)
+            {
+              pthread_mutex_lock (&display_lock);
+              app->display_square (*s, app->out);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+        }
+    }
+  mpz_clear (sum);
 }
 
 static void
-handle_progressions (struct fv_app_search_66_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
+handle_progressions (struct fv_app_search_66_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
 {
   //  +---+---+---+
   //  |   | A |   |
@@ -143,11 +149,9 @@ handle_progressions (struct fv_app_search_66_t *app, mpz_t n, mpz_t lo, mpz_t hi
   //  |   | D | B |
   //  +---+---+---+
 
-  mpz_t sum, i, j, iroot, distance, distance2;
-  mpz_inits (sum, i, j, iroot, distance, distance2, NULL);
+  mpz_t sum, i, j, iroot, distance2;
+  mpz_inits (sum, i, j, iroot, distance2, NULL);
 
-
-  mpz_sub (distance, (*s)[2][2], lo);
   mpz_mul_ui (distance2, distance, 2);
 
   mpz_mul_ui (i, hi, app->mult);
@@ -161,8 +165,7 @@ handle_progressions (struct fv_app_search_66_t *app, mpz_t n, mpz_t lo, mpz_t hi
     {
       mpz_sub (j, i, distance2);
 
-      if (mpz_perfect_square_p (j))
-        generate_66_type_1 (app, lo, hi, i, j, distance, s);
+      generate_66_type_1 (app, lo, hi, i, j, distance, s);
 
       mpz_sub_ui (iroot, iroot, 1);
       mpz_sub (i, i, iroot);
@@ -174,7 +177,7 @@ handle_progressions (struct fv_app_search_66_t *app, mpz_t n, mpz_t lo, mpz_t hi
         break;
     }
 
-  mpz_clears (sum, i, j, iroot, distance, distance2, NULL);
+  mpz_clears (sum, i, j, iroot, distance2, NULL);
 }
 
 static void
@@ -182,8 +185,8 @@ generate_progressions (struct fv_app_search_66_t *app, mpz_t n, int ld, mpz_t (*
 {
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
-  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, NULL);
+  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi;
+  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -198,16 +201,15 @@ generate_progressions (struct fv_app_search_66_t *app, mpz_t n, int ld, mpz_t (*
 
       if (mpz_perfect_square_p (diff))
         {
-          mpz_set (mm, iroot);
           mpz_sqrt (nn, diff);
-          mpz_mul (mn, mm, nn);
+          mpz_mul (mn, iroot, nn);
           mpz_mul_ui (twomn, mn, 2);
           mpz_set (lo, n);
           mpz_sub (lo, lo, twomn);
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
           if (mpz_cmp_ui (n, 1) > 0)
-            handle_progressions (app, n, lo, hi, s);
+            handle_progressions (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -220,7 +222,7 @@ generate_progressions (struct fv_app_search_66_t *app, mpz_t n, int ld, mpz_t (*
       mpz_add_ui (i, i, 1);
       mpz_add_ui (iroot, iroot, 1);
     }
-  mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, NULL);
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
   return;
 }
 

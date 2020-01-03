@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -60,15 +60,12 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_67_type_1 (struct fv_app_search_67_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, unsigned long long sum, long long int (*s)[3][3], int digit)
+generate_67_type_1 (struct fv_app_search_67_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
 {
-
   (*s)[2][0] = hi;
   (*s)[0][2] = lo;
 
   (*s)[2][2] = i;
-
-
   (*s)[1][0] = j;
 
   (*s)[0][1] = (*s)[2][2] + distance;
@@ -76,11 +73,8 @@ generate_67_type_1 (struct fv_app_search_67_t *app, unsigned long long n, unsign
   (*s)[2][1] = sum - (*s)[2][0];
   (*s)[2][1] = (*s)[2][1] - (*s)[2][2];
 
-  (*s)[1][2] = sum - (*s)[1][1];
-  (*s)[1][2] = (*s)[1][2] - (*s)[1][0];
-
-  (*s)[0][0] = sum - (*s)[1][1];
-  (*s)[0][0] = (*s)[0][0] - (*s)[2][2];
+  (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+  (*s)[0][0] = sum_minus_middle - (*s)[2][2];
 
     {
       int dup = 0;
@@ -102,19 +96,16 @@ generate_67_type_1 (struct fv_app_search_67_t *app, unsigned long long n, unsign
           fflush (app->out);
           pthread_mutex_unlock (&display_lock);
         }
-
     }
 }
 
 static void
-generate_67_type_2 (struct fv_app_search_67_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, unsigned long long sum, long long int (*s)[3][3], int digit)
+generate_67_type_2 (struct fv_app_search_67_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
 {
-
   (*s)[0][2] = hi;
   (*s)[2][0] = lo;
 
   (*s)[2][2] = j;
-
   (*s)[1][0] = i;
 
   (*s)[0][1] = (*s)[2][2] - distance;
@@ -122,11 +113,8 @@ generate_67_type_2 (struct fv_app_search_67_t *app, unsigned long long n, unsign
   (*s)[2][1] = sum - (*s)[2][0];
   (*s)[2][1] = (*s)[2][1] - (*s)[2][2];
 
-  (*s)[1][2] = sum - (*s)[1][1];
-  (*s)[1][2] = (*s)[1][2] - (*s)[1][0];
-
-  (*s)[0][0] = sum - (*s)[1][1];
-  (*s)[0][0] = (*s)[0][0] - (*s)[2][2];
+  (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+  (*s)[0][0] = sum_minus_middle - (*s)[2][2];
 
     {
       int dup = 0;
@@ -148,20 +136,15 @@ generate_67_type_2 (struct fv_app_search_67_t *app, unsigned long long n, unsign
           fflush (app->out);
           pthread_mutex_unlock (&display_lock);
         }
-
     }
 }
 
 static void
-handle_progression (struct fv_app_search_67_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+handle_progression (struct fv_app_search_67_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  unsigned long long i, iroot, j, sum, distance;
-
-  distance = n - lo;
-  sum = n * 3;
+  unsigned long long i, iroot, j;
 
   i = n * 4;
-
   iroot = sqrtl (i);
   i = iroot * iroot;
 
@@ -171,8 +154,8 @@ handle_progression (struct fv_app_search_67_t *app, unsigned long long n, unsign
 
       if (small_is_square (j))
         {
-          generate_67_type_1 (app, n, lo, hi, i, j, distance, sum, s, digit);
-          generate_67_type_2 (app, n, lo, hi, i, j, distance, sum, s, digit);
+          generate_67_type_1 (app, n, lo, hi, i, j, distance, sum, sum_minus_middle, s);
+          generate_67_type_2 (app, n, lo, hi, i, j, distance, sum, sum_minus_middle, s);
         }
       iroot = iroot - 1;
       i = i - iroot;
@@ -189,8 +172,10 @@ generate_progressions (struct fv_app_search_67_t *app, unsigned long long n, lon
   int ld = n % 10;
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
 
+  sum = n * 3;
+  sum_minus_middle = sum - n;
   limit = n / 2;
   i = 1;
   iroot = 1;
@@ -203,9 +188,8 @@ generate_progressions (struct fv_app_search_67_t *app, unsigned long long n, lon
 
       if (small_is_square (diff))
         {
-          mm = iroot;
           nn = sqrtl (diff);
-          mn = mm * nn;
+          mn = iroot * nn;
           twomn = mn * 2;
           lo = n;
           lo = lo - twomn;
@@ -213,7 +197,7 @@ generate_progressions (struct fv_app_search_67_t *app, unsigned long long n, lon
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, s, ld);
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
