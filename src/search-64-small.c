@@ -104,18 +104,11 @@ generate_64_type_1 (struct fv_app_search_64_t *app, unsigned long long sum, unsi
 }
 
 static void
-handle_progression (struct fv_app_search_64_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+handle_progression (struct fv_app_search_64_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  unsigned long long sum, sum_minus_middle, i, j, iroot, distance;
+  unsigned long long i, j, iroot;
 
-  sum = (*s)[1][1] * 3;
-  sum_minus_middle = sum - (*s)[1][1];
-
-  distance = (*s)[1][1] - lo;
-
-  i = sum;
-
-  iroot = sqrtl (i);
+  iroot = sqrtl (sum);
   i = iroot * iroot;
 
   //iterate from sum downwards, checking downwards for another square
@@ -147,11 +140,13 @@ generate_progressions (struct fv_app_search_64_t *app, unsigned long long n, lon
   if (ld != 1 && ld != 5 && ld != 9)
     return;
 
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
 
   limit = n / 2;
   i = 1;
   iroot = 1;
+  sum = n * 3;
+  sum_minus_middle = sum - n;
   while (1)
     {
       if (i > limit)
@@ -161,9 +156,8 @@ generate_progressions (struct fv_app_search_64_t *app, unsigned long long n, lon
 
       if (small_is_square (diff))
         {
-          mm = iroot;
           nn = sqrtl (diff);
-          mn = mm * nn;
+          mn = iroot * nn;
           twomn = mn * 2;
           lo = n;
           lo = lo - twomn;
@@ -171,7 +165,7 @@ generate_progressions (struct fv_app_search_64_t *app, unsigned long long n, lon
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, s, ld);
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
