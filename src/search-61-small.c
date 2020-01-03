@@ -60,12 +60,11 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, long long int (*s)[3][3])
+generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
 {
-  unsigned long long i, iroot, j, sum_minus_middle, distance2;
+  unsigned long long i, iroot, j, distance2;
 
   distance2 = distance * 2;
-  sum_minus_middle = sum - n;
 
   i = sum;
 
@@ -129,9 +128,9 @@ generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsign
 }
 
 static void
-handle_progression (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, long long (*s)[3][3])
+handle_progression (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  generate_61_type_1 (app, n, lo, hi, distance, sum, s);
+  generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
 }
 
 static void
@@ -140,9 +139,10 @@ generate_progressions (struct fv_app_search_61_t *app, unsigned long long n, lon
   int ld = n % 10;
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
 
   sum = n * 3;
+  sum_minus_middle = sum - n;
   limit = n / 2;
   i = 1;
   iroot = 1;
@@ -164,7 +164,7 @@ generate_progressions (struct fv_app_search_61_t *app, unsigned long long n, lon
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, twomn, sum, s);
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
