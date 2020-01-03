@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -71,20 +71,19 @@ generate_65_type_1 (struct fv_app_search_65_t *app, unsigned long long sum, unsi
   (*s)[2][1] = sum - (*s)[2][0];
   (*s)[2][1] = (*s)[2][1] - (*s)[2][2];
 
+  (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+  (*s)[0][0] = sum_minus_middle - (*s)[2][2];
+  (*s)[0][2] = sum_minus_middle - (*s)[2][0];
 
-  if (small_is_square ((*s)[2][1]))
+  int dup = 0;
+  if ((*s)[1][1] == (*s)[0][0])
+    dup = 1;
+  else if ((*s)[1][1] == (*s)[0][2])
+    dup = 1;
+
+  if (!dup)
     {
-      (*s)[0][1] = sum_minus_middle - (*s)[2][1];
-      (*s)[0][0] = sum_minus_middle - (*s)[2][2];
-      (*s)[0][2] = sum_minus_middle - (*s)[2][0];
-
-      int dup = 0;
-      if ((*s)[1][1] == (*s)[0][0])
-        dup = 1;
-      else if ((*s)[1][1] == (*s)[0][2])
-        dup = 1;
-
-      if (!dup)
+      if (small_is_square ((*s)[2][1]) && small_is_square (e))
         {
           pthread_mutex_lock (&display_lock);
           fprintf (app->out,
@@ -101,18 +100,13 @@ generate_65_type_1 (struct fv_app_search_65_t *app, unsigned long long sum, unsi
 }
 
 static void
-handle_progression (struct fv_app_search_65_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+handle_progression (struct fv_app_search_65_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  unsigned long long sum, sum_minus_middle, i, j, iroot, distance;
-
-  sum = (*s)[1][1] * 3;
-  sum_minus_middle = sum - (*s)[1][1];
+  unsigned long long i, j, iroot;
 
   distance = (*s)[1][1] - lo;
 
-  i = sum;
-
-  iroot = sqrtl (i);
+  iroot = sqrtl (sum);
   i = iroot * iroot;
 
   //iterate from sum downwards, checking downwards for another square
@@ -122,8 +116,7 @@ handle_progression (struct fv_app_search_65_t *app, unsigned long long n, unsign
     {
       j = i - distance;
 
-      if (small_is_square (j))
-        generate_65_type_1 (app, sum, sum_minus_middle, lo, hi, i, j, s);
+      generate_65_type_1 (app, sum, sum_minus_middle, lo, hi, i, j, s);
 
       if (distance > i)
         break;
@@ -142,8 +135,10 @@ generate_progressions (struct fv_app_search_65_t *app, unsigned long long n, lon
   if (ld != 1 && ld != 5 && ld != 9)
     return;
 
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
 
+  sum = n * 3;
+  sum_minus_middle = sum - n;
   limit = n / 2;
   i = 1;
   iroot = 1;
@@ -166,7 +161,7 @@ generate_progressions (struct fv_app_search_65_t *app, unsigned long long n, lon
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, s, ld);
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
