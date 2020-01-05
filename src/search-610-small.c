@@ -179,11 +179,9 @@ generate_610_type_2 (struct fv_app_search_610_t *app, unsigned long long n, unsi
 
 
 static void
-handle_progression (struct fv_app_search_610_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3])
+handle_progression (struct fv_app_search_610_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  unsigned long long int i, iroot, j, distance;
-
-  distance = n - lo;
+  unsigned long long int i, iroot, j;
 
   //we start at sum counting down, and checking downwards for squares
   i = hi * app->mult;
@@ -219,7 +217,7 @@ generate_progressions (struct fv_app_search_610_t *app, unsigned long long n, lo
   int ld = n % 10;
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi;
 
   limit = n / 2;
   i = 1;
@@ -233,9 +231,8 @@ generate_progressions (struct fv_app_search_610_t *app, unsigned long long n, lo
 
       if (small_is_square (diff))
         {
-          mm = iroot;
           nn = sqrtl (diff);
-          mn = mm * nn;
+          mn = iroot * nn;
           twomn = mn * 2;
           lo = n;
           lo = lo - twomn;
@@ -243,7 +240,7 @@ generate_progressions (struct fv_app_search_610_t *app, unsigned long long n, lo
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, s);
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {

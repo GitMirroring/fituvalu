@@ -94,8 +94,8 @@ generate_610_type_1 (struct fv_app_search_610_t *app, mpz_t n, mpz_t lo, mpz_t h
   mpz_sub ((*s)[2][0], (*s)[2][0], (*s)[2][2]);
 
   mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
-
   mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
+
     {
       //check for dups
       int dup = 0;
@@ -176,12 +176,10 @@ generate_610_type_2 (struct fv_app_search_610_t *app, mpz_t n, mpz_t lo, mpz_t h
 
 
 static void
-handle_progression (struct fv_app_search_610_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t (*s)[3][3])
+handle_progression (struct fv_app_search_610_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, j, distance;
-  mpz_inits (i, iroot, j, distance, NULL);
-
-  mpz_sub (distance, n, lo);
+  mpz_t i, iroot, j;
+  mpz_inits (i, iroot, j, NULL);
 
   //we start at sum counting down, and checking downwards for squares
   mpz_mul_ui (i, hi, app->mult);
@@ -207,7 +205,7 @@ handle_progression (struct fv_app_search_610_t *app, mpz_t n, mpz_t lo, mpz_t hi
       if (mpz_cmp_ui (i, 0) <= 0)
         break;
     }
-  mpz_clears (i, iroot, j, distance, NULL);
+  mpz_clears (i, iroot, j, NULL);
 }
 
 static void
@@ -216,8 +214,8 @@ generate_progressions (struct fv_app_search_610_t *app, mpz_t n, mpz_t (*s)[3][3
   int ld = get_last_digit (n);
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
-  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, NULL);
+  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi;
+  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -231,9 +229,8 @@ generate_progressions (struct fv_app_search_610_t *app, mpz_t n, mpz_t (*s)[3][3
 
       if (mpz_perfect_square_p (diff))
         {
-          mpz_set (mm, iroot);
           mpz_sqrt (nn, diff);
-          mpz_mul (mn, mm, nn);
+          mpz_mul (mn, iroot, nn);
           mpz_mul_ui (twomn, mn, 2);
           mpz_set (lo, n);
           mpz_sub (lo, lo, twomn);
@@ -241,7 +238,7 @@ generate_progressions (struct fv_app_search_610_t *app, mpz_t n, mpz_t (*s)[3][3
           mpz_add (hi, hi, twomn);
       
           if (mpz_cmp_ui (n, 1) > 0)
-            handle_progression (app, n, lo, hi, s);
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -254,7 +251,7 @@ generate_progressions (struct fv_app_search_610_t *app, mpz_t n, mpz_t (*s)[3][3
       mpz_add_ui (i, i, 1);
       mpz_add_ui (iroot, iroot, 1);
     }
-  mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, NULL);
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
   return;
 }
 

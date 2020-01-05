@@ -60,7 +60,7 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_611_type_1 (struct fv_app_search_611_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long distance, unsigned long long distance2, long long int (*s)[3][3], int digit)
+generate_611_type_1 (struct fv_app_search_611_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long int (*s)[3][3])
 {
   // +---+---+---+
   // |   |   | A |
@@ -80,11 +80,8 @@ generate_611_type_1 (struct fv_app_search_611_t *app, unsigned long long n, unsi
   (*s)[0][1] = sum - (*s)[0][0];
   (*s)[0][1] = (*s)[0][1] - (*s)[0][2];
 
-  (*s)[1][0] = sum - (*s)[1][1];
-  (*s)[1][0] = (*s)[1][0] - (*s)[1][2];
-
-  (*s)[2][2] = sum - (*s)[1][1];
-  (*s)[2][2] = (*s)[2][2] - (*s)[0][0];
+  (*s)[1][0] = sum_minus_middle - (*s)[1][2];
+  (*s)[2][2] = sum_minus_middle - (*s)[0][0];
 
     {
       int dup = 0;
@@ -110,7 +107,7 @@ generate_611_type_1 (struct fv_app_search_611_t *app, unsigned long long n, unsi
 }
 
 static void
-generate_611_type_2 (struct fv_app_search_611_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long distance, unsigned long long distance2, long long int (*s)[3][3], int digit)
+generate_611_type_2 (struct fv_app_search_611_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long int (*s)[3][3])
 {
   // +---+---+---+
   // |   |   | C |
@@ -130,11 +127,8 @@ generate_611_type_2 (struct fv_app_search_611_t *app, unsigned long long n, unsi
   (*s)[0][1] = sum - (*s)[0][0];
   (*s)[0][1] = (*s)[0][1] - (*s)[0][2];
 
-  (*s)[1][0] = sum - (*s)[1][1];
-  (*s)[1][0] = (*s)[1][0] - (*s)[1][2];
-
-  (*s)[2][2] = sum - (*s)[1][1];
-  (*s)[2][2] = (*s)[2][2] - (*s)[0][0];
+  (*s)[1][0] = sum_minus_middle - (*s)[1][2];
+  (*s)[2][2] = sum_minus_middle - (*s)[0][0];
 
     {
       int dup = 0;
@@ -158,18 +152,15 @@ generate_611_type_2 (struct fv_app_search_611_t *app, unsigned long long n, unsi
         }
     }
 }
+
 static void
-handle_progression (struct fv_app_search_611_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+handle_progression (struct fv_app_search_611_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  unsigned long long i, iroot, j, sum, distance, distance2;
+  unsigned long long i, iroot, j, distance2;
 
-  distance = n - lo;
   distance2 = distance * 2;
-  sum = n * 3;
 
-  unsigned long long q;
-  q = n * 4;
-  i = q;
+  i = n * 4;
 
   iroot = sqrtl (i);
   i = iroot * iroot;
@@ -179,8 +170,8 @@ handle_progression (struct fv_app_search_611_t *app, unsigned long long n, unsig
       j = i - distance2;
       if (small_is_square (j))
         {
-          generate_611_type_1 (app, n, lo, hi, i, j, sum, distance, distance, s, digit);
-          generate_611_type_2 (app, n, lo, hi, i, j, sum, distance, distance, s, digit);
+          generate_611_type_1 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s);
+          generate_611_type_2 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s);
         }
       iroot = iroot - 1;
       i = i - iroot;
@@ -197,8 +188,10 @@ generate_progressions (struct fv_app_search_611_t *app, unsigned long long n, lo
   int ld = n % 10;
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
 
+  sum = n * 3;
+  sum_minus_middle = sum - n;
   limit = n / 2;
   i = 1;
   iroot = 1;
@@ -211,9 +204,8 @@ generate_progressions (struct fv_app_search_611_t *app, unsigned long long n, lo
 
       if (small_is_square (diff))
         {
-          mm = iroot;
           nn = sqrtl (diff);
-          mn = mm * nn;
+          mn = iroot * nn;
           twomn = mn * 2;
           lo = n;
           lo = lo - twomn;
@@ -221,7 +213,7 @@ generate_progressions (struct fv_app_search_611_t *app, unsigned long long n, lo
           hi = hi + twomn;
       
           if (n > 1)
-            handle_progression (app, n, lo, hi, s, ld);
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
