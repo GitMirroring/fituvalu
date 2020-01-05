@@ -60,7 +60,7 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_614_type_1 (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long (*s)[3][3], int digit)
+generate_614_type_1 (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long (*s)[3][3])
 {
   // +---+---+---+
   // |   |   | A |
@@ -106,7 +106,7 @@ generate_614_type_1 (struct fv_app_search_614_t *app, unsigned long long n, unsi
 }
 
 static void
-generate_614_type_2 (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long (*s)[3][3], int digit)
+generate_614_type_2 (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long (*s)[3][3])
 {
   // +---+---+---+
   // |   |   | C |
@@ -152,13 +152,9 @@ generate_614_type_2 (struct fv_app_search_614_t *app, unsigned long long n, unsi
 }
 
 static void
-handle_progression (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+handle_progression (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3], int digit)
 {
-  unsigned long long i, iroot, j, sum, sum_minus_middle, distance;
-
-  distance = n - lo;
-  sum = n * 3;
-  sum_minus_middle = sum - n;
+  unsigned long long i, iroot, j;
 
   //back up one distance because although we're counting down,
   //we're checking forwards for perfect squares
@@ -180,8 +176,8 @@ handle_progression (struct fv_app_search_614_t *app, unsigned long long n, unsig
         {
           if (small_is_square (j))
             {
-              generate_614_type_1 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s, digit);
-              generate_614_type_2 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s, digit);
+              generate_614_type_1 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s);
+              generate_614_type_2 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s);
             }
         }
       iroot = iroot - 1;
@@ -199,8 +195,10 @@ generate_progressions (struct fv_app_search_614_t *app, unsigned long long n, lo
   int ld = n % 10;
   if (ld != 1 && ld != 5 && ld != 9)
     return;
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
 
+  sum = n * 3;
+  sum_minus_middle = sum - n;
   limit = n / 2;
   i = 1;
   iroot = 1;
@@ -213,16 +211,15 @@ generate_progressions (struct fv_app_search_614_t *app, unsigned long long n, lo
 
       if (small_is_square (diff))
         {
-          mm = iroot;
           nn = sqrtl (diff);
-          mn = mm * nn;
+          mn = iroot * nn;
           twomn = mn * 2;
           lo = n;
           lo = lo - twomn;
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, s, ld);
+          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s, ld);
         }
       if (i == 1)
         {

@@ -64,12 +64,11 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  unsigned long long i, iroot, j, sum, distance, distance2, sum_minus_middle;
+  unsigned long long i, iroot, j, distance2, sum_minus_middle;
   long long int neglimit;
 
-  distance = n - lo;
   distance2 = distance * 2;
 
   i = hi * app->mult;
@@ -96,31 +95,28 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsi
 
           j = i - distance2;
 
-          (*s)[2][0] = j;
-          if (small_is_square ((*s)[2][0]))
+          if (small_is_square (j))
             {
-
+              (*s)[2][0] = j;
               (*s)[1][1] = (*s)[2][0] + distance;
               neglimit = (*s)[1][1] * -1;
-              sum = (*s)[1][1] * 3;
-
-              sum_minus_middle = sum - (*s)[1][1];
+              sum_minus_middle = (*s)[1][1] * 2;
 
               (*s)[0][0] = sum_minus_middle - (*s)[2][2];
+              (*s)[1][2] = sum_minus_middle - (*s)[1][0];
 
-              if (small_is_square ((*s)[0][0]))
+              if ((*s)[1][2] < neglimit)
+                break;
+              (*s)[2][1] = sum_minus_middle - (*s)[0][1];
+              //check for dups
+              int dup = 0;
+              if ((*s)[1][1] == (*s)[0][2])
+                dup = 1;
+              else if ((*s)[1][1] == (*s)[0][0])
+                dup = 1;
+              if (!dup)
                 {
-                  (*s)[1][2] = sum_minus_middle - (*s)[1][0];
-                  if ((*s)[1][2] < neglimit)
-                    break;
-                  (*s)[2][1] = sum_minus_middle - (*s)[0][1];
-                  //check for dups
-                  int dup = 0;
-                  if ((*s)[1][1] == (*s)[0][2])
-                    dup = 1;
-                  else if ((*s)[1][1] == (*s)[0][0])
-                    dup = 1;
-                  if (!dup)
+                  if (small_is_square ((*s)[0][0]))
                     {
                       pthread_mutex_lock (&display_lock);
                       fprintf (app->out,
@@ -150,9 +146,9 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsi
 }
 
 static void
-handle_progression (struct fv_app_search_616_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, long long (*s)[3][3], int digit)
+handle_progression (struct fv_app_search_616_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  generate_616_type_1 (app, n, lo, hi, s, digit);
+  generate_616_type_1 (app, n, lo, hi, distance, s);
 }
 
 static void
@@ -185,7 +181,7 @@ generate_progressions (struct fv_app_search_616_t *app, unsigned long long n, lo
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, s, ld);
+          handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {
