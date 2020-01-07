@@ -111,9 +111,9 @@ generate_612_type_1 (struct fv_app_search_612_t *app, unsigned long long lo, uns
         {
           pthread_mutex_lock (&display_lock);
           fprintf (app->out,
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld,\n",
+                   "%llu, %llu, %llu, "
+                   "%llu, %llu, %llu, "
+                   "%llu, %llu, %llu,\n",
                    (*s)[0][0], (*s)[0][1], (*s)[0][2],
                    (*s)[1][0], (*s)[1][1], (*s)[1][2],
                    (*s)[2][0], (*s)[2][1], (*s)[2][2]);
@@ -171,9 +171,9 @@ generate_612_type_2 (struct fv_app_search_612_t *app, unsigned long long lo, uns
         {
           pthread_mutex_lock (&display_lock);
           fprintf (app->out,
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld,\n",
+                   "%llu, %llu, %llu, "
+                   "%llu, %llu, %llu, "
+                   "%llu, %llu, %llu,\n",
                    (*s)[0][0], (*s)[0][1], (*s)[0][2],
                    (*s)[1][0], (*s)[1][1], (*s)[1][2],
                    (*s)[2][0], (*s)[2][1], (*s)[2][2]);

@@ -87,9 +87,9 @@ generate_67_type_1 (struct fv_app_search_67_t *app, unsigned long long n, unsign
         {
           pthread_mutex_lock (&display_lock);
           fprintf (app->out,
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld,\n",
+                   "%lld, %llu, %llu, "
+                   "%llu, %llu, %llu, "
+                   "%llu, %lld, %llu,\n",
                    (*s)[0][0], (*s)[0][1], (*s)[0][2],
                    (*s)[1][0], (*s)[1][1], (*s)[1][2],
                    (*s)[2][0], (*s)[2][1], (*s)[2][2]);
@@ -127,9 +127,9 @@ generate_67_type_2 (struct fv_app_search_67_t *app, unsigned long long n, unsign
         {
           pthread_mutex_lock (&display_lock);
           fprintf (app->out,
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld,\n",
+                   "%llu, %lld, %llu, "
+                   "%llu, %llu, %llu, "
+                   "%llu, %llu, %llu,\n",
                    (*s)[0][0], (*s)[0][1], (*s)[0][2],
                    (*s)[1][0], (*s)[1][1], (*s)[1][2],
                    (*s)[2][0], (*s)[2][1], (*s)[2][2]);
