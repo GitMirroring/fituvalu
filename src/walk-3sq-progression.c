@@ -199,6 +199,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       argp_error (state, "missing argument.");
       break;
     case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       mpz_init (app->starting_square);
       mpz_init (app->diff);
       break;
