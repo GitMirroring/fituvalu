@@ -33,6 +33,7 @@ struct fv_app_search_67_t
   FILE *infile;
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  int threesq;
 };
 
 struct thread_data_t
@@ -285,10 +286,98 @@ process_record (void *arg)
   return NULL;
 }
 
+static void*
+process_threesq_record (void *arg)
+{
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_search_67_t *app =
+    (struct fv_app_search_67_t *) param->data;
+
+  mpz_t s[3][3];
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (s[i][j]);
+
+  mpz_t a[3];
+  for (int i = 0; i < 3; i++)
+    mpz_init (a[i]);
+
+  mpz_t b[3];
+  for (int i = 0; i < 3; i++)
+    mpz_init (b[i]);
+
+  mpz_t distance, sum, sum_minus_middle;
+  mpz_inits (distance, sum, sum_minus_middle, NULL);
+  while (1)
+    {
+      //go get the next progression to work on
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
+
+      if (app->in_binary)
+        {
+          ssize_t read =
+            binary_read_three_numbers_from_stream (app->infile, a, &line, &len);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+            }
+        }
+      else
+        {
+          ssize_t read =
+            read_three_numbers_from_stream (app->infile, a, &line, &len);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+              break;
+            }
+        }
+      mpz_set (b[0], a[0]);
+      mpz_set (b[1], a[1]);
+      mpz_set (b[2], a[2]);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+
+      //now we work on 3sq
+        {
+          mpz_set (s[1][1], b[1]);
+          mpz_sub (distance, b[1], b[0]);
+          mpz_mul_ui (sum, b[1], 3);
+          mpz_sub (sum_minus_middle, sum, b[1]);
+          handle_progression (app, b[1], b[0], b[2],
+                              distance, sum, sum_minus_middle, &s);
+        }
+    }
+
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (s[i][j]);
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (a[i]);
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (b[i]);
+
+  mpz_clears (distance, sum, sum_minus_middle, NULL);
+
+  if (line)
+    free (line);
+  return NULL;
+}
+
 int
 fituvalu_search_67 (struct fv_app_search_67_t *app)
 {
-  run_threads (app, app->threads, process_record);
+  if (app->threesq)
+    run_threads (app, app->threads, process_threesq_record);
+  else
+    run_threads (app, app->threads, process_record);
   return 0;
 }
 
@@ -298,6 +387,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_67_t *app = (struct fv_app_search_67_t *) state->input;
   switch (key)
     {
+    case '3':
+      app->threesq = 1;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -333,6 +425,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { 0 }
 };
 

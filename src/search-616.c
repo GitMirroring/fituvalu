@@ -37,6 +37,7 @@ struct fv_app_search_616_t
   double percent;
   int mult;
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  int threesq;
 };
 
 struct thread_data_t
@@ -258,10 +259,95 @@ process_record (void *arg)
   return NULL;
 }
 
+static void*
+process_threesq_record (void *arg)
+{
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_search_616_t *app =
+    (struct fv_app_search_616_t *) param->data;
+
+  mpz_t s[3][3];
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (s[i][j]);
+
+  mpz_t a[3];
+  for (int i = 0; i < 3; i++)
+    mpz_init (a[i]);
+
+  mpz_t b[3];
+  for (int i = 0; i < 3; i++)
+    mpz_init (b[i]);
+
+  mpz_t distance;
+  mpz_init (distance);
+  while (1)
+    {
+      //go get the next progression to work on
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
+
+      if (app->in_binary)
+        {
+          ssize_t read =
+            binary_read_three_numbers_from_stream (app->infile, a, &line, &len);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+            }
+        }
+      else
+        {
+          ssize_t read =
+            read_three_numbers_from_stream (app->infile, a, &line, &len);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+              break;
+            }
+        }
+      mpz_set (b[0], a[0]);
+      mpz_set (b[1], a[1]);
+      mpz_set (b[2], a[2]);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+
+      //now we work on 3sq
+        {
+          mpz_set (s[2][2], b[1]);
+          mpz_sub (distance, b[1], b[0]);
+          handle_progression (app, b[1], b[0], b[2], distance, &s);
+        }
+    }
+
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (s[i][j]);
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (a[i]);
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (b[i]);
+
+  mpz_clear (distance);
+
+  if (line)
+    free (line);
+  return NULL;
+}
+
 int
 fituvalu_search_616 (struct fv_app_search_616_t *app)
 {
-  run_threads (app, app->threads, process_record);
+  if (app->threesq)
+    run_threads (app, app->threads, process_threesq_record);
+  else
+    run_threads (app, app->threads, process_record);
   return 0;
 }
 
@@ -272,6 +358,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case '3':
+      app->threesq = 1;
+      break;
     case 'm':
       app->percent = strtod (arg, &end);
       if (end == NULL || *end != '\0' || app->percent <= 0)
@@ -315,6 +404,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
+  { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { 0 }
 };
 
