@@ -1,4 +1,4 @@
-/* Copyright (C) 2017 Ben Asselstine
+/* Copyright (C) 2017, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -24,7 +24,7 @@ struct fv_app_find_3sq_progressions_kk_t
   int num_args;
   int showroot;
   int show_diff;
-  int max;
+  mpz_t max;
   int from_stdin;
   int high;
   void (*display_record) (mpz_t *, mpz_t*, FILE *out);
@@ -107,8 +107,8 @@ generate_progression_and_show (struct fv_app_find_3sq_progressions_kk_t *app, mp
 int
 fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app, FILE *in, FILE *out)
 {
-  mpz_t progression[3];
-  mpz_inits (progression[0], progression[1], progression[2], NULL);
+  mpz_t progression[3], i;
+  mpz_inits (progression[0], progression[1], progression[2], i, NULL);
   if (app->from_stdin)
     {
       char *line = NULL;
@@ -120,7 +120,8 @@ fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app,
           read = app->read_tuple (in, progression, &line, &len);
           if (read == -1)
             break;
-          for (int i = 0; i < app->max; i++)
+          mpz_set_ui (i, 0);
+          for (; mpz_cmp (i, app->max) < 0; mpz_add_ui (i, i, 1))
             generate_progression_and_show (app, progression, out);
         }
 
@@ -132,10 +133,12 @@ fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app,
       mpz_set (progression[0], app->n1);
       mpz_set (progression[1], app->n2);
       mpz_set (progression[2], app->n3);
-      for (int i = 0; i < app->max; i++)
+          
+      mpz_set_ui (i, 0);
+      for (; mpz_cmp (i, app->max) < 0; mpz_add_ui (i, i, 1))
         generate_progression_and_show (app, progression, out);
     }
-  mpz_clears (progression[0], progression[1], progression[2], NULL);
+  mpz_clears (progression[0], progression[1], progression[2], i, NULL);
   return 0;
 }
 
@@ -177,23 +180,20 @@ parse_opt (int key, char *arg, struct argp_state *state)
               mpz_set_str (app->n3, arg, 10);
               break;
             case 3:
-              app->max = atoi (arg);
+              mpz_set_str (app->max, arg, 10);
               break;
             }
           app->num_args++;
         }
       break;
     case ARGP_KEY_INIT:
-      mpz_init (app->n1);
-      mpz_init (app->n2);
-      mpz_init (app->n3);
+      mpz_inits (app->n1, app->n2, app->n3, app->max, NULL);
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
-      app->max = 1;
       break;
     case ARGP_KEY_FINI:
       if (app->num_args == 1)
         {
-          app->max = mpz_get_ui (app->n1);
+          mpz_set (app->max, app->n1);
           app->from_stdin = 1;
         }
       else if (app->num_args == 0)
@@ -232,6 +232,7 @@ main (int argc, char **argv)
   app.showroot = 1;
   app.display_record = display_three_record_with_root;
   app.read_tuple = read_three_numbers_from_stream;
+  mpz_set_ui (app.max, 1);
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_find_3sq_progression_kk (&app, stdin, stdout);
 }
