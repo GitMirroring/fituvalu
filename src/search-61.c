@@ -86,7 +86,6 @@ generate_61_type_1 (struct fv_app_search_61_t *app, mpz_t n, mpz_t lo, mpz_t hi,
 
   while (1)
     {
-
       mpz_sub (j, i, distance2);
 
       mpz_set ((*s)[2][1], i);

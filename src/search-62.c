@@ -91,7 +91,6 @@ generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
 
   while (1)
     {
-
       mpz_sub (j, i, distance);
 
       if (mpz_cmp_ui (j, 0) < 0)
