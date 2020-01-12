@@ -1,4 +1,4 @@
-/* Copyright (C) 2016, 2017 Ben Asselstine
+/* Copyright (C) 2016, 2017, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -23,6 +23,9 @@ struct fv_app_sq_seq_t
   int num_args;
   mpz_t args[3];
   void (*dump_func) (mpz_t *, FILE *);
+  int num_pattern;
+  int *pattern;
+  int cur_pattern;
 };
 
 static void
@@ -57,12 +60,31 @@ sq_seq (struct fv_app_sq_seq_t *app, mpz_t start, mpz_t finish, mpz_t incr, FILE
 
   while (mpz_cmp (root, lastroot) < 0)
     {
-      for (int j = 0; mpz_cmp_ui (incr, j) > 0; j++)
+      if (app->num_pattern)
         {
-          mpz_add (i, i, root);
-          mpz_add (i, i, root);
-          mpz_add_ui (i, i, 1);
-          mpz_add_ui (root, root, 1);
+          for (int j = 0; mpz_cmp_ui (incr, j) > 0; j++)
+            {
+              for (int k = 0; k < app->pattern[app->cur_pattern] ; k++)
+                {
+                  mpz_add (i, i, root);
+                  mpz_add (i, i, root);
+                  mpz_add_ui (i, i, 1);
+                  mpz_add_ui (root, root, 1);
+                }
+            }
+          app->cur_pattern++;
+          if (app->cur_pattern >= app->num_pattern)
+            app->cur_pattern = 0;
+        }
+      else
+        {
+          for (int j = 0; mpz_cmp_ui (incr, j) > 0; j++)
+            {
+              mpz_add (i, i, root);
+              mpz_add (i, i, root);
+              mpz_add_ui (i, i, 1);
+              mpz_add_ui (root, root, 1);
+            }
         }
       app->dump_func (&i, out);
     }
@@ -76,6 +98,19 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_sq_seq_t *app = (struct fv_app_sq_seq_t *) state->input;
   switch (key)
     {
+    case 'p':
+        {
+          char *sav;
+          for (char *l = strtok_r (arg, ",", &sav); l;
+               l = strtok_r (NULL, ",", &sav))
+            {
+              app->pattern =
+                realloc (app->pattern, sizeof (int) * (app->num_pattern + 1));
+              app->pattern[app->num_pattern] = atoi (l);
+              app->num_pattern++;
+            }
+        }
+      break;
     case 'o':
       app->dump_func = dump_binary_num;
       break;
@@ -131,6 +166,7 @@ static struct argp_option
 options[] =
 {
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "pattern", 'p', "NUM[,NUM...]", OPTION_HIDDEN, "Advance squares according to this pattern"},
   { 0 }
 };
 
