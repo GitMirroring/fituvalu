@@ -92,7 +92,8 @@ bin_PROGRAMS = \
 	     search-613-small search-613 \
 	     search-614-small search-614 \
              search-615-small search-615 \
-             search-616-small search-616
+             search-616-small search-616 \
+	     sq-seq-finder small-sq-seq-finder
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -576,5 +577,11 @@ gen_63_center_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 count_negatives_SOURCES = count-negatives.c
 count_negatives_LDADD = -lm libmagicsquareutil.la -lpthread
+
+sq_seq_finder_SOURCES = sq-seq-finder.c
+sq_seq_finder_LDADD = -lm libmagicsquareutil.la -lpthread
+
+small_sq_seq_finder_SOURCES = small-sq-seq-finder.c
+small_sq_seq_finder_LDADD = -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp

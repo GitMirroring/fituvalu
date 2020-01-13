@@ -173,7 +173,7 @@ options[] =
 static struct argp
 argp =
 {
-  options, parse_opt, "FIRST\nFIRST LAST\nFIRST INCREMENT LAST",
+  options, parse_opt, "LAST\nFIRST LAST\nFIRST INCREMENT LAST",
   "Compute a sequence of perfect squares.\vIf FIRST or INCREMENT is omitted, it defaults to 1.",
   0
 };
