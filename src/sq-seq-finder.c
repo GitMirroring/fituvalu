@@ -260,7 +260,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "NUM...",
-  "Read in a sequence of perfect squares from the standard input, and calculate the percentage that match the sequence represented by advancing forward by NUM... squares.\vFor example, arguments 5 1 means advance five squares forward then advance one square forward, then five again, etc.  The squares on the standard input must be in ascending order.  Running `sq-seq 100 | sq-seq-finder 2' hits every other perfect square for a 50% result.",
+  "Try to find a pattern in a sequence of squares.  Read in a sequence of perfect squares from the standard input, and calculate the percentage that match the sequence represented by advancing forward by NUM... squares.\vFor example, arguments 5 1 means advance five squares forward then advance one square forward, then five again, etc.  The squares on the standard input must be in ascending order.  Running `sq-seq 100 | sq-seq-finder 2' hits every other perfect square for a 50% result.",
   0
 };
 
