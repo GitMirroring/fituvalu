@@ -244,6 +244,7 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
+      if (mpz_cmp_ui (n, 1) > 0)
         {
           mpz_set (s[2][2], n);
           generate_progressions (app, n, &s);
@@ -320,7 +321,8 @@ process_threesq_record (void *arg)
         {
           mpz_set (s[2][2], b[1]);
           mpz_sub (distance, b[1], b[0]);
-          handle_progression (app, b[1], b[0], b[2], distance, &s);
+          if (mpz_cmp_ui (distance, 0) > 0)
+            handle_progression (app, b[1], b[0], b[2], distance, &s);
         }
     }
 

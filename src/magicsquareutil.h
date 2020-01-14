@@ -212,4 +212,5 @@ int get_type_index (int i);
 int map_from_bremner (int num_squares, int type);
 int get_last_digit (mpz_t n);
 int mpz_cmp_str (mpz_t i, char *str);
+int read_ull_numbers (FILE *stream, unsigned long long int *a, int size, char **line, size_t *len);
 #endif

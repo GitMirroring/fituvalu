@@ -1,0 +1,44 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+42025, 49, 22801, 2401, 21625, 40849, 20449, 43201, 1225, 
+5929, 529, 4489, 2209, 3649, 5089, 2809, 6769, 1369, 
+5929, 289, 6889, 5329, 4369, 3409, 1849, 8449, 2809, 
+21025, 2209, 14641, 6241, 12625, 19009, 10609, 23041, 4225, 
+3721, 2401, 11881, 14161, 6001, -2159, 121, 9601, 8281, 
+378225, 441, 205209, 21609, 194625, 367641, 184041, 388809, 11025, 
+53361, 4761, 40401, 19881, 32841, 45801, 25281, 60921, 12321, 
+53361, 2601, 62001, 47961, 39321, 30681, 16641, 76041, 25281, 
+1050625, 1225, 570025, 60025, 540625, 1021225, 511225, 1080025, 30625, 
+148225, 13225, 112225, 55225, 91225, 127225, 70225, 169225, 34225, 
+189225, 19881, 131769, 56169, 113625, 171081, 95481, 207369, 38025, 
+2059225, 2401, 1117249, 117649, 1059625, 2001601, 1002001, 2116849, 60025, 
+290521, 25921, 219961, 108241, 178801, 249361, 137641, 331681, 67081, 
+148225, 7225, 172225, 133225, 109225, 85225, 46225, 211225, 70225, 
+33489, 21609, 106929, 127449, 54009, -19431, 1089, 86409, 74529, 
+477481, 25921, 346921, 152881, 283441, 414001, 219961, 540961, 89401, 
+3404025, 3969, 1846881, 194481, 1751625, 3308769, 1656369, 3499281, 99225, 
+EOF
+
+
+#generating our results
+
+$bindir/sq-seq 100000 | $bindir/find-3sq-progressions-sq -n | $bindir/search-616-small --3sq
+
+#0170.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0170.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

@@ -212,9 +212,9 @@ handle_progression (struct fv_app_search_610_t *app, mpz_t n, mpz_t lo, mpz_t hi
 static void
 generate_progressions (struct fv_app_search_610_t *app, mpz_t n, mpz_t (*s)[3][3])
 {
-  int ld = get_last_digit (n);
-  if (ld != 1 && ld != 5 && ld != 9)
-    return;
+  //int ld = get_last_digit (n);
+  //if (ld != 1 && ld != 5 && ld != 9)
+    //return;
   mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi;
   mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
 
@@ -238,8 +238,7 @@ generate_progressions (struct fv_app_search_610_t *app, mpz_t n, mpz_t (*s)[3][3
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
       
-          if (mpz_cmp_ui (n, 1) > 0)
-            handle_progression (app, n, lo, hi, twomn, s);
+          handle_progression (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -304,6 +303,7 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
+      if (mpz_cmp_ui (n, 1) > 0)
         {
           mpz_set (s[0][2], n);
           generate_progressions (app, n, &s);
@@ -380,7 +380,8 @@ process_threesq_record (void *arg)
         {
           mpz_set (s[0][2], b[1]);
           mpz_sub (distance, b[1], b[0]);
-          handle_progression (app, b[1], b[0], b[2], distance, &s);
+          if (mpz_cmp_ui (distance, 0) > 0)
+            handle_progression (app, b[1], b[0], b[2], distance, &s);
         }
     }
 

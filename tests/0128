@@ -1,0 +1,38 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+7081, 529, 5065, 2209, 4225, 6241, 3385, 7921, 1369, 
+28324, 2116, 20260, 8836, 16900, 24964, 13540, 31684, 5476, 
+6529, 1681, 13465, 14161, 7225, 289, 985, 12769, 7921, 
+63729, 4761, 45585, 19881, 38025, 56169, 30465, 71289, 12321, 
+113296, 8464, 81040, 35344, 67600, 99856, 54160, 126736, 21904, 
+26116, 6724, 53860, 56644, 28900, 1156, 3940, 51076, 31684, 
+177025, 13225, 126625, 55225, 105625, 156025, 84625, 198025, 34225, 
+254916, 19044, 182340, 79524, 152100, 224676, 121860, 285156, 49284, 
+346969, 25921, 248185, 108241, 207025, 305809, 165865, 388129, 67081, 
+58761, 15129, 121185, 127449, 65025, 2601, 8865, 114921, 71289, 
+453184, 33856, 324160, 141376, 270400, 399424, 216640, 506944, 87616, 
+EOF
+
+
+#generating our results
+
+$bindir/sq-seq 100000 | $bindir/search-66-small
+
+#0128.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0128.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

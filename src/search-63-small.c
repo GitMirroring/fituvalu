@@ -135,7 +135,7 @@ generate_63_square (struct fv_app_search_63_t *app, unsigned long long center, s
           fprintf (app->out,
                    "%lld, %lld, %lld, "
                    "%lld, %lld, %lld, "
-                   "%lld, %lld, %lld,\n",
+                   "%lld, %lld, %lld, \n",
                    one->lo, two->lo, three->hi,
                    left, center, right,
                    three->lo, two->hi, one->hi);

@@ -33,6 +33,7 @@ struct fv_app_search_64_t
   FILE *infile;
   FILE *out;
   int chance_of_seven;
+  int threesq;
 };
 
 struct thread_data_t
@@ -93,7 +94,7 @@ generate_64_type_1 (struct fv_app_search_64_t *app, unsigned long long sum, unsi
           fprintf (app->out,
                    "%llu, %llu, %lld, "
                    "%llu, %llu, %llu, "
-                   "%llu, %lld, %llu,\n",
+                   "%llu, %lld, %llu, \n",
                    (*s)[0][0], (*s)[0][1], (*s)[0][2],
                    (*s)[1][0], (*s)[1][1], (*s)[1][2],
                    (*s)[2][0], (*s)[2][1], (*s)[2][2]);
@@ -136,9 +137,9 @@ handle_progression (struct fv_app_search_64_t *app, unsigned long long n, unsign
 static void
 generate_progressions (struct fv_app_search_64_t *app, unsigned long long n, long long (*s)[3][3])
 {
-  int ld = n % 10;
-  if (ld != 1 && ld != 5 && ld != 9)
-    return;
+  //int ld = n % 10;
+  //if (ld != 1 && ld != 5 && ld != 9)
+    //return;
 
   unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
 
@@ -164,8 +165,7 @@ generate_progressions (struct fv_app_search_64_t *app, unsigned long long n, lon
           hi = n;
           hi = hi + twomn;
       
-          if (n > 1)
-            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
+          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
@@ -179,6 +179,70 @@ generate_progressions (struct fv_app_search_64_t *app, unsigned long long n, lon
       iroot = iroot + 1;
     }
   return;
+}
+
+static void*
+process_threesq_record (void *arg)
+{
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_search_64_t *app =
+    (struct fv_app_search_64_t *) param->data;
+
+  long long int s[3][3];
+
+  unsigned long long int a[3];
+  unsigned long long int b[3];
+
+  unsigned long long distance, sum, sum_minus_middle;
+
+  while (1)
+    {
+      //go get the next progression to work on
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
+
+      if (app->in_binary)
+        {
+          if (fread (a, sizeof (unsigned long long), 3, app->infile) != 3)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+            }
+        }
+      else
+        {
+          size_t read = read_ull_numbers (app->infile, a, 3, &line, &len);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+              break;
+            }
+        }
+      b[0] = a[0];
+      b[1] = a[1];
+      b[2] = a[2];
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+
+      //now we work on 3sq
+        {
+          s[1][1] = b[1];
+          distance = b[1] - b[0];
+          sum = b[1] * 3;
+          sum_minus_middle = sum - b[1];
+          if (distance > 0)
+            handle_progression (app, b[1], b[0], b[2],
+                                distance, sum, sum_minus_middle, &s);
+        }
+    }
+
+
+  if (line)
+    free (line);
+  return NULL;
 }
 
 static void*
@@ -226,6 +290,7 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
+      if (n > 1)
         {
           s[1][1] = n;
           generate_progressions (app, n, &s);
@@ -240,7 +305,10 @@ process_record (void *arg)
 int
 fituvalu_search_64 (struct fv_app_search_64_t *app)
 {
-  run_threads (app, app->threads, process_record);
+  if (app->threesq)
+    run_threads (app, app->threads, process_threesq_record);
+  else
+    run_threads (app, app->threads, process_record);
   return 0;
 }
 
@@ -251,6 +319,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_64_t *app = (struct fv_app_search_64_t *) state->input;
   switch (key)
     {
+    case '3':
+      app->threesq = 1;
+      break;
     case 'N':
       app->chance_of_seven = 0;
       break;
@@ -286,6 +357,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "allow-three-negatives", 'N', 0, OPTION_HIDDEN, "Allow squares with three negative numbers"},
+  { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { 0 }
 };
 

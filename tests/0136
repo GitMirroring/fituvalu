@@ -1,0 +1,42 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+1561, -719, 1681, 961, 841, 721, 1, 2401, 121, 
+6244, -2876, 6724, 3844, 3364, 2884, 4, 9604, 484, 
+33289, 43729, 12769, 9409, 29929, 50449, 47089, 16129, 26569, 
+14049, -6471, 15129, 8649, 7569, 6489, 9, 21609, 1089, 
+-9071, 18529, 18769, 37249, 9409, -18431, 49, 289, 27889, 
+24976, -11504, 26896, 15376, 13456, 11536, 16, 38416, 1936, 
+39025, -17975, 42025, 24025, 21025, 18025, 25, 60025, 3025, 
+166609, 385441, 42025, 73441, 198025, 322609, 354025, 10609, 229441, 
+-10391, 31441, 42025, 73441, 21025, -31391, 25, 10609, 52441, 
+222121, 277729, 42025, 529, 180625, 360721, 319225, 83521, 139129, 
+37801, -959, 48841, 39601, 28561, 17521, 8281, 58081, 19321, 
+133156, 174916, 51076, 37636, 119716, 201796, 188356, 64516, 106276, 
+56196, -25884, 60516, 34596, 30276, 25956, 36, 86436, 4356, 
+-36284, 74116, 75076, 148996, 37636, -73724, 196, 1156, 111556, 
+76489, -35231, 82369, 47089, 41209, 35329, 49, 117649, 5929, 
+EOF
+
+
+#generating our results
+
+$bindir/sq-seq 100000 | $bindir/search-68-small
+
+#0136.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0136.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval
