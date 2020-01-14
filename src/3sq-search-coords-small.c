@@ -37,7 +37,7 @@ struct fv_app_3sq_search_coords_t
   int numargs;
   FILE *out;
   void (*display_square) (long long int s[3][3], FILE *out);
-  int (*read_tuple) (FILE *, unsigned long long int *, char **, size_t *);
+  int (*read_tuple) (FILE *, unsigned long long int *, int, char **, size_t *);
   int threads;
   int generate[2][8];
   int do_dist;
@@ -64,34 +64,6 @@ display_square_rec (long long int s[3][3], FILE *out)
            s[1][0], s[1][1], s[1][2],
            s[2][0], s[2][1], s[2][2]);
   fflush (out);
-}
-
-static int
-read_numbers (FILE *stream, unsigned long long int *a, char **line, size_t *len)
-{
-  int size = 3;
-  char delim = ',';
-  char s[3];
-  s[0] = delim;
-  s[1] = '\n';
-  s[2] = '\0';
-  int i;
-  ssize_t read = 0;
-  for (i = 0; i < size; i++)
-    {
-      if (i == size - 1)
-        read = fv_getline (line, len, stream);
-      else
-        read = fv_getdelim (line, len, delim, stream);
-      if (read == -1)
-        break;
-      char *end = strpbrk (*line, s);
-      if (end)
-        *end = '\0';
-      end = NULL;
-      a[i] = strtoull (*line, &end, 10);
-    }
-  return read;
 }
 
 static void
@@ -768,7 +740,7 @@ process_record (void *arg)
     {
       //go get the next record to work on
       pthread_mutex_lock (&read_lock);
-      if (app->read_tuple (app->infile, progression, &line, &len) == -1)
+      if (app->read_tuple (app->infile, progression, 3, &line, &len) == -1)
         {
           pthread_mutex_unlock (&read_lock);
           break;
@@ -1046,7 +1018,7 @@ main (int argc, char **argv)
   struct fv_app_3sq_search_coords_t app;
   memset (&app, 0, sizeof (app));
   app.display_square = display_square_rec;
-  app.read_tuple = read_numbers;
+  app.read_tuple = read_ull_numbers;
   app.out = stdout;
   app.infile = stdin;
   app.threads = 1;

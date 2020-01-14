@@ -45,28 +45,7 @@ read_numbers (FILE *stream, unsigned long long int *a, char **line, size_t *len,
         read = -1; //short read
     }
   else
-    {
-      char delim = ',';
-      char s[3];
-      s[0] = delim;
-      s[1] = '\n';
-      s[2] = '\0';
-      int i;
-      for (i = 0; i < size; i++)
-        {
-          if (i == size - 1)
-            read = fv_getline (line, len, stream);
-          else
-            read = fv_getdelim (line, len, delim, stream);
-          if (read == -1)
-            break;
-          char *end = strpbrk (*line, s);
-          if (end)
-            *end = '\0';
-          end = NULL;
-          a[i] = strtoull (*line, &end, 10);
-        }
-    }
+    read = read_ull_numbers (stream, a, size, line, len);
   return read;
 }
 
