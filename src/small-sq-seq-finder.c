@@ -71,7 +71,7 @@ advance_to (struct fv_app_sq_seq_finder_t *app, unsigned long long *num, unsigne
       if (app->cur_arg >= app->num_args)
         app->cur_arg = 0;
       app->count++;
-      int ret = *num - target;
+      long long ret = (unsigned long long)(*num) - (unsigned long long)target;
       if (ret == 0)
         {
           app->hits++;
@@ -112,7 +112,7 @@ fituvalu_sq_seq_finder (struct fv_app_sq_seq_finder_t *app, FILE *out)
 {
   int start = 0;
   char *end = NULL;
-  unsigned long long num = 0, root = 0;
+  unsigned long long num, root;
 
   num = strtoull (app->start, &end, 10);
   root = sqrtl (num);
