@@ -188,6 +188,7 @@ fituvalu_sq_seq_finder_depth (struct fv_app_sq_seq_finder_t *app, FILE *out)
       app->args = pattern;
       app->hits = 0;
       app->count = 0;
+      app->cur_arg = 0;
       fituvalu_sq_seq_finder (app, out);
     }
 }
