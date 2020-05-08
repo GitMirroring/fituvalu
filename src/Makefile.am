@@ -93,7 +93,8 @@ bin_PROGRAMS = \
 	     search-614-small search-614 \
              search-615-small search-615 \
              search-616-small search-616 \
-	     sq-seq-finder small-sq-seq-finder
+	     sq-seq-finder small-sq-seq-finder gcd-square \
+	     count-unique-factors check-prime
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -185,6 +186,9 @@ rotate_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 type_square_SOURCES = type-square.c
 type_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
+gcd_square_SOURCES = gcd-square.c
+gcd_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 filter_perfect_square_SOURCES = filter-perfect-square.c
 filter_perfect_square_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -572,6 +576,7 @@ search_616_small_LDADD = -lm libmagicsquareutil.la -lpthread
 gen_63_center_SOURCES = gen-63-center.c prime-numbers.c known-63-centers.c
 gen_63_center_LDADD = -lm libmagicsquareutil.la -lpthread
 
+
 gen_63_center_small_SOURCES = gen-63-center-small.c prime-numbers.c known-63-centers.c
 gen_63_center_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -583,5 +588,11 @@ sq_seq_finder_LDADD = -lm libmagicsquareutil.la -lpthread
 
 small_sq_seq_finder_SOURCES = small-sq-seq-finder.c
 small_sq_seq_finder_LDADD = -lm libmagicsquareutil.la -lpthread
+
+count_unique_factors_SOURCES = count-unique-factors.c
+count_unique_factors_LDADD = -lm libmagicsquareutil.la -lpthread
+
+check_prime_SOURCES = check-prime.c
+check_prime_LDADD = -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp

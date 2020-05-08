@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -43,6 +43,7 @@ struct fv_app_gen_63_center_t
   int progress;
   FILE *out;
   int quicker;
+  int all;
 };
 
 struct thread_data_t
@@ -82,6 +83,12 @@ is_known_multiple (struct fv_app_gen_63_center_t *app, unsigned long long *num)
         return 1;
     }
   return 0;
+}
+
+static int
+prime_is_fournminusone (unsigned long long i)
+{
+  return (i - 1) % 4 == 0;
 }
 
 static void*
@@ -142,9 +149,13 @@ process_record (void *arg)
         continue;
       if (small_is_square (i))
         continue;
-      limit = sqrtl (i);
+      int start = 0;
+      if (app->all)
+        limit = i / 2;
+      else
+        limit = sqrtl (i);
       count = 0;
-      for (int j = 0; j < app->num_divisors; j++)
+      for (int j = start; j < app->num_divisors; j++)
         {
           if (app->quicker && count <= 1 && j > limit) // a way to short-circuit some probably useless checks
             break;
@@ -152,6 +163,8 @@ process_record (void *arg)
             break;
           if (i % app->divisors[j] == 0)
             {
+              if (!prime_is_fournminusone (app->divisors[j]))
+                break;
               count++;
               if (count >= app->minimum_matching_divisors)
                 break;
@@ -184,6 +197,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'a':
+      app->all = 1;
+      break;
+    case 'k':
+      app->check_known_multiples = 1;
+      break;
     case 'q':
       app->quicker = 1;
       break;
@@ -277,6 +296,8 @@ options[] =
   { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
   { "quicker", 'q', 0, OPTION_HIDDEN, "Short-circuit a bunch of prime division checks"},
+  { "all", 'a', 0, OPTION_HIDDEN, "Search all primes up to i / 2"},
+  { "check-known", 'k', 0, OPTION_HIDDEN, "Check for known multiples"},
   { 0 }
 };
 

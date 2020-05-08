@@ -502,3 +502,266 @@ main (int argc, char **argv)
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_68 (&app);
 }
+/*
+
+the point of this is to identify information that can help us get more 6:8s.  we want to be able to predict 'center' values (the B values) for 6:8 magic squares.
+
+  +---+---+---+   +---+---+---+
+  |   |   | X |   |   |   | B |
+  +---+---+---+   +---+---+---+
+  | X | X |   |   | A | D |   |
+  +---+---+---+   +---+---+---+
+  | X | X | X |   | Z | C | E |
+  +---+---+---+   +---+---+---+
+                  +---+---+---+
+                  |   |   | B |
+                  +---+---+---+
+                  | C | E |   |
+                  +---+---+---+
+                  | Z | A | D |
+                  +---+---+---+
+
+we identified which B values lead to magic squares with 6 perfect squares in the 6:8 configuration, and then here we check for patterns that best fit that data.
+
+understanding the results:
+columns are, n1, n2, n3, hits / count = percentage
+
+n1, n2, n3 are a repeating pattern of advancing n1 squares, n2 squares, n3 squares, n1 squares, and represents the value of B in the 6:8 configuration.
+
+hits is how many sixes we hit with this pattern.
+count is how many tries there were, starting counting at 1, and ending at the final magic square in our dataset.
+
+our first run has depth of 3, and breadth is 121 in sq-seq-finder.
+our input data is limited to the first 1380 B values.
+
+121 means that 120 is the maximum and 0 is the minimum.  when a pattern contains a value of 0, it means don't advance at all.
+
+84, 120, 0, 83 / 30836 = 0.002692
+0, 84, 86, 100 / 37001 = 0.002703
+84, 0, 86, 100 / 37001 = 0.002703
+84, 86, 0, 100 / 37001 = 0.002703
+50, 68, 120, 115 / 39644 = 0.002901
+16, 68, 18, 271 / 92494 = 0.002930
+84, 34, 86, 136 / 46251 = 0.002940
+118, 102, 86, 98 / 30836 = 0.003178
+16, 102, 86, 154 / 46250 = 0.003330
+16, 68, 120, 174 / 46251 = 0.003762
+
+well, 6:7 shares this tuple 16, 68, 120.  and it's an arithmetic progression.
+204 is a popular sum (16+68+120).
+the percentage isn't particularly good.
+
+second run is depth of 2, and breadth of 2000.
+
+526, 1582, 22 / 2991 = 0.007355
+1444, 596, 24 / 3091 = 0.007764
+1844, 1436, 15 / 1922 = 0.007804
+204, 1436, 30 / 3842 = 0.007808
+1954, 1616, 14 / 1767 = 0.007923
+1024, 1436, 21 / 2559 = 0.008206
+1240, 1242, 21 / 2542 = 0.008261
+696, 698, 38 / 4520 = 0.008407
+1920, 1922, 14 / 1643 = 0.008521
+1512, 1514, 23 / 2087 = 0.011021
+
+hmm the pecentage is about 3 times higher.  down from 174 hits to 23 though.
+there's a worry that we're just trying to predict somewhat random numbers here, and that any of the top 5 are just as good.   there's no frequent sum.
+
+and just for kicks, let's try a depth of 1 and a breadth of 100000.
+
+65760, 2 / 50 = 0.040000
+79103, 2 / 42 = 0.047619
+82356, 2 / 41 = 0.048780
+83808, 2 / 40 = 0.050000
+90112, 2 / 37 = 0.054054
+93902, 2 / 36 = 0.055556
+
+i'm sure we're just in la-la guessing land here.
+but maybe 93902 is worth trying.
+
+let's say the minimum count has to be 10 or higher.
+160, 21 / 19656 = 0.001068
+224, 15 / 14041 = 0.001068
+240, 14 / 13105 = 0.001068
+336, 10 / 9360 = 0.001068
+84, 40 / 37438 = 0.001068
+192, 18 / 16379 = 0.001099
+168, 22 / 18720 = 0.001175
+420, 10 / 7489 = 0.001335
+416, 11 / 7561 = 0.001455
+384, 12 / 8190 = 0.001465
+
+384 is the best i guess.   no real standouts, except for maybe 84.
+
+so that covers our best guess on how to look forward for more sixes.
+this next run is the same as the first but sorted by hits.
+
+4, 2, 0, 737 / 1048192 = 0.000703
+4, 1, 1, 737 / 1572288 = 0.000469
+4, 0, 2, 737 / 1048192 = 0.000703
+3, 1, 2, 737 / 1572288 = 0.000469
+2, 2, 2, 737 / 1572288 = 0.000469
+2, 2, 0, 737 / 1572288 = 0.000469
+2, 1, 1, 737 / 2358432 = 0.000312
+2, 0, 2, 737 / 1572288 = 0.000469
+2, 0, 0, 737 / 1572288 = 0.000469
+1, 3, 2, 737 / 1572288 = 0.000469
+1, 2, 0, 737 / 2096384 = 0.000352
+1, 1, 2, 737 / 2358432 = 0.000312
+1, 1, 1, 737 / 3144576 = 0.000234
+1, 1, 0, 737 / 3144576 = 0.000234
+1, 0, 2, 737 / 2096384 = 0.000352
+1, 0, 1, 737 / 3144576 = 0.000234
+1, 0, 0, 737 / 3144576 = 0.000234
+0, 4, 2, 737 / 1048192 = 0.000703
+0, 2, 2, 737 / 1572288 = 0.000469
+0, 2, 0, 737 / 1572288 = 0.000469
+0, 1, 2, 737 / 2096384 = 0.000352
+0, 1, 1, 737 / 3144576 = 0.000234
+0, 1, 0, 737 / 3144576 = 0.000234
+0, 0, 2, 737 / 1572288 = 0.000469
+0, 0, 1, 737 / 3144576 = 0.000234
+4, 6, 2, 609 / 786144 = 0.000775
+
+the best is up by 4s and 2s.
+
+results:
+
+
+so looking forward for more sixes, pick one of "93902", "90112", or "83808".  Try "384", and "1512, 1514", and "16, 68, 120".
+
+we can recalculate quicker by using the pattern "4,2" and still get them all.
+
+but wait, there's more:
+what if we do all this again but start at the first B value instead of 1.
+
+our first run has depth of 3, and breadth is 121, and a start of 1681 in sq-seq-finder.
+
+86, 78, 82, 134 / 38362 = 0.003493
+116, 48, 82, 135 / 38361 = 0.003519
+92, 72, 82, 135 / 38361 = 0.003519
+84, 80, 82, 136 / 38363 = 0.003545
+96, 68, 82, 136 / 38361 = 0.003545
+50, 114, 82, 137 / 38364 = 0.003571
+54, 110, 82, 137 / 38364 = 0.003571
+108, 56, 82, 138 / 38360 = 0.003597
+72, 92, 82, 138 / 38365 = 0.003597
+110, 54, 82, 139 / 38360 = 0.003624
+
+well it sure is weird how they all end in 82, and have a sum of 246 (110+54+82).
+given the tight distribution i think this means they're all as good as each other.
+
+no arithmetic progressions here.
+
+the best of the bunch is "110, 54, 72".
+
+we did a little worse with a different starting point in terms of percentage.
+
+okay, let's go with depth=2 breadth = 2000 and see how that shakes out.
+
+1476, 492, 29 / 3203 = 0.009054
+1880, 1962, 15 / 1644 = 0.009124
+1968, 984, 20 / 2142 = 0.009337
+492, 984, 40 / 4274 = 0.009359
+984, 246, 49 / 5125 = 0.009561
+656, 738, 44 / 4523 = 0.009728
+1804, 1476, 19 / 1924 = 0.009875
+164, 1476, 40 / 3846 = 0.010400
+1472, 1554, 22 / 2086 = 0.010547
+984, 1476, 33 / 2564 = 0.012871
+
+hmm, well we did a tiny bit better. 1476 appears a few times.
+i guess "984, 1476" is the best of the bunch.
+
+okay let's do depth=1, and breadth is 100000
+
+99399, 2 / 34 = 0.058824
+99510, 2 / 34 = 0.058824
+99630, 2 / 34 = 0.058824
+99675, 2 / 34 = 0.058824
+99876, 2 / 34 = 0.058824
+83804, 3 / 41 = 0.073171
+89790, 3 / 39 = 0.076923
+
+well nearly 8 percent is high.  does it pan out?  probably not.
+and 8 is a lot better than 5 percent from earlier.
+
+let's do depth=1, breadth is 100000, min hits of 10
+984, 20 / 3203 = 0.006244
+1230, 17 / 2564 = 0.006630
+738, 30 / 4270 = 0.007026
+1968, 12 / 1605 = 0.007477
+492, 50 / 6404 = 0.007808
+2214, 12 / 1431 = 0.008386
+2706, 10 / 1168 = 0.008562
+1476, 19 / 2139 = 0.008883
+2460, 12 / 1290 = 0.009302
+2952, 10 / 1073 = 0.009320
+
+well i suppose the 492 stands out with 50 hits.
+but 2952 is the best.
+
+so overall, looking forward for more sixes, pick one of "93902", "90112", or "83808", and then one of "99876", "83804", or "89790".  Try "1512, 1514", "16, 68, 120", "984, 1476", and "110, 54, 82".  and throw in "384" and "2952".
+
+okay, let's do the first run again but sort on hits to see how it shakes out.
+
+2, 4, 0, 737 / 1048180 = 0.000703
+2, 3, 1, 737 / 1572269 = 0.000469
+2, 2, 2, 737 / 1572269 = 0.000469
+2, 2, 0, 737 / 1572269 = 0.000469
+2, 1, 3, 737 / 1572269 = 0.000469
+2, 1, 1, 737 / 2358403 = 0.000312
+2, 1, 0, 737 / 2096358 = 0.000352
+2, 0, 4, 737 / 1048180 = 0.000703
+2, 0, 2, 737 / 1572269 = 0.000469
+2, 0, 1, 737 / 2096358 = 0.000352
+2, 0, 0, 737 / 1572269 = 0.000469
+1, 1, 4, 737 / 1572270 = 0.000469
+1, 1, 2, 737 / 2358403 = 0.000312
+1, 1, 1, 737 / 3144537 = 0.000234
+1, 1, 0, 737 / 3144537 = 0.000234
+1, 0, 1, 737 / 3144537 = 0.000234
+1, 0, 0, 737 / 3144537 = 0.000234
+0, 2, 4, 737 / 1048180 = 0.000703
+0, 2, 2, 737 / 1572269 = 0.000469
+0, 2, 1, 737 / 2096358 = 0.000352
+0, 2, 0, 737 / 1572269 = 0.000469
+0, 1, 1, 737 / 3144537 = 0.000234
+0, 1, 0, 737 / 3144537 = 0.000234
+0, 0, 2, 737 / 1572269 = 0.000469
+0, 0, 1, 737 / 3144537 = 0.000234
+6, 2, 4, 609 / 786135 = 0.000775
+
+no better than before. gotta go up by 2,4 with this starting point to get them all.
+
+this concludes our analysis of anticipating B values in 6:8 magic squares.
+
+in order to get high value 6:8s we can amalgamate these prospective patterns together.
+put the lower values in one run, and the higher values in another.
+
+or if i really want to find out which pattern is particularly awesome, run them all separately (and then rehit some similar B values)
+
+or do the work to track which B values we've used and then don't recalculate what we already have but that's a pain but saves a lot of time.
+
+it might be interesting to try the values that are common to all of these patterns (if any.)
+
+also we could consider running this test again but including all D values as B values.
+
+we were hoping to find some grand pattern, and it didn't happen here.
+
+try some of the patterns like so:
+
+sq-seq --pattern="93902" 1 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="90112" 1 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="83808" 1 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="1512,1514" 1 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="16,68,120" 1 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="384" 1 10000000000000000000000000000 | ./search-68
+
+sq-seq --pattern="99876" 1681 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="83804" 1681 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="89790" 1681 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="984,1476" 1681 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="110,54,82" 1681 10000000000000000000000000000 | ./search-68
+sq-seq --pattern="2952" 1681 10000000000000000000000000000 | ./search-68
+*/

@@ -424,3 +424,220 @@ main (int argc, char **argv)
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_613 (&app);
 }
+/*
+
+the point of this is to identify information that can help us get more 6:13s.  we want to be able to predict 'center' values (the B values) for 6:13 magic squares.
+
+  +---+---+---+   +---+---+---+
+  |   | X | X |   |   | Z | A |
+  +---+---+---+   +---+---+---+
+  | X | X |   |   | E | B |   |
+  +---+---+---+   +---+---+---+
+  | X |   | X |   | C |   | D |
+  +---+---+---+   +---+---+---+
+
+we identified which B values lead to magic squares with 6 perfect squares in the 6:13 configuration, and then here we check for patterns that best fit that data.
+
+understanding the results:
+columns are, n1, n2, n3, hits / count = percentage
+
+n1, n2, n3 are a repeating pattern of advancing n1 squares, n2 squares, n3 squares, n1 squares, and represents the value of B in the 6:13 configuration.
+
+hits is how many sixes we hit with this pattern.
+count is how many tries there were, starting counting at 1, and ending at the final magic square in our dataset.
+
+our first run has depth of 3, and breadth is 121 in sq-seq-finder.
+our input data is limited to the first 4238 B values.
+
+121 means that 120 is the maximum and 0 is the minimum.  when a pattern contains a value of 0, it means don't advance at all.
+
+120, 0, 48, 352 / 37696 = 0.009338
+120, 48, 0, 352 / 37696 = 0.009338
+112, 8, 48, 532 / 56522 = 0.009412
+0, 64, 104, 358 / 37700 = 0.009496
+64, 0, 104, 358 / 37700 = 0.009496
+64, 104, 0, 358 / 37700 = 0.009496
+64, 48, 56, 538 / 56524 = 0.009518
+0, 112, 56, 364 / 37705 = 0.009654
+112, 0, 56, 364 / 37705 = 0.009654
+112, 56, 0, 364 / 37705 = 0.009654
+
+well we're almost at a percent which is nice, and the frequent sum is the same among all of them: 168.  plenty of zeroes and 112s.
+it doesn't really matter which one we pick here, but we want to pick a tuple so we'll go with "64, 48, 56".
+
+second run is depth of 2, and breadth of 2000.
+
+1156, 1784, 31 / 2174 = 0.014259
+1408, 1952, 28 / 1909 = 0.014667
+1072, 1364, 39 / 2627 = 0.014846
+1680, 840, 38 / 2543 = 0.014943
+1960, 1148, 31 / 2064 = 0.015019
+840, 1596, 40 / 2627 = 0.015226
+1176, 1008, 45 / 2935 = 0.015332
+1200, 1740, 35 / 2183 = 0.016033
+1260, 1680, 37 / 2186 = 0.016926
+1800, 1140, 37 / 2182 = 0.016957
+
+hmm the pecentage is about 2 times higher.  down from 538 hits to 37 though.
+there's a frequent sum of 2940.  the best pair seems to be "1800, 1140".
+
+and just for kicks, let's try a depth of 1 and a breadth of 100000.
+
+77162, 3 / 44 = 0.068182
+61752, 4 / 56 = 0.071429
+85100, 3 / 41 = 0.073171
+92856, 3 / 38 = 0.078947
+99288, 3 / 35 = 0.085714
+
+i'm sure we're just in la-la guessing land here.
+but maybe 99288 is worth trying.
+
+let's say the minimum count has to be 10 or higher.
+
+3080, 14 / 1040 = 0.013462
+3640, 12 / 881 = 0.013621
+1680, 26 / 1908 = 0.013627
+840, 54 / 3810 = 0.014173
+4368, 11 / 735 = 0.014966
+3360, 15 / 957 = 0.015674
+2940, 18 / 1093 = 0.016468
+5124, 11 / 629 = 0.017488
+5460, 12 / 592 = 0.020270
+5880, 12 / 550 = 0.021818
+
+5880 is the best i guess.  840 is a standout though.
+
+so that covers our best guess on how to look forward for more sixes.
+this next run is the same as the first but sorted by hits.
+
+1, 1, 1, 4238 / 3161952 = 0.001340
+1, 1, 0, 4238 / 3161952 = 0.001340
+1, 0, 1, 4238 / 3161952 = 0.001340
+1, 0, 0, 4238 / 3161952 = 0.001340
+0, 1, 1, 4238 / 3161952 = 0.001340
+0, 1, 0, 4238 / 3161952 = 0.001340
+0, 0, 1, 4238 / 3161952 = 0.001340
+1, 1, 2, 3888 / 2371464 = 0.001639
+
+stinker.  gotta go up by 1s to get them all.
+
+results:
+
+so looking forward for more sixes, pick one of "99288", "92856", or "85100".  Try "5880", and "1800, 1140", and "64, 48, 56".
+
+and we can't recalculate any quicker by using a pattern.  we gotta check every square to get them all.
+
+but wait, there's more:
+what if we do all this again but start at the first B value instead of 1.
+
+our first run has depth of 3, and breadth is 121, and a start of 841 in sq-seq-finder.
+
+84, 8, 76, 429 / 56506 = 0.007592
+36, 104, 112, 288 / 37699 = 0.007639
+92, 48, 28, 433 / 56514 = 0.007662
+36, 48, 84, 435 / 56514 = 0.007697
+36, 104, 28, 439 / 56521 = 0.007767
+116, 112, 120, 214 / 27301 = 0.007839
+84, 56, 112, 296 / 37704 = 0.007851
+84, 56, 28, 445 / 56519 = 0.007873
+92, 48, 112, 298 / 37688 = 0.007907
+116, 120, 112, 226 / 27307 = 0.008276
+
+there are all kinds of frequent sums here. nearly 1 percent is okay.
+"116, 120, 112" is the best.
+
+no arithmetic progressions.
+
+we did a little worse a different starting point in terms of percentage.
+
+okay, let's go with depth=2 breadth = 2000 and see how that shakes out.
+
+1508, 1972, 25 / 1840 = 0.013587
+1232, 1708, 30 / 2181 = 0.013755
+1772, 1168, 30 / 2179 = 0.013768
+1932, 1176, 29 / 2062 = 0.014064
+696, 1740, 38 / 2628 = 0.014460
+1508, 928, 38 / 2626 = 0.014471
+1856, 580, 43 / 2627 = 0.016368
+1044, 580, 65 / 3938 = 0.016506
+1044, 1392, 47 / 2634 = 0.017844
+812, 1624, 48 / 2636 = 0.018209
+
+well 2436 is a frequent sum. (812+1624+48)
+the best of the bunch is "812, 1624". but it seems bad because 1624/2=812.
+
+we actually did a little bit better than earlier too.
+
+okay let's do depth=1, and breadth is 100000
+
+97502, 3 / 36 = 0.083333
+99132, 3 / 35 = 0.085714
+99260, 3 / 35 = 0.085714
+99284, 3 / 35 = 0.085714
+52780, 6 / 66 = 0.090909
+87164, 4 / 41 = 0.097561
+
+9 percent is in the good category, and 52780 jumps way out.
+does it pan out? probably not.
+
+let's do depth=1, breadth is 100000, min hits of 10
+
+812, 50 / 3931 = 0.012719
+3150, 13 / 1017 = 0.012783
+1508, 28 / 2121 = 0.013201
+4620, 10 / 695 = 0.014388
+2436, 19 / 1317 = 0.014427
+5075, 10 / 634 = 0.015773
+4524, 12 / 711 = 0.016878
+5460, 11 / 591 = 0.018613
+4060, 16 / 794 = 0.020151
+6300, 12 / 514 = 0.023346
+
+6300 is a nice round number.  812 is a standout.
+
+so overall, looking forward for more sixes, pick one of "99288", "92856", or "85100", and then one of "52780", "99284", or "87164".  Try "1800, 1140", "64, 48, 56", "812, 1624", and "116, 120, 112".  and throw in "5880" and "6300".
+
+okay, let's do the first run again but sort on hits to see how it shakes out.
+
+1, 1, 1, 4238 / 3161925 = 0.001340
+1, 1, 0, 4238 / 3161925 = 0.001340
+1, 0, 1, 4238 / 3161925 = 0.001340
+1, 0, 0, 4238 / 3161925 = 0.001340
+0, 1, 1, 4238 / 3161925 = 0.001340
+0, 1, 0, 4238 / 3161925 = 0.001340
+0, 0, 1, 4238 / 3161925 = 0.001340
+1, 1, 2, 3888 / 2371444 = 0.001640
+
+no better than before. gotta go up by 1s to get them all.
+
+this concludes our analysis of anticipating B values in 6:13 magic squares.
+
+in order to get high value 6:13s we can amalgamate these prospective patterns together.
+put the lower values in one run, and the higher values in another.
+
+or if i really want to find out which pattern is particularly awesome, run them all separately (and then rehit some similar B values)
+
+or do the work to track which B values we've used and then don't recalculate what we already have but that's a pain but saves a lot of time.
+
+it might be interesting to try the values that are common to all of these patterns (if any.)
+
+also we could consider running this test again but including all D values as B values.
+
+we were hoping to find some grand pattern, and it didn't happen here.
+
+try some of the patterns like so:
+
+sq-seq --pattern="99288" 1 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="92856" 1 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="85100" 1 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="1800,1140" 1 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="64,48,56" 1 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="5880" 1 10000000000000000000000000000 | ./search-613
+
+sq-seq --pattern="52780" 841 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="99284" 841 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="87164" 841 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="812,1624" 841 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="116,120,112" 841 10000000000000000000000000000 | ./search-613
+sq-seq --pattern="6300" 841 10000000000000000000000000000 | ./search-613
+*/
