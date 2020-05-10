@@ -94,7 +94,7 @@ bin_PROGRAMS = \
              search-615-small search-615 \
              search-616-small search-616 \
 	     sq-seq-finder small-sq-seq-finder gcd-square \
-	     count-unique-factors check-prime
+	     count-unique-factors check-prime search-progressions
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -594,5 +594,8 @@ count_unique_factors_LDADD = -lm libmagicsquareutil.la -lpthread
 
 check_prime_SOURCES = check-prime.c
 check_prime_LDADD = -lm libmagicsquareutil.la -lpthread
+
+search_progressions_SOURCES = search-progressions.c
+search_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp

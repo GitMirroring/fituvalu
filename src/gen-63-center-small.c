@@ -155,6 +155,7 @@ process_record (void *arg)
       else
         limit = sqrtl (i);
       count = 0;
+      int next = 0;
       for (int j = start; j < app->num_divisors; j++)
         {
           if (app->quicker && count <= 1 && j > limit) // a way to short-circuit some probably useless checks
@@ -164,11 +165,19 @@ process_record (void *arg)
           if (i % app->divisors[j] == 0)
             {
               if (!prime_is_fournminusone (app->divisors[j]))
-                break;
+                {
+                  next = 1;
+                  break;
+                }
               count++;
               if (count >= app->minimum_matching_divisors)
                 break;
             }
+        }
+      if (next)
+        {
+          next = 0;
+          continue;
         }
       if (count < app->minimum_matching_divisors)
         continue;

@@ -50,6 +50,17 @@ is_known_multiple (struct fv_app_gen_63_center_t *app, mpz_t *num)
   return 0;
 }
 
+static int
+prime_is_fournminusone (mpz_t i)
+{
+  mpz_t j, r;
+  mpz_inits (j, r, NULL);
+  mpz_sub_ui (j, i, 1);
+  int ret = mpz_mod_ui (r, j, 4);
+  mpz_clears (j, r, NULL);
+  return ret == 0;
+}
+
 static void
 gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
 {
@@ -88,6 +99,7 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
         continue;
       mpz_sqrt (limit, i);
       count = 0;
+      int next = 0;
       for (int j = 0; j < app->num_divisors; j++)
         {
           // a way to short-circuit some probably useless checks
@@ -97,10 +109,20 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             break;
           if (mpz_divisible_p (i, app->divisors[j]))
             {
+              if (!prime_is_fournminusone (app->divisors[j]))
+                {
+                  next = 1;
+                  break;
+                }
               count++;
               if (count >= app->minimum_matching_divisors)
                 break;
             }
+        }
+      if (next)
+        {
+          next = 0;
+          continue;
         }
       //our static list ran out, let's just use probabilistic primes.
       if (mpz_cmp (app->divisors[app->num_divisors-1], limit) <= 0 &&
@@ -113,6 +135,11 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             {
               if (mpz_divisible_p (i, p))
                 {
+                  if (!prime_is_fournminusone (p))
+                    {
+                      next = 1;
+                      break;
+                    }
                   count++;
                   if (count >= app->minimum_matching_divisors)
                     break;
@@ -120,6 +147,11 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
               mpz_nextprime (p, p);
             }
           mpz_clear (p);
+          if (next)
+            {
+              next = 0;
+              continue;
+            }
         }
       if (count < app->minimum_matching_divisors)
         continue;

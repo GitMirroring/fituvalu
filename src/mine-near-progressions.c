@@ -22,89 +22,110 @@
 struct fv_app_mine_near_progressions_t
 {
   void (*display_tuple) (mpz_t s[3], FILE *out);
-  int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
+  int (*read_numbers)(FILE *, mpz_t *, int size, char **, size_t *);
   FILE *out;
   int start;
   int middle;
   int end;
 };
 
-static int
-fill_progression (struct fv_app_mine_near_progressions_t *app, mpz_t s[3][3], int y1, int x1, int y2, int x2, int y3, int x3, mpz_t *p)
+int
+compar (const void *left, const void *right)
 {
-  mpz_set (p[0], s[y1][x1]);
-  mpz_set (p[1], s[y2][x2]);
-  mpz_set (p[2], s[y3][x3]);
-  if (mpz_cmp (p[0], p[2]) > 0)
-    {
-      mpz_t swap;
-      mpz_init (swap);
-      mpz_set (swap, p[0]);
-      mpz_set (p[0], p[2]);
-      mpz_set (p[2], swap);
-      mpz_clear (swap);
-    }
-  mpz_t diff[2];
-  mpz_inits (diff[0], diff[1], NULL);
-  mpz_sub (diff[0], p[1], p[0]);
-  mpz_sub (diff[1], p[2], p[1]);
-  int ret = mpz_cmp (diff[0], diff[1]) == 0;
-  mpz_clears (diff[0], diff[1], NULL);
+  const mpz_t *l = left;
+  const mpz_t *r = right;
+  return mpz_cmp (*l, *r);
+}
 
-  if (ret)
+//http://www.geeksforgeeks.org/print-all-possible-combinations-of-r-elements-in-a-given-array-of-size-n/
+void combinationUtil (mpz_t arr[], mpz_t data[], int start, int end,
+                      int index, int r, struct fv_app_mine_near_progressions_t *app);
+
+void printCombination (mpz_t arr[], int n, int r, struct fv_app_mine_near_progressions_t *app)
+{
+  mpz_t data[r];
+  for (int i = 0; i < r; i++)
+    mpz_init (data[i]);
+  combinationUtil (arr, data, 0, n-1, 0, r, app);
+  for (int i = 0; i < r; i++)
+    mpz_clear (data[i]);
+}
+ 
+void combinationUtil (mpz_t arr[], mpz_t data[], int start, int end,
+                      int index, int r, struct fv_app_mine_near_progressions_t *app)
+{
+  if (index == r)
     {
-      ret = 0;
-      if (mpz_cmp_ui (p[1], 0) > 0)
+      mpz_t diff1, diff2;
+      mpz_inits (diff1, diff2, NULL);
+      mpz_sub (diff1, data[1], data[0]);
+      mpz_sub (diff2, data[2], data[1]);
+      int match = mpz_cmp (diff1, diff2) == 0;
+      mpz_clears (diff1, diff2, NULL);
+      if (!match)
+        return;
+
+      int show = 0;
+      if (app->middle &&
+          mpz_perfect_square_p (data[0]) &&
+          !mpz_perfect_square_p (data[1]) &&
+          mpz_perfect_square_p (data[2]))
+        show = 1;
+      else if (app->start &&
+          !mpz_perfect_square_p (data[0]) &&
+          mpz_perfect_square_p (data[1]) &&
+          mpz_perfect_square_p (data[2]))
+        show = 1;
+      else if (app->end &&
+          mpz_perfect_square_p (data[0]) &&
+          mpz_perfect_square_p (data[1]) &&
+          !mpz_perfect_square_p (data[2]))
+        show = 1;
+      if (show)
         {
-          if (app->start)
+          for (int j = 0; j < r; j++)
             {
-              if (!mpz_perfect_square_p (p[0]) &&
-                  mpz_perfect_square_p (p[1]) &&
-                  mpz_perfect_square_p (p[2]))
-                return 1;
+              display_textual_number_no_newline (data[j], app->out);
+              fprintf (app->out, ", ");
             }
-          else if (app->middle)
-            {
-              if (mpz_perfect_square_p (p[0]) &&
-                  !mpz_perfect_square_p (p[1]) &&
-                  mpz_perfect_square_p (p[2]))
-                return 1;
-            }
-          else if (app->end)
-            {
-              if (mpz_perfect_square_p (p[0]) &&
-                  mpz_perfect_square_p (p[1]) &&
-                  !mpz_perfect_square_p (p[2]))
-                return 1;
-            }
+          fprintf (app->out, "\n");
         }
+      return;
     }
-  return ret;
+
+  for (int i = start; i <= end && end - i + 1 >= r - index; i++)
+    {
+      mpz_set (data[index], arr[i]);
+      combinationUtil(arr, data, i + 1, end, index + 1, r, app);
+    }
 }
 
 static void
-mine_near_progressions_from_square (struct fv_app_mine_near_progressions_t *app, mpz_t s[3][3], FILE *out)
+mine_progression (mpz_t vec[], int size, struct fv_app_mine_near_progressions_t *app)
 {
-  mpz_t p[3];
-  mpz_inits (p[0], p[1], p[2], NULL);
+  int count = 0;
+  mpz_t progression[size];
 
-  if (fill_progression (app, s, 0,0, 1,1, 2,2, p))
-    app->display_tuple (p, out);
-  if (fill_progression (app, s, 0,2, 1,1, 2,0, p))
-    app->display_tuple (p, out);
-  if (fill_progression (app, s, 2,1, 0,0, 1,2, p))
-    app->display_tuple (p, out);
-  if (fill_progression (app, s, 1,0, 0,2, 2,1, p))
-    app->display_tuple (p, out);
-  if (fill_progression (app, s, 0,1, 2,2, 1,0, p))
-    app->display_tuple (p, out);
-  if (fill_progression (app, s, 1,2, 2,0, 0,1, p))
-    app->display_tuple (p, out);
+  for (int i = 0; i < size; i++)
+    {
+      mpz_init_set (progression[count], vec[i]);
+      count++;
+    }
+  if (count < 2)
+    {
+      for (int i = 0; i < count; i++)
+        mpz_clear (progression[i]);
+      return;
+    }
 
-  mpz_clears (p[0], p[1], p[2], NULL);
+  qsort (progression, count, sizeof (mpz_t), compar);
+
+  printCombination (progression, count, 3, app);
+
+  for (int i = 0; i < count; i++)
+    mpz_clear (progression[i]);
   return;
 }
-
 int
 fituvalu_mine_near_progressions (struct fv_app_mine_near_progressions_t *app, FILE *in, FILE *out)
 {
@@ -112,25 +133,20 @@ fituvalu_mine_near_progressions (struct fv_app_mine_near_progressions_t *app, FI
   size_t len = 0;
   ssize_t read;
 
-  mpz_t s[3][3];
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_init (s[i][j]);
-
-  is_magic_square_init ();
+  mpz_t vec[SIZE];
+  mpz_t orig[SIZE];
+  for (int i = 0; i < SIZE; i++)
+    mpz_inits (vec[i], orig[i], NULL);
   while (1)
     {
-      read = app->read_square (in, &s, &line, &len);
+      read = app->read_numbers (in, vec, SIZE, &line, &len);
       if (read == -1)
         break;
-      if (is_magic_square (s, 1))
-        mine_near_progressions_from_square (app, s, out);
+      mine_progression (vec, SIZE, app);
     }
-  is_magic_square_fini ();
 
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_clear (s[i][j]);
+  for (int i = 0; i < SIZE; i++)
+    mpz_clears (vec[i], orig[i], NULL);
 
   if (line)
     free (line);
@@ -153,7 +169,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->end = 1;
       break;
     case 'i':
-      app->read_square = binary_read_square_from_stream;
+      app->read_numbers = binary_read_numbers_from_stream;
       break;
     case ARGP_KEY_FINI:
       if (!app->start && !app->middle && !app->end)
@@ -191,7 +207,7 @@ main (int argc, char **argv)
   struct fv_app_mine_near_progressions_t app;
   memset (&app, 0, sizeof (app));
   app.out = stdout;
-  app.read_square = read_square_from_stream;
+  app.read_numbers = read_numbers_from_stream;
   app.display_tuple = display_three_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_mine_near_progressions (&app, stdin, stdout);

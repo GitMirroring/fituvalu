@@ -24,6 +24,8 @@ pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
 int max_recs = 1000;
+int bailq = 0;
+
 struct fv_app_search_63_t
 {
   int num_args;
@@ -31,6 +33,7 @@ struct fv_app_search_63_t
   FILE *infile;
   FILE *out;
   int in_binary;
+  int twos;
 };
 
 
@@ -87,7 +90,7 @@ generate_progressions (struct fv_app_search_63_t *app, unsigned long long int n,
           nn = (long long) diffroot;
           mn = mm * nn;
           twomn = mn * 2;
-          if (*num_recs > max_recs)
+          if (*num_recs >= max_recs)
             *recs = realloc (*recs, sizeof (struct prec) * ((*num_recs) + 1));
           (*recs)[*num_recs].lo = n - twomn;
           (*recs)[*num_recs].hi = n + twomn;
@@ -105,6 +108,56 @@ generate_progressions (struct fv_app_search_63_t *app, unsigned long long int n,
       iroot++;
     }
   return;
+}
+
+static int
+search_square (long long int s, struct prec *recs, int num_recs)
+{
+  for (int i = 0; i < num_recs; i++)
+    {
+      if (s == recs[i].lo)
+        return 1;
+      if (s == recs[i].hi)
+        return 1;
+    }
+  return 0;
+}
+
+static void
+generate_63_square2 (struct fv_app_search_63_t *app, unsigned long long center, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  unsigned long long int sum = center * 3;
+  long long int top = sum - one->lo;
+  top = top - two->hi;
+
+  // whip through our known squares before doing a more expensive check
+  if (search_square (top, recs, num_recs) || small_is_square (top))
+    {
+      long long int bottom = sum - two->lo;
+      bottom = bottom - one->hi;
+
+      if (search_square (bottom, recs, num_recs) || small_is_square (bottom))
+        {
+          long long int left = sum - one->lo;
+          left = left - two->lo;
+
+          long long int right = sum - two->hi;
+          right = right - one->hi;
+
+          pthread_mutex_lock (&display_lock);
+          fprintf (app->out,
+                   "%lld, %lld, %lld, "
+                   "%lld, %lld, %lld, "
+                   "%lld, %lld, %lld, \n",
+                   one->lo, top, two->hi,
+                   left, center, right,
+                   two->lo, bottom, one->hi);
+          fflush (app->out);
+          pthread_mutex_unlock (&display_lock);
+
+          bailq = 1;
+        }
+    }
 }
 
 static void
@@ -158,10 +211,15 @@ void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, 
 void combinationUtil (int arr[], int data[], int start, int end,
                       int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center)
 {
+  if (bailq)
+    return;
   if (index == r)
     {
-      //work on data here.  there are 3 elements.
-      generate_63_square (app, center, &recs[data[0]], &recs[data[1]], &recs[data[2]]);
+      //work on data here.  there are 2 or 3 elements.
+      if (app->twos)
+        generate_63_square2 (app, center, &recs[data[0]], &recs[data[1]], recs, num_recs);
+      else
+        generate_63_square (app, center, &recs[data[0]], &recs[data[1]], &recs[data[2]]);
       return;
     }
 
@@ -173,14 +231,11 @@ void combinationUtil (int arr[], int data[], int start, int end,
 }
 
 static void
-handle_progressions (struct fv_app_search_63_t *app, unsigned long long int n, struct prec *recs, int num_recs)
+handle_progressions (struct fv_app_search_63_t *app, unsigned long long int n, struct prec *recs, int num_recs, int by, int *arr)
 {
-  int *arr = malloc (sizeof (int) * num_recs);
-  //now we try every combination of 3.
-  for (int i = 0; i < num_recs; i++)
-    arr[i] = i;
-  printCombination (arr, num_recs, 3, app, recs, num_recs, n);
-  free (arr);
+  bailq = 0;
+  //now we try every combination of 2 or 3.
+  printCombination (arr, num_recs, by, app, recs, num_recs, n);
 }
 
 static void*
@@ -193,6 +248,9 @@ process_record (void *arg)
   struct fv_app_search_63_t *app =
     (struct fv_app_search_63_t *) param->data;
 
+  int *arr = malloc (sizeof (int) * max_recs);
+  for (int i = 0; i < max_recs; i++)
+    arr[i] = i;
   struct prec *recs = malloc (sizeof (struct prec) * max_recs);
   while (1)
     {
@@ -227,17 +285,30 @@ process_record (void *arg)
 
       //now we work on n
         {
-          //if (!small_is_square (n))
+          int num_recs = 0;
+          generate_progressions (app, n, &recs, &num_recs);
+          if (num_recs > max_recs)
             {
-              //struct prec *recs = NULL;
-              int num_recs = 0;
-              generate_progressions (app, n, &recs, &num_recs);
+              // we won't be hitting this with max_recs = 1000
+              // but hey, no arbitrary limits.
+              arr = realloc (arr, sizeof (int) * (num_recs));
+              for (int i = max_recs; i < num_recs; i++)
+                arr[i] = i;
+            }
+          if (app->twos)
+            {
+              if (num_recs >= 2)
+                handle_progressions (app, n, recs, num_recs, 2, arr);
+            }
+          else
+            {
               if (num_recs >= 3)
-                handle_progressions (app, n, recs, num_recs);
+                handle_progressions (app, n, recs, num_recs, 3, arr);
             }
         }
     }
 
+  free (arr);
   free (recs);
   if (line)
     free (line);
@@ -257,6 +328,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case '2':
+      app->twos = 1;
+      break;
     case 'i':
       app->in_binary = 1;
       break;
@@ -286,6 +360,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "twos", '2', 0, 0, "Use 2 progressions instead of 3 to make a square"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { 0 }
@@ -302,7 +377,8 @@ argp =
 "  |   |   |   |   |   | n |   |   progressions are A,n,B, C,n,D, and E,n,F.\n"
 "  +---+---+---+   +---+---+---+   Try every combination of three progressions\n"
 "  | X | X | X |   | F | D | B |   in every position to find a magic square.\n"
-"  +---+---+---+   +---+---+---+\n",
+"  +---+---+---+   +---+---+---+\n"
+"This program checks every combination of 2 or 3 near three square progressions depending on the --twos option.  A near three square progression in this case is an arithmetic progression starting with a square, continuing to a non-square and ending on a square.",
   0
 };
 

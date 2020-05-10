@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -25,8 +25,10 @@
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
+int bailq;
 
 int max_recs = 1000;
+//int max_recs = 3;
 struct fv_app_search_63_t
 {
   int in_binary;
@@ -37,6 +39,9 @@ struct fv_app_search_63_t
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int debug;
+  int threesq;
+  int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
+  int twos;
 };
 
 
@@ -81,17 +86,14 @@ void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, 
   int data[r];
   combinationUtil (arr, data, 0, n-1, 0, r, app, recs, num_recs, center);
 }
+
 static void
-handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs, int num_recs)
+handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs, int num_recs, int by, int *arr)
 {
   if (app->debug)
     error (0, 0, "Checking %d progressions", num_recs);
-  int *arr = malloc (sizeof (int) * num_recs);
-  //now we try every combination of 3.
-  for (int i = 0; i < num_recs; i++)
-    arr[i] = i;
-  printCombination (arr, num_recs, 3, app, recs, num_recs, n);
-  free (arr);
+  bailq = 0;
+  printCombination (arr, num_recs, by, app, recs, num_recs, n);
 }
 
 static void
@@ -103,6 +105,11 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
   mpz_set_ui (iroot, 1);
+
+  int *arr = malloc (max_recs * sizeof (int));
+  for (int j = 0; j < max_recs; j++)
+    arr[j] = j;
+
   while (1)
     {
       if (mpz_cmp (i, limit) > 0)
@@ -116,15 +123,30 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
           mpz_sqrt (nn, diff);
           mpz_mul (mn, mm, nn);
           mpz_mul_ui (twomn, mn, 2);
-          if (*num_recs > max_recs)
+          if (*num_recs >= max_recs)
             *recs = realloc (*recs, sizeof (struct prec) * ((*num_recs) + 1));
           mpz_init_set ((*recs)[*num_recs].lo, n);
           mpz_sub ((*recs)[*num_recs].lo, (*recs)[*num_recs].lo, twomn);
           mpz_init_set ((*recs)[*num_recs].hi, n);
           mpz_add ((*recs)[*num_recs].hi, (*recs)[*num_recs].hi, twomn);
+
+          if (*num_recs >= max_recs)
+            {
+              arr = realloc (arr, sizeof (int) * (*num_recs + 1));
+              arr[*num_recs] = *num_recs;
+            }
+
           (*num_recs)++;
-          if (*num_recs >= 3)
-            handle_progressions (app, n, *recs, *num_recs);
+          if (app->twos)
+            {
+              if (*num_recs >= 2)
+                handle_progressions (app, n, *recs, *num_recs, 2, arr);
+            }
+          else
+            {
+              if (*num_recs >= 3)
+                handle_progressions (app, n, *recs, *num_recs, 3, arr);
+            }
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -137,8 +159,79 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
       mpz_add_ui (i, i, 1);
       mpz_add_ui (iroot, iroot, 1);
     }
+  free (arr);
   mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, NULL);
   return;
+}
+
+static int
+search_square (mpz_t s, struct prec *recs, int num_recs)
+{
+  for (int i = 0; i < num_recs; i++)
+    {
+      if (mpz_cmp (s, recs[i].lo) == 0)
+        return 1;
+      if (mpz_cmp (s, recs[i].hi) == 0)
+        return 1;
+    }
+  return 0;
+}
+
+static void
+generate_63_square2 (struct fv_app_search_63_t *app, mpz_t center, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  mpz_t sum, top;
+  mpz_inits (sum, top, NULL);
+  mpz_mul_ui (sum, center, 3);
+
+  mpz_sub (top, sum, one->lo);
+  mpz_sub (top, top, two->hi);
+  // whip through our known squares before doing a more expensive check
+  if (search_square (top, recs, num_recs) || mpz_perfect_square_p (top))
+    {
+      mpz_t bottom;
+      mpz_init (bottom);
+
+      mpz_sub (bottom, sum, two->lo);
+      mpz_sub (bottom, bottom, one->hi);
+
+      if (search_square (bottom, recs, num_recs) || mpz_perfect_square_p (bottom))
+        {
+          mpz_t s[3][3];
+          for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+              mpz_init (s[i][j]);
+          mpz_set (s[0][0], one->lo);
+          mpz_set (s[0][2], two->hi);
+          mpz_set (s[0][1], top);
+          mpz_set (s[1][1], center);
+          mpz_set (s[2][1], bottom);
+          mpz_set (s[2][0], two->lo);
+          mpz_set (s[2][2], one->hi);
+
+          mpz_sub (s[1][0], sum, s[0][0]);
+          mpz_sub (s[1][0], s[1][0], s[2][0]);
+
+          mpz_sub (s[1][2], sum, s[0][2]);
+          mpz_sub (s[1][2], s[1][2], s[2][2]);
+
+          pthread_mutex_lock (&display_lock);
+          app->display_square (s, app->out);
+          fflush (app->out);
+          pthread_mutex_unlock (&display_lock);
+
+          for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+              mpz_clear (s[i][j]);
+          //we bail early.  use --3sq to see it without the shortcut.
+          bailq = 1;
+        }
+      mpz_clear (bottom);
+    }
+
+
+
+  mpz_clears (sum, top, NULL);
 }
 
 static void
@@ -199,10 +292,15 @@ generate_63_square (struct fv_app_search_63_t *app, mpz_t center, struct prec *o
 void combinationUtil (int arr[], int data[], int start, int end,
                       int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, mpz_t center)
 {
+  if (bailq && !app->threesq)
+    return;
   if (index == r)
     {
-      //work on data here.  there are 3 elements.
-      generate_63_square (app, center, &recs[data[0]], &recs[data[1]], &recs[data[2]]);
+      //work on data here.  there are either 2 or 3 elements.
+      if (app->twos)
+        generate_63_square2 (app, center, &recs[data[0]], &recs[data[1]], recs, num_recs);
+      else
+        generate_63_square (app, center, &recs[data[0]], &recs[data[1]], &recs[data[2]]);
       return;
     }
 
@@ -271,10 +369,84 @@ process_record (void *arg)
   return NULL;
 }
 
+static void
+process_threesq_record (struct fv_app_search_63_t *app, mpz_t n, mpz_t *a, struct prec **recs, int *num_recs)
+{
+  if (*num_recs > max_recs)
+    *recs = realloc (*recs, sizeof (struct prec) * ((*num_recs) + 1));
+  mpz_init_set ((*recs)[*num_recs].lo, a[0]);
+  mpz_init_set ((*recs)[*num_recs].hi, a[2]);
+  (*num_recs)++;
+  int *arr = malloc (sizeof (int) * *num_recs);
+  for (int i = 0; i < *num_recs; i++)
+    arr[i] = i;
+  if (app->twos)
+    {
+      if (*num_recs >= 2)
+        handle_progressions (app, n, *recs, *num_recs, 2, arr);
+    }
+  else
+    {
+      if (*num_recs >= 3)
+        handle_progressions (app, n, *recs, *num_recs, 3, arr);
+    }
+  free (arr);
+  return;
+}
+
+int
+search_63_threesq (struct fv_app_search_63_t *app, FILE *in)
+{
+  //it's not threaded because it doesn't need to be.
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3];
+  mpz_t n;
+
+  for (int i = 0; i < 3; i++)
+    mpz_init (a[i]);
+  mpz_init (n);
+
+  struct prec *recs = malloc (sizeof (struct prec) * max_recs);
+  int num_recs = 0;
+  while (1)
+    {
+      read = app->read_tuple (in, a, &line, &len);
+      if (read == -1)
+        break;
+
+      // when we switch to a different center number we start over
+      if (mpz_cmp (a[1], n) != 0)
+        {
+          for (int i = 0; i < num_recs; i++)
+            mpz_clears (recs[i].lo, recs[i].hi, NULL);
+          num_recs = 0;
+        }
+
+      process_threesq_record (app, a[1], a, &recs, &num_recs);
+      mpz_set (n, a[1]);
+    }
+  for (int i = 0; i < num_recs; i++)
+    mpz_clears (recs[i].lo, recs[i].hi, NULL);
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (a[i]);
+
+  mpz_clear (n);
+
+  if (line)
+    free (line);
+  return 0;
+}
+
 int
 fituvalu_search_63 (struct fv_app_search_63_t *app)
 {
-  run_threads (app, app->threads, process_record);
+  if (app->threesq)
+    return search_63_threesq (app, stdin);
+  else
+    run_threads (app, app->threads, process_record);
   return 0;
 }
 
@@ -284,11 +456,18 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case '2':
+      app->twos = 1;
+      break;
+    case '3':
+      app->threesq = 1;
+      break;
     case 'd':
       app->debug = 1;
       break;
     case 'i':
       app->in_binary = 1;
+      app->read_tuple = binary_read_three_numbers_from_stream;
       break;
     case 'o':
       app->display_square = display_binary_square_record;
@@ -319,10 +498,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "twos", '2', 0, 0, "Use 2 progressions instead of 3 to make a square"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "debug", 'd', 0, OPTION_HIDDEN, "Show extra information while running"},
+  { "3sq", '3', 0, OPTION_HIDDEN, "Read in near progressions instead of center values"},
   { 0 }
 };
 
@@ -337,7 +518,8 @@ argp =
 "  |   |   |   |   |   | n |   |   progressions are A,n,B, C,n,D, and E,n,F.\n"
 "  +---+---+---+   +---+---+---+   Try every combination of three progressions\n"
 "  | X | X | X |   | F | D | B |   in every position to find a magic square.\n"
-"  +---+---+---+   +---+---+---+\n",
+"  +---+---+---+   +---+---+---+\n"
+"This program checks combinations of three square progressions every time it finds a new one to see if it forms a magic square.  This differs from search-63-small which only checks once at the end.  We check every combination of 2 or 3 near three square progressions depending on the --twos option.  A near three square progression in this case is an arithmetic progression starting with a square, continuing to a non-square and ending on a square.",
   0
 };
 
@@ -350,6 +532,7 @@ main (int argc, char **argv)
   app.infile = stdin;
   app.out = stdout;
   app.display_square = display_square_record;
+  app.read_tuple = read_three_numbers_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_63 (&app);
 }
