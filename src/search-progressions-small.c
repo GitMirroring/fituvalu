@@ -34,18 +34,6 @@ struct fv_app_search_progressions_t
   FILE *out;
 };
 
-//from https://www.fq.math.ca/Papers1/43-2/paper43-2-1.pdf
-static void
-generate_progression (struct fv_app_search_progressions_t *app, unsigned long long int *progression, unsigned long long int mtwo, unsigned long long int ntwo)
-{
-  unsigned long long int mn, twomn, m, n;
-  m = sqrtl (mtwo);
-  n = sqrtl (ntwo);
-  mn = m * n;
-  twomn = mn * 2;
-  progression[0] = progression[1] - twomn;
-  progression[2] = progression[1] + twomn;
-}
 
 static void
 calculate_segment_length (int max_seg, unsigned long long int total, unsigned long long int *seg)
@@ -91,14 +79,10 @@ generate_and_show_for_segment (void *arg)
   struct fv_app_search_progressions_t *app =
     (struct fv_app_search_progressions_t *) param->data;
 
-  unsigned long long int progression[3];
-
+  unsigned long long int i = 1, iroot = 1, limit = param->n / 2, diff;
+  unsigned long long int twomn, progression[3];
   progression[1] = param->n;
 
-  unsigned long long int i, iroot, diff, limit;
-  limit = progression[1] / 2;
-  i = 1;
-  iroot = 1;
   if (param->max_seg != 1)
     {
       calculate_segment (param->seg, param->max_seg, &i, &limit);
@@ -108,26 +92,25 @@ generate_and_show_for_segment (void *arg)
   if (app->debug)
     printf ("going from %llu to %llu\n", i, limit);
 
-  while (1)
+  // from https://www.fq.math.ca/Papers1/43-2/paper43-2-1.pdf
+  while (i <= limit)
     {
-      if (i > limit)
-        break;
-
       diff = progression[1] - i;
       if (small_is_square (diff))
         {
-          generate_progression (app, progression, i, diff);
+          twomn = iroot * sqrtl (diff) * 2;
+          progression[0] = progression[1] - twomn;
+          progression[2] = progression[1] + twomn;
+
           if (app->threads)
             pthread_mutex_lock (&display_lock);
-          fprintf (app->out, "%llu, %llu, %llu\n", progression[0],
+          fprintf (app->out, "%llu, %llu, %llu, \n", progression[0],
                    progression[1], progression[2]);
           fflush (app->out);
           if (app->threads)
             pthread_mutex_unlock (&display_lock);
         }
-      i += iroot;
-      i += iroot;
-      i++;
+      i += (iroot * 2) + 1;
       iroot++;
     }
   return NULL;

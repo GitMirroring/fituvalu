@@ -102,7 +102,6 @@ struct thread_data_t
   mpz_t n;
 };
 
-
 static void*
 generate_and_show_for_segment (void *arg)
 {
@@ -110,10 +109,10 @@ generate_and_show_for_segment (void *arg)
   struct fv_app_search_progressions_t *app =
     (struct fv_app_search_progressions_t *) param->data;
 
-  mpz_t progression[3];
-  mpz_t i, iroot, diff, limit;
-  mpz_inits (i, iroot, diff, limit, NULL);
-  mpz_inits (progression[0], progression[1], progression[2], NULL);
+  mpz_t i, iroot, diff, limit, mn, twomn, n, progression[3], ti;
+  mpz_inits (i, iroot, diff, limit, mn, twomn, n, progression[0],
+             progression[1], progression[2], ti, NULL);
+
 
   mpz_set (progression[1], param->n);
 
@@ -135,15 +134,18 @@ generate_and_show_for_segment (void *arg)
       printf ("\n");
     }
 
-  while (1)
+  while (mpz_cmp (i, limit) <= 0)
     {
-      if (mpz_cmp (i, limit) > 0)
-        break;
-
       mpz_sub (diff, progression[1], i);
       if (mpz_perfect_square_p (diff))
         {
-          generate_progression (app, progression, i, diff);
+          mpz_sqrt (n, diff);
+
+          mpz_mul (mn, iroot, n);
+          mpz_mul_ui (twomn, mn, 2);
+
+          mpz_sub (progression[0], progression[1], twomn);
+          mpz_add (progression[2], progression[1], twomn);
 
           if (app->threads > 1)
             pthread_mutex_lock (&display_lock);
@@ -153,13 +155,14 @@ generate_and_show_for_segment (void *arg)
           if (app->threads > 1)
             pthread_mutex_unlock (&display_lock);
         }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
+      mpz_mul_ui (ti, iroot, 2);
+      mpz_add (i, i, ti);
       mpz_add_ui (i, i, 1);
       mpz_add_ui (iroot, iroot, 1);
     }
-  mpz_clears (i, iroot, diff, limit, NULL);
-  mpz_clears (progression[0], progression[1], progression[2], NULL);
+
+  mpz_clears (i, iroot, diff, limit, mn, twomn, n, progression[0],
+             progression[1], progression[2], ti, NULL);
   return NULL;
 }
 
