@@ -72,8 +72,6 @@ calculate_segment_length (int max_seg, mpz_t total, mpz_t *seg)
 static void
 calculate_segment (int seg, int max_seg, mpz_t *start, mpz_t *end)
 {
-  if (max_seg == 1 && seg == 0)
-    return;
   mpz_t root, start_root, end_root, segment_length;
   mpz_inits (root, start_root, end_root, segment_length, NULL);
 
@@ -121,9 +119,12 @@ generate_and_show_for_segment (void *arg)
 
   mpz_cdiv_q_ui (limit, progression[1], 2);
   mpz_set_ui (i, 1);
-  calculate_segment (param->seg, param->max_seg, &i, &limit);
-
-  mpz_sqrt (iroot, i);
+  mpz_set_ui (iroot, 1);
+  if (param->max_seg != 1)
+    {
+      calculate_segment (param->seg, param->max_seg, &i, &limit);
+      mpz_sqrt (iroot, i);
+    }
 
   if (app->debug)
     {
@@ -151,12 +152,6 @@ generate_and_show_for_segment (void *arg)
 
           if (app->threads > 1)
             pthread_mutex_unlock (&display_lock);
-        }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
         }
       mpz_add (i, i, iroot);
       mpz_add (i, i, iroot);
@@ -310,7 +305,7 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.display_record = display_three_record;
   app.read_number = read_one_number_from_stream;
-  app.segment = 0;
+  app.segment = 1;
   app.max_segments = 1;
   app.threads = 1;
   app.out = stdout;
