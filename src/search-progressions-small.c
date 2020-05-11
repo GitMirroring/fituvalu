@@ -50,7 +50,7 @@ generate_progression (struct fv_app_search_progressions_t *app, unsigned long lo
 static void
 calculate_segment_length (int max_seg, unsigned long long int total, unsigned long long int *seg)
 {
-  long double m = 1 / max_seg;
+  long double m = 1.0 / max_seg;
   *seg = total * (long double)m;
 }
 
