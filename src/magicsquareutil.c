@@ -3182,3 +3182,862 @@ read_ull_numbers (FILE *stream, unsigned long long int *a, int size, char **line
     }
   return read;
 }
+
+void
+search_61_3sq_small (unsigned long long int *progression, unsigned long long int twodistance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void*, char *fmt, unsigned long long int (*)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, j, sum, p;
+  i = 4;
+  iroot = 2;
+  while (1)
+    {
+      if (i > twodistance)
+        break;
+
+      j = twodistance + i;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          sum = progression[1] * 3;
+
+          (*s)[2][0] = progression[0];
+          (*s)[1][1] = progression[1];
+          (*s)[0][2] = progression[2];
+          (*s)[1][2] = b[0];
+          (*s)[2][1] = b[1];
+
+          p = (*s)[2][1] + (*s)[1][1];
+          (*s)[0][1] = sum - p;
+
+          p = (*s)[0][2] + (*s)[1][2];
+          (*s)[2][2] = sum - p;
+
+          p = (*s)[1][1] + (*s)[1][2];
+          (*s)[1][0] = sum - p;
+
+          p = (*s)[0][1] + (*s)[0][2];
+          (*s)[0][0] = sum - p;
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[0][1]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[2][2]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[1][0]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[0][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[0][0] && (*s)[2][0] != (*s)[2][1])
+                    func (app,
+                          "%llu, %lld, %llu, "
+                          "%llu, %llu, %llu, "
+                          "%llu, %llu, %llu, \n", s);
+                }
+            }
+          else
+            func (app,
+                  "%llu, %lld, %llu, "
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+      i += (iroot * 2) + 1;
+      iroot++;
+    }
+}
+
+void
+search_64_3sq_small (unsigned long long int *progression, unsigned long long int distance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, sum, p;
+  long long int j;
+  i = progression[2];
+  iroot = sqrtl (i);
+
+  i = iroot * iroot;
+
+  iroot--;
+  i = i - iroot;
+  i = i - iroot;
+  i--;
+
+  while (1)
+    {
+      j = i - distance;
+      if (j < 0)
+        break;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+
+          sum = b[0] + b[1];
+          (*s)[2][0] = b[1] - distance;
+          sum = sum + (*s)[2][0];
+
+          (*s)[1][2] = progression[0];
+          (*s)[0][0] = progression[1];
+          (*s)[2][1] = progression[2];
+          (*s)[0][2] = b[0];
+          (*s)[1][1] = b[1];
+
+          p = (*s)[0][0] + (*s)[0][2];
+          (*s)[0][1] = sum - p;
+
+          p = (*s)[0][2] + (*s)[1][2];
+          (*s)[2][2] = sum - p;
+
+          p = (*s)[1][1] + (*s)[1][2];
+          (*s)[1][0] = sum - p;
+
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[2][0]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[0][1]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[2][2]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[1][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[1][2])
+                    func (app,
+                          "%llu, %lld, %llu, "
+                          "%lld, %llu, %llu, "
+                          "%lld, %llu, %lld, \n", s);
+                }
+            }
+          else
+            func (app,
+                  "%llu, %lld, %llu, "
+                  "%lld, %llu, %llu, "
+                  "%lld, %llu, %lld, \n", s);
+        }
+      iroot--;
+      i = i - iroot;
+      i = i - iroot;
+      i--;
+    }
+}
+
+void
+search_65_3sq_small (unsigned long long int *progression, unsigned long long int distance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, j, limit, sum, p;
+  i = 4;
+  iroot = 2;
+  limit = progression[1] * 2;
+  while (1)
+    {
+      if (i > limit)
+        break;
+
+      j = distance + i;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          sum = progression[1] * 3;
+
+          (*s)[0][1] = progression[2];
+          (*s)[1][1] = progression[1];
+          (*s)[2][1] = progression[0];
+          (*s)[0][2] = b[0];
+          (*s)[2][2] = b[1];
+
+          p = (*s)[0][2] + (*s)[2][2];
+          (*s)[1][2] = sum - p;
+
+          p = (*s)[0][1] + (*s)[0][2];
+          (*s)[0][0] = sum - p;
+
+          p = (*s)[1][1] + (*s)[1][2];
+          (*s)[1][0] = sum - p;
+
+          p = (*s)[2][1] + (*s)[2][2];
+          (*s)[2][0] = sum - p;
+
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[1][2]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[0][0]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[1][0]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[0][0] &&
+                      (*s)[1][1] != (*s)[0][2])
+                    func (app,
+                          "%llu, %lld, %llu, "
+                          "%llu, %llu, %llu, "
+                          "%llu, %llu, %llu, \n", s);
+                }
+            }
+          else
+            func (app,
+                  "%llu, %lld, %llu, "
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+      i += (iroot * 2) + 1;
+      iroot++;
+    }
+  return;
+}
+
+void
+search_67_3sq_small (unsigned long long int *progression, unsigned long long int distance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, sum, p;
+  long long int j;
+  i = progression[0];
+  iroot = sqrt (i);
+
+  iroot = iroot - 1;
+  i = i - iroot;
+  i = i - iroot;
+  i--;
+
+  while (1)
+    {
+
+      j = i - distance;
+      if (j < 0)
+        break;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          sum = progression[1] * 3;
+
+          (*s)[0][0] = progression[0];
+          (*s)[1][1] = progression[1];
+          (*s)[2][2] = progression[2];
+          (*s)[0][1] = b[0];
+          (*s)[2][0] = b[1];
+
+          p = (*s)[0][1] + (*s)[1][1];
+          (*s)[2][1] = sum - p;
+
+          p = (*s)[0][0] + (*s)[0][1];
+          (*s)[0][2] = sum - p;
+
+          p = (*s)[0][2] + (*s)[2][2];
+          (*s)[1][2] = sum - p;
+
+          p = (*s)[0][0] + (*s)[2][0];
+          (*s)[1][0] = sum - p;
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[2][1]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[0][2]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[1][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                func (app,
+                      "%llu, %llu, %llu, "
+                      "%llu, %llu, %lld, "
+                      "%llu, %llu, %llu, \n", s);
+            }
+          else
+            func (app,
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %lld, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+      iroot = iroot - 1;
+      i = i - iroot;
+      i = i - iroot;
+      i--;
+    }
+}
+
+void
+search_68_3sq_small (unsigned long long int *progression, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, diff, j, sum, p;
+  i = 4;
+  iroot = 2;
+  while (1)
+    {
+      if (i > progression[0])
+        break;
+
+      diff = progression[0] - i;
+      j = progression[0] + diff;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+
+          sum = progression[1] * 3;
+
+          (*s)[0][2] = progression[0];
+          (*s)[1][1] = progression[1];
+          (*s)[2][0] = progression[2];
+          (*s)[1][0] = b[0];
+          (*s)[2][1] = b[1];
+
+          p = (*s)[2][0] + (*s)[2][1];
+          (*s)[2][2] = sum - p;
+
+          p = (*s)[1][0] + (*s)[1][1];
+          (*s)[1][2] = sum - p;
+
+          p = (*s)[1][1] + (*s)[2][1];
+          (*s)[0][1] = sum - p;
+
+          p = (*s)[1][0] + (*s)[2][0];
+          (*s)[0][0] = sum - p;
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[2][2]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[1][2]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[0][1]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[0][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[0][0] &&
+                      (*s)[0][1] != (*s)[0][2])
+                    func (app,
+                          "%llu, %llu, %llu, "
+                          "%llu, %llu, %llu, "
+                          "%llu, %llu, %llu, \n", s);
+                }
+            }
+          else
+            func (app,
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+      i += (iroot * 2) + 1;
+      iroot ++;
+    }
+}
+
+void
+search_69_3sq_small (unsigned long long int *progression, unsigned long long int distance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, j, limit, sum, p;
+  i = distance * 8;
+  iroot = sqrtl (i);
+  i = iroot * iroot;
+
+  limit = distance;
+
+  while (1)
+    {
+      if (i < limit)
+        break;
+
+      j = i - distance;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          (*s)[0][1] = progression[0];
+          (*s)[2][2] = progression[1];
+          (*s)[1][0] = progression[2];
+          (*s)[2][1] = b[0];
+          (*s)[0][0] = b[1];
+
+          if ((*s)[0][1] > (*s)[2][1])
+            {
+              p = (*s)[0][1] - (*s)[2][1];
+              p = p / 2;
+              (*s)[1][1] = (*s)[2][1] + p;
+            }
+          else
+            {
+              p = (*s)[2][1] - (*s)[0][1];
+              p = p / 2;
+              (*s)[1][1] = (*s)[0][1] + p;
+            }
+
+          sum = (*s)[1][1] * 3;
+
+          p = (*s)[0][0] + (*s)[0][1];
+          (*s)[0][2] = sum - p;
+
+          p = (*s)[1][0] + (*s)[1][1];
+          (*s)[1][2] = sum - p;
+
+          p = (*s)[1][1] + (*s)[0][2];
+          (*s)[2][0] = sum - p;
+
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[0][2]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[0][0] &&
+                      (*s)[2][1] != (*s)[2][2])
+                    {
+                      unsigned long long int col =
+                        (*s)[0][0] + (*s)[1][0] + (*s)[2][0];
+                      if (col == sum)
+                        func (app,
+                              "%llu, %llu, %llu, "
+                              "%llu, %llu, %lld, "
+                              "%llu, %llu, %llu, \n", s);
+                    }
+                }
+            }
+          else
+            func (app,
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %lld, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+
+      iroot--;
+      i = i - iroot;
+      i = i - iroot;
+      i--;
+    }
+}
+
+void
+search_610_3sq_small (unsigned long long int *progression, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, j, diff, sum, p;
+  i = progression[0];
+  iroot = sqrtl (i);
+
+  i += (iroot * 2) + 1;
+  iroot++;
+
+  while (1)
+    {
+      diff = i - progression[0];
+      j = diff + i;
+      
+      //okay how do we check if we're done?
+      if (i >= progression[1])
+        {
+          diff = i - progression[1];
+          if (diff > progression[1])
+            break;
+        }
+
+      //we don't get here
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          (*s)[2][1] = progression[0];
+          (*s)[1][1] = progression[1];
+          (*s)[0][1] = progression[2];
+          (*s)[0][2] = b[0];
+          (*s)[1][0] = b[1];
+
+          sum = (*s)[1][1] * 3;
+
+          p = (*s)[0][1] + (*s)[0][2];
+          (*s)[0][0] = sum - p;
+
+          p = (*s)[1][0] + (*s)[1][1];
+          (*s)[1][2] = sum - p;
+
+          p = (*s)[0][2] + (*s)[1][1];
+          (*s)[2][0] = sum - p;
+
+          p = (*s)[0][0] + (*s)[1][1];
+          (*s)[2][2] = sum - p;
+
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[0][0]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[1][2]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[2][0]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[2][2]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[0][2] &&
+                      (*s)[2][0] != (*s)[2][1] &&
+                      (*s)[1][1] != (*s)[1][0])
+                    func (app,
+                          "%llu, %llu, %llu, "
+                          "%llu, %llu, %lld, "
+                          "%llu, %llu, %llu, \n", s);
+                }
+            }
+          else
+            func (app,
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %lld, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+      i += (iroot * 2) + 1;
+      iroot++;
+    }
+}
+
+void
+search_612_3sq_small (unsigned long long int *progression, unsigned long long int twodistance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, j, sum, p;
+  i = 4;
+  iroot = 2;
+  while (1)
+    {
+      if (i > twodistance)
+        break;
+
+      j = twodistance + i;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          (*s)[1][0] = progression[0];
+          (*s)[0][2] = progression[1];
+          (*s)[2][1] = progression[2];
+          (*s)[0][1] = b[0];
+          (*s)[1][2] = b[1];
+
+          if ((*s)[2][1] > (*s)[0][1])
+            {
+              p = (*s)[2][1] - (*s)[0][1];
+              p = p / 2;
+              (*s)[1][1] = (*s)[0][1] + p;
+            }
+          else
+            {
+              p = (*s)[0][1] - (*s)[2][1];
+              p = p / 2;
+              (*s)[1][1] = (*s)[2][1] + p;
+            }
+          sum = (*s)[1][1] * 3;
+
+          p = (*s)[0][2] + (*s)[1][2];
+          (*s)[2][2] = sum - p;
+
+          p = (*s)[2][2] + (*s)[2][1];
+          (*s)[2][0] = sum - p;
+
+          p = (*s)[0][1] + (*s)[0][2];
+          (*s)[0][0] = sum - p;
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[2][2]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[2][0]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[0][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[0][2] &&
+                      (*s)[1][1] != (*s)[2][2] &&
+                      (*s)[1][1] != (*s)[1][0])
+                    {
+                      p = (*s)[0][0] + (*s)[1][1] + (*s)[2][2];
+                      if (p == sum)
+                        func (app,
+                              "%llu, %llu, %llu, "
+                              "%llu, %llu, %llu, "
+                              "%llu, %llu, %llu, \n", s);
+                    }
+                }
+            }
+          else
+            func (app,
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+      i += (iroot * 2) + 1;
+      iroot++;
+    }
+}
+
+void
+search_615_3sq_small (unsigned long long int *progression, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, j, diff, max, sum, p;
+  i = progression[0];
+  iroot = sqrtl (i);
+  i = iroot * iroot;
+
+  //iterate i once
+  i += (iroot * 2) + 1;
+  iroot++;
+
+  max = progression[2] / 2;
+
+  while (1)
+    {
+      diff = i - progression[0];
+      j = i + diff;
+      if (i > max)
+        break;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          (*s)[1][0] = progression[0];
+          (*s)[2][2] = progression[1];
+          (*s)[0][1] = progression[2];
+          (*s)[0][2] = b[0];
+          (*s)[2][1] = b[1];
+
+          if ((*s)[2][1] > (*s)[0][1])
+            {
+              p = (*s)[2][1] - (*s)[0][1];
+              p = p / 2;
+              (*s)[1][1] = (*s)[0][1] + p;
+            }
+          else
+            {
+              p = (*s)[0][1] - (*s)[2][1];
+              p = p / 2;
+              (*s)[1][1] = (*s)[2][1] + p;
+            }
+
+          sum = (*s)[1][1] * 3;
+
+          p = (*s)[0][1] + (*s)[0][2];
+          (*s)[0][0] = sum - p;
+
+          p = (*s)[1][0] + (*s)[1][1];
+          (*s)[1][2] = sum - p;
+
+          p = (*s)[2][1] + (*s)[2][2];
+          (*s)[2][0] = sum - p;
+
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[0][0]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[2][1] != (*s)[2][2] &&
+                      (*s)[1][1] != (*s)[0][1])
+                    func (app,
+                          "%llu, %llu, %llu, "
+                          "%llu, %llu, %llu, "
+                          "%llu, %llu, %llu, \n", s);
+                }
+            }
+          else
+            func (app,
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, "
+                  "%llu, %llu, %llu, \n", s);
+        }
+      i += (iroot * 2) + 1;
+      iroot++;
+    }
+}
+
+void
+search_616_3sq_small (unsigned long long int *progression, unsigned long long int twodistance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app)
+{
+  unsigned long long int i, iroot, j, sum, p;
+  i = 4;
+  iroot = 2;
+  while (1)
+    {
+      if (i > twodistance)
+        break;
+
+      j = twodistance + i;
+      if (small_is_square (j))
+        {
+          b[0] = i;
+          b[1] = j;
+          (*s)[2][1] = progression[0];
+          (*s)[0][2] = progression[1];
+          (*s)[1][0] = progression[2];
+          (*s)[0][0] = b[0];
+          (*s)[2][2] = b[1];
+
+          if ((*s)[2][2] > (*s)[0][0])
+            {
+              p = (*s)[2][2] - (*s)[0][0];
+              p = p / 2;
+              (*s)[1][1] = (*s)[0][0] + p;
+            }
+          else
+            {
+              p = (*s)[0][0] - (*s)[2][2];
+              p = p / 2;
+              (*s)[1][1] = (*s)[2][2] + p;
+            }
+
+          sum = (*s)[1][1] * 3;
+
+          p = (*s)[2][1] + (*s)[1][1];
+          (*s)[0][1] = sum - p;
+
+          p = (*s)[1][0] + (*s)[1][1];
+          (*s)[1][2] = sum - p;
+
+          p = (*s)[2][1] + (*s)[2][2];
+          (*s)[2][0] = sum - p;
+          if (check)
+            {
+              int show = 0;
+              if (small_is_square ((*s)[1][1]))
+                show = 1;
+              else
+                {
+                  if (small_is_square ((*s)[0][1]))
+                    show = 1;
+                  else
+                    {
+                      if (small_is_square ((*s)[1][2]))
+                        show = 1;
+                      else
+                        {
+                          if (small_is_square ((*s)[2][0]))
+                            show = 1;
+                        }
+                    }
+                }
+              if (show)
+                {
+                  if ((*s)[1][1] != (*s)[0][2] &&
+                      (*s)[0][0] != (*s)[0][1])
+                    func (app,
+                          "%llu, %lld, %llu, "
+                          "%llu, %llu, %lld, "
+                          "%lld, %llu, %llu, \n", s);
+                }
+            }
+          else
+            func (app,
+                  "%llu, %lld, %llu, "
+                  "%llu, %llu, %lld, "
+                  "%lld, %llu, %llu, \n", s);
+        }
+      i += (iroot * 2) + 1;
+      iroot++;
+    }
+}

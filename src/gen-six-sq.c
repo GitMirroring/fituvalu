@@ -261,26 +261,26 @@ parse_generation_string (struct argp_state *state, char *str)
       char *s = strdup (&line[n]);
       if (s[strlen (s) - 1] == ',')
         s[strlen (s) - 1] = '\0';
-      if (strcmp (s, "6:4") == 0)
+      if (strcmp (s, "6:1") == 0)
+        app->generate[GENERATE_61] = 1;
+      else if (strcmp (s, "6:4") == 0)
         app->generate[GENERATE_64] = 1;
-      else if (strcmp (s, "6:7") == 0)
-        app->generate[GENERATE_67] = 1;
       else if (strcmp (s, "6:5") == 0)
         app->generate[GENERATE_65] = 1;
-      else if (strcmp (s, "6:1") == 0)
-        app->generate[GENERATE_61] = 1;
-      else if (strcmp (s, "6:12") == 0)
-        app->generate[GENERATE_612] = 1;
-      else if (strcmp (s, "6:16") == 0)
-        app->generate[GENERATE_616] = 1;
+      else if (strcmp (s, "6:7") == 0)
+        app->generate[GENERATE_67] = 1;
       else if (strcmp (s, "6:8") == 0)
         app->generate[GENERATE_68] = 1;
       else if (strcmp (s, "6:9") == 0)
         app->generate[GENERATE_69] = 1;
       else if (strcmp (s, "6:10") == 0)
         app->generate[GENERATE_610] = 1;
+      else if (strcmp (s, "6:12") == 0)
+        app->generate[GENERATE_612] = 1;
       else if (strcmp (s, "6:15") == 0)
         app->generate[GENERATE_615B] = 1;
+      else if (strcmp (s, "6:16") == 0)
+        app->generate[GENERATE_616] = 1;
       else
         argp_error (state, "invalid square type '%s'", s);
       free (s);
@@ -340,7 +340,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Generate 3x3 magic squares with 6 perfect squares or more by generating 3sq progressions from a given set of squares in FILE.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16.\vWe also inadvertently find magic squares of the forms: 6:2, 6:11, 6:13, and 6:14.  Suitable values for --generate are: 6:1, 6:4, 6:5, 6:7, 6:8, 6:10, 6:12, 6:15, and 6:16.  When FILE is not specified or it is `-', the squares are read from the standard input.", 0
+  "Generate 3x3 magic squares with 6 perfect squares or more by generating 3sq progressions from a given set of squares in FILE.  For each progression of three squares we search for magic squares of the following types: 6:1, 6:4, 6:5, 6:7, 6:8, 6:9, 6:10, 6:12, 6:15, and 6:16.\vWe also inadvertently find magic squares of the forms: 6:2, 6:6, 6:11, 6:13, and 6:14.  Suitable values for --generate are: 6:1, 6:4, 6:5, 6:7, 6:8, 6:9, 6:10, 6:12, 6:15, and 6:16.  When FILE is not specified or it is `-', the squares are read from the standard input.", 0
 };
 
 int
