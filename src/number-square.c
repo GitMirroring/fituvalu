@@ -1,4 +1,4 @@
-/* Copyright (C) 2016, 2017 Ben Asselstine
+/* Copyright (C) 2016, 2017, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -20,25 +20,46 @@
 #include <gmp.h>
 #include "magicsquareutil.h"
 
+enum mode
+{
+  MODE_EQUAL,
+  MODE_GT,
+  MODE_GE,
+  MODE_LT,
+  MODE_LE,
+};
+
+enum {
+  OPT_GT = -31,
+  OPT_GE,
+  OPT_LT,
+  OPT_LE,
+};
+
+struct filter
+{
+  mpz_t num;
+  enum mode mode;
+};
+
 struct fv_app_display_magic_square_t
 {
-  mpz_t *filters;
+  struct filter *filters;
   int num_filters;
-  int showmax;
-  int showmin;
-  int showdiff;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
-  int filter_extra_magic;
+  int invert;
 };
 
 int
-fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *stream)
+fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *stream, FILE *out)
 {
   char *line = NULL;
   size_t len = 0;
   ssize_t read;
   mpz_t a[3][3];
+  mpz_t sum;
+  mpz_init (sum);
 
   int i, j;
   for (i = 0; i < 3; i++)
@@ -52,79 +73,46 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
         break;
       if (app->num_filters)
         {
-          mpz_t sum;
-          mpz_init (sum);
+          int match = 0;
           magic_square_get_magic_number (a, &sum);
           for (i = 0; i < app->num_filters; i++)
             {
-              if (mpz_cmp (app->filters[i], sum) == 0)
-                app->display_square (a, stdout);
-            }
-          mpz_clear (sum);
-        }
-      else if (app->filter_extra_magic)
-        {
-          int found = 0;
-          mpz_t sum, n;
-          mpz_inits (sum, n, NULL);
-          magic_square_get_magic_number (a, &sum);
-          for (i = 0; i < 3; i++)
-            {
-              for (j = 0; j < 3; j++)
+              switch (app->filters[i].mode)
                 {
-                  mpz_abs (n, a[i][j]);
-                  found = mpz_cmp (n, sum) > 0;
-                  if (found)
-                    break;
+                case MODE_EQUAL:
+                  if (mpz_cmp (sum, app->filters[i].num) == 0)
+                    match++;
+                  break;
+                case MODE_GT:
+                  if (mpz_cmp (sum, app->filters[i].num) > 0)
+                    match++;
+                  break;
+                case MODE_GE:
+                  if (mpz_cmp (sum, app->filters[i].num) >= 0)
+                    match++;
+                  break;
+                case MODE_LT:
+                  if (mpz_cmp (sum, app->filters[i].num) < 0)
+                    match++;
+                  break;
+                case MODE_LE:
+                  if (mpz_cmp (sum, app->filters[i].num) <= 0)
+                    match++;
+                  break;
                 }
-              if (found)
-                break;
             }
-          if (found)
-            app->display_square (a, stdout);
-          mpz_clears (sum, n, NULL);
-        }
-      else if (app->showmax)
-        {
-          mpz_t m;
-          mpz_init (m);
-          magic_square_get_largest_number (a, &m);
-          display_textual_number (&m, stdout);
-          mpz_clear (m);
-        }
-      else if (app->showmin)
-        {
-          mpz_t m;
-          mpz_init (m);
-          magic_square_get_lowest_number (a, &m);
-          display_textual_number (&m, stdout);
-          mpz_clear (m);
-        }
-      else if (app->showdiff)
-        {
-          mpz_t mi, ma, diff;
-          mpz_inits (mi, ma, diff, NULL);
-          magic_square_get_lowest_number (a, &mi);
-          magic_square_get_largest_number (a, &ma);
-          if (mpz_cmp_ui (mi, 0) < 0)
-            {
-              mpz_abs (mi, mi);
-              mpz_add (diff, ma, mi);
-            }
-          else
-            mpz_sub (diff, ma, mi);
-          display_textual_number (&diff, stdout);
-          mpz_clears (mi, ma, diff, NULL);
+          int show = 0;
+          if (match > 0)
+            show = 1;
+          if (app->invert)
+            show = !show;
+          if (show)
+            app->display_square (a, out);
         }
       else
         {
-          mpz_t sum;
-          mpz_init (sum);
-          mpz_set (sum, a[0][0]);
-          mpz_add (sum, sum, a[0][1]);
-          mpz_add (sum, sum, a[0][2]);
-          display_textual_number (&sum, stdout);
-          mpz_clear (sum);
+          magic_square_get_magic_number (a, &sum);
+          display_textual_number (&sum, out);
         }
     }
 
@@ -132,9 +120,23 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
     for (j = 0; j < 3; j++)
       mpz_clear (a[i][j]);
 
+  mpz_clear (sum);
+
   if (line)
     free (line);
   return 0;
+}
+
+static void
+add_filter (struct fv_app_display_magic_square_t *app, char *arg, enum mode m)
+{
+  struct filter f;
+
+  app->filters = realloc (app->filters,
+                          sizeof (struct filter) * (app->num_filters + 1));
+  mpz_init_set_str (app->filters[app->num_filters].num, arg, 10);
+  app->filters[app->num_filters].mode = m;
+  app->num_filters++;
 }
 
 static error_t
@@ -143,23 +145,26 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_display_magic_square_t *app = (struct fv_app_display_magic_square_t *) state->input;
   switch (key)
     {
-    case 'F':
-      app->filter_extra_magic = 1;
+    case 'v':
+      app->invert = 1;
+      break;
+    case OPT_LT:
+      add_filter (app, arg, MODE_LT);
+      break;
+    case OPT_LE:
+      add_filter (app, arg, MODE_LE);
+      break;
+    case OPT_GT:
+      add_filter (app, arg, MODE_GT);
+      break;
+    case OPT_GE:
+      add_filter (app, arg, MODE_GE);
       break;
     case 'f':
-      app->filters = realloc (app->filters,
-                              sizeof (mpz_t) * (app->num_filters + 1));
-      mpz_init_set_str (app->filters[app->num_filters], arg, 10);
-      app->num_filters++;
+      add_filter (app, arg, MODE_EQUAL);
       break;
-    case 'd':
-      app->showdiff = 1;
-      break;
-    case 'm':
-      app->showmax = 1;
-      break;
-    case 'M':
-      app->showmin = 1;
+    case 'o':
+      app->display_square = display_binary_square_record;
       break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
@@ -174,14 +179,14 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "invert", 'v', 0, OPTION_HIDDEN, "Invert the filter"},
+  { "gt", OPT_GT, "NUM", OPTION_HIDDEN, "Only show squares with magic numbers greater than NUM"},
+  { "lt", OPT_LT, "NUM", OPTION_HIDDEN, "Only show squares with magic numbers less than NUM"},
+  { "ge", OPT_GE, "NUM", OPTION_HIDDEN, "Only show squares with magic number NUM or more"},
+  { "le", OPT_LE, "NUM", OPTION_HIDDEN, "Only show squares with magic number NUM or less"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
-  { "max", 'm', 0, 0, "Show the largest value instead of magic number"},
-  { "min", 'M', 0, 0, "Show the smallest value instead of magic number"},
-  { "diff", 'd', 0, OPTION_HIDDEN, "Show the difference between the largest value and the smallest value"},
+  { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "NUM", 0, "Only show squares with magic number NUM"},
-  { "preceding-square", 'p', 0, 0, "Show the square that precedes the magic number"},
-  { "succeeding-square", 's', 0, 0, "Show the square that succeeds the magic number"},
-  { "filter-extra-magic", 'F', 0, 0, "Only show squares that contain a value of larger magnitude than the magic number"},
   { 0 },
 };
 
@@ -201,5 +206,5 @@ main (int argc, char **argv)
   app.read_square = read_square_from_stream;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_display_magic_number (&app, stdin);
+  return fituvalu_display_magic_number (&app, stdin, stdout);
 }
