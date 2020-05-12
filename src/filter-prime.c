@@ -1,4 +1,4 @@
-/* Copyright (C) 2016, 2017 Ben Asselstine
+/* Copyright (C) 2016, 2017, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ struct fv_app_check_prime_t
 {
   int invert;
   FILE *out;
+  int (*read_number) (FILE *, mpz_t *, char **, size_t *);
   void (*dump_func) (mpz_t *, FILE *);
 };
 
@@ -33,6 +34,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_check_prime_t *app = (struct fv_app_check_prime_t *) state->input;
   switch (key)
     {
+    case 'i':
+      app->read_number = binary_read_one_number_from_stream;
+      break;
     case 'o':
       app->dump_func = display_binary_number;
       break;
@@ -57,10 +61,9 @@ fituvalu_check_prime (struct fv_app_check_prime_t *app, FILE *in)
   mpz_init (n);
   while (1)
     {
-      read = fv_getline (&line, &len, in);
+      read = app->read_number (in, &n, &line, &len);
       if (read == -1)
         break;
-      mpz_set_str (n, line, 10);
       int is_prime = mpz_probab_prime_p (n, 50);
       if ((is_prime && !app->invert) ||
           !is_prime && app->invert)
@@ -76,6 +79,7 @@ fituvalu_check_prime (struct fv_app_check_prime_t *app, FILE *in)
 static struct argp_option
 options[] =
 {
+  { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "invert", 'v', 0, 0, "Show numbers that aren't prime"},
   { 0 }
@@ -96,6 +100,7 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.out = stdout;
   app.dump_func = display_textual_number;
+  app.read_number = read_one_number_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_check_prime (&app, stdin);
 }
