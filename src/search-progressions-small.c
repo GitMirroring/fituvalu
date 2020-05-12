@@ -80,8 +80,7 @@ generate_and_show_for_segment (void *arg)
     (struct fv_app_search_progressions_t *) param->data;
 
   unsigned long long int i = 1, iroot = 1, limit = param->n / 2, diff;
-  unsigned long long int twomn, progression[3];
-  progression[1] = param->n;
+  unsigned long long int twomn;
 
   if (param->max_seg != 1)
     {
@@ -95,17 +94,15 @@ generate_and_show_for_segment (void *arg)
   // from https://www.fq.math.ca/Papers1/43-2/paper43-2-1.pdf
   while (i <= limit)
     {
-      diff = progression[1] - i;
+      diff = param->n - i;
       if (small_is_square (diff))
         {
           twomn = iroot * sqrtl (diff) * 2;
-          progression[0] = progression[1] - twomn;
-          progression[2] = progression[1] + twomn;
 
           if (app->threads)
             pthread_mutex_lock (&display_lock);
-          fprintf (app->out, "%llu, %llu, %llu, \n", progression[0],
-                   progression[1], progression[2]);
+          fprintf (app->out, "%llu, %llu, %llu, \n", param->n - twomn,
+                   param->n, param->n + twomn);
           fflush (app->out);
           if (app->threads)
             pthread_mutex_unlock (&display_lock);
