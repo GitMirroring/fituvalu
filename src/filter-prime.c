@@ -23,7 +23,6 @@
 struct fv_app_check_prime_t
 {
   int invert;
-  int maybe;
   FILE *out;
   void (*dump_func) (mpz_t *, FILE *);
 };
@@ -39,9 +38,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'v':
       app->invert = 1;
-      break;
-    case 'm':
-      app->maybe = 1;
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
@@ -65,13 +61,7 @@ fituvalu_check_prime (struct fv_app_check_prime_t *app, FILE *in)
       if (read == -1)
         break;
       mpz_set_str (n, line, 10);
-      int is_prime = 0;
-
-      //15 is the lowest number that the GMP manual recommends
-      if (app->maybe)
-        is_prime = mpz_probab_prime_p (n, 15);
-      else
-        is_prime = mpz_probab_prime_p (n, 50);
+      int is_prime = mpz_probab_prime_p (n, 50);
       if ((is_prime && !app->invert) ||
           !is_prime && app->invert)
         app->dump_func (&n, app->out);
@@ -88,7 +78,6 @@ options[] =
 {
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "invert", 'v', 0, 0, "Show numbers that aren't prime"},
-  { "maybe", 'm', 0, 0, "Use a quick method for probable primes"},
   { 0 }
 };
 
