@@ -30,6 +30,7 @@ struct fv_app_count_primes_t
   int check[3][3];
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
   void (*disp_record) (mpz_t *vec, int size, FILE *out);
+  int negative;
 };
 
 int
@@ -58,6 +59,8 @@ fituvalu_display_prime_count (struct fv_app_count_primes_t *app, FILE *stream)
               int x = i % 3;
               if (app->check[y][x])
                 {
+                  if (mpz_cmp_ui (a[i], 0) < 0 && app->negative == 0)
+                    continue;
                   if (mpz_probab_prime_p (a[i], 50))
                     count++;
                 }
@@ -67,6 +70,8 @@ fituvalu_display_prime_count (struct fv_app_count_primes_t *app, FILE *stream)
         {
           for (i = 0; i < app->num_columns; i++)
             {
+              if (mpz_cmp_ui (a[i], 0) < 0 && app->negative == 0)
+                continue;
               if (mpz_probab_prime_p (a[i], 50))
                 count++;
             }
@@ -122,6 +127,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_count_primes_t *app = (struct fv_app_count_primes_t *) state->input;
   switch (key)
     {
+    case 'a':
+      app->negative = 1;
+      break;
     case 'c':
         {
           if (app->only_check == 0)
@@ -178,7 +186,8 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "NUM", 0, "Instead of showing the count, show the magic square if it has NUM primes"},
   { "num-columns", 'n', "COLS", 0, "Instead of reading in 9 numbers read in this many"},
-  { "gt", 'g', 0, 0, "Output magic squares with NUM or more primes (with -f)"},
+  { "gt", 'g', 0, 0, "Show magic squares with NUM or more primes (with -f)"},
+  { "allow-negative", 'a', 0, 0, "Allow negative primes"},
   { 0 }
 };
 

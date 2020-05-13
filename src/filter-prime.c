@@ -30,6 +30,7 @@ struct fv_app_check_prime_t
   FILE *out;
   int (*read_number) (FILE *, mpz_t *, char **, size_t *);
   void (*dump_func) (mpz_t *, FILE *);
+  int negative;
 };
 
 static error_t
@@ -38,6 +39,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_check_prime_t *app = (struct fv_app_check_prime_t *) state->input;
   switch (key)
     {
+    case 'a':
+      app->negative = 1;
+      break;
     case 'f':
         {
           mpz_t n;
@@ -125,6 +129,8 @@ fituvalu_check_prime (struct fv_app_check_prime_t *app, FILE *in)
       read = app->read_number (in, &n, &line, &len);
       if (read == -1)
         break;
+      if (!app->negative && mpz_cmp_ui (n, 0) < 0)
+        continue;
       int is_prime = mpz_probab_prime_p (n, 50);
       if ((is_prime && !app->invert) ||
           !is_prime && app->invert)
@@ -144,6 +150,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "invert", 'v', 0, 0, "Show numbers that aren't prime"},
   { "filter", 'f', "NUM", 0, "Accept 3x3 magic squares and only show ones containing NUM"},
+  { "allow-negative", 'a', 0, 0, "Allow negative primes"},
   { 0 }
 };
 
