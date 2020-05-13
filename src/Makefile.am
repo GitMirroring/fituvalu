@@ -26,7 +26,7 @@ bin_PROGRAMS = \
 	     small-reverse-fulcrum-progression-1 reverse-fulcrum-progression-1 \
              \
 	     permute-square transform-square count-squares reduce-square \
-	     expand-square \
+	     expand-square count-primes \
 	     rotate-square type-square sort-square number-square \
              check-square progression-type-square display-square sq-seq \
 	     find-2sq-progressions find-2sq-progressions-sq \
@@ -176,6 +176,9 @@ transform_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 count_squares_SOURCES = count-squares.c
 count_squares_LDADD = -lm libmagicsquareutil.la -lpthread
+
+count_primes_SOURCES = count-primes.c
+count_primes_LDADD = -lm libmagicsquareutil.la -lpthread
 
 reduce_square_SOURCES = reduce-square.c
 reduce_square_LDADD = -lm libmagicsquareutil.la -lpthread
