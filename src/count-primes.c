@@ -186,7 +186,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 9 numbers from the standard input and count the prime numbers.\vThe nine values must be separated by a comma and terminated by a newline.  Option --out-binary is only used with --filter.  Option --check cannot be used with --num-columns.  For argument X,Y a value of 0,0 is the top left corner, and 2,2 is the bottom right corner.",
+  "Accept 9 numbers from the standard input and count the prime numbers.\vThe nine values must be separated by a comma and terminated by a newline.  Option --out-binary is only used with --filter.  Option --check cannot be used with --num-columns.  For argument X,Y a value of 0,0 is the top left corner, and 2,1 is the middle of the bottom row.",
   0
 };
 
