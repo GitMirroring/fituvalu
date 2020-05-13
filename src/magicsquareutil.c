@@ -4041,3 +4041,48 @@ search_616_3sq_small (unsigned long long int *progression, unsigned long long in
       iroot++;
     }
 }
+
+void
+get_coprime_pairs (mpz_t *a, int allow_negative, struct mpz_pair **pairs, int *num_pairs)
+{
+  mpz_t gcd;
+  mpz_init (gcd);
+  for (int i = 0; i < SIZE; i++)
+    {
+      if (!allow_negative && mpz_sgn (a[i]) == -1)
+        continue;
+      for (int j = 0; j < SIZE; j++)
+        {
+          if (i == j)
+            continue;
+          if (mpz_cmp (a[i], a[j]) > 0)
+            continue;
+          if (!allow_negative && mpz_sgn (a[j]) < 0)
+            continue;
+          mpz_gcd (gcd, a[i], a[j]);
+          int ret = mpz_cmp_ui (gcd, 1);
+          if (ret == 0)
+            {
+              int found = 0;
+              for (int k = 0; k < *num_pairs; k++)
+                {
+                  if (mpz_cmp ((*pairs)[k].num[0], a[i]) == 0 &&
+                      mpz_cmp ((*pairs)[k].num[1], a[j]) == 0)
+                    {
+                      found = 1;
+                      break;
+                    }
+                }
+              if (!found)
+                {
+                  *pairs = realloc (*pairs,
+                                    sizeof (struct mpz_pair) * ((*num_pairs) + 1));
+                  mpz_init_set ((*pairs)[*num_pairs].num[0], a[i]);
+                  mpz_init_set ((*pairs)[*num_pairs].num[1], a[j]);
+                  (*num_pairs)++;
+                }
+            }
+        }
+    }
+  mpz_clear (gcd);
+}

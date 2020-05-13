@@ -223,4 +223,10 @@ void search_610_3sq_small (unsigned long long int *progression, unsigned long lo
 void search_612_3sq_small (unsigned long long int *progression, unsigned long long int twodistance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app);
 void search_615_3sq_small (unsigned long long int *progression, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app);
 void search_616_3sq_small (unsigned long long int *progression, unsigned long long int twodistance, unsigned long long int *b, unsigned long long int (*s)[3][3], int check, void (*func)(void *, char *, unsigned long long int (*s)[3][3]), void *app);
+struct mpz_pair
+{
+  mpz_t num[2];
+};
+void get_coprime_pairs (mpz_t *a/* an array of SIZE */, int allow_negative, struct mpz_pair **pairs, int *num_pairs);
+
 #endif

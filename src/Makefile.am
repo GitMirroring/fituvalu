@@ -43,6 +43,7 @@ bin_PROGRAMS = \
 	     small-morgenstern-search-type-7 \
 	     small-morgenstern-search-type-8 \
              \
+	     mine-coprimes \
 	     mine-3sq-progressions mine-2sq-progressions \
 	     mine-progressions mine-near-progressions \
 	     find-3sq-progressions-mn find-3sq-progressions \
@@ -296,6 +297,9 @@ mine_near_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
 
 mine_2sq_progressions_SOURCES = mine-2sq-progressions.c
 mine_2sq_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
+
+mine_coprimes_SOURCES = mine-coprimes.c
+mine_coprimes_LDADD = -lm libmagicsquareutil.la -lpthread
 
 find_3sq_progressions_mn_SOURCES = find-3sq-progressions-mn.c
 find_3sq_progressions_mn_LDADD = -lm libmagicsquareutil.la -lpthread

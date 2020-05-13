@@ -27,60 +27,15 @@ struct fv_app_count_coprime_pairs_t
   int num_only_show;
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
   void (*disp_record) (mpz_t *vec, int size, FILE *out);
+  int allow_negatives;
 };
-
-struct pair
-{
-  mpz_t num[2];
-};
-
-static void
-get_coprime_pairs (struct fv_app_count_coprime_pairs_t *app, mpz_t *a, struct pair **pairs, int *num_pairs)
-{
-  mpz_t gcd;
-  mpz_init (gcd);
-  for (int i = 0; i < SIZE; i++)
-    {
-      for (int j = 0; j < SIZE; j++)
-        {
-          if (i == j)
-            continue;
-          if (mpz_cmp (a[i], a[j]) > 0)
-            continue;
-          mpz_gcd (gcd, a[i], a[j]);
-          int ret = mpz_cmp_ui (gcd, 1);
-          if (ret == 0)
-            {
-              int found = 0;
-              for (int k = 0; k < *num_pairs; k++)
-                {
-                  if (mpz_cmp ((*pairs)[k].num[0], a[i]) == 0 &&
-                      mpz_cmp ((*pairs)[k].num[1], a[j]) == 0)
-                    {
-                      found = 1;
-                      break;
-                    }
-                }
-              if (!found)
-                {
-                  *pairs = realloc (*pairs,
-                                    sizeof (struct pair) * ((*num_pairs) + 1));
-                  mpz_init_set ((*pairs)[*num_pairs].num[0], a[i]);
-                  mpz_init_set ((*pairs)[*num_pairs].num[1], a[j]);
-                  (*num_pairs)++;
-                }
-            }
-        }
-    }
-  mpz_clear (gcd);
-}
 
 int
 count_coprime_pairs (struct fv_app_count_coprime_pairs_t *app, mpz_t *a)
 {
-  struct pair *pairs = NULL;
+  struct mpz_pair *pairs = NULL;
   int num_pairs = 0;
-  get_coprime_pairs (app, a, &pairs, &num_pairs);
+  get_coprime_pairs (a, app->allow_negatives, &pairs, &num_pairs);
   for (int i = 0; i < num_pairs; i++)
     {
       mpz_clear (pairs[i].num[0]);
@@ -145,6 +100,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_count_coprime_pairs_t *app = (struct fv_app_count_coprime_pairs_t *) state->input;
   switch (key)
     {
+    case 'a':
+      app->allow_negatives = 1;
+      break;
     case 'g':
       app->gt = 1;
       break;
@@ -184,6 +142,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "NUM", 0, "Instead of showing the count, show the magic square if it has NUM coprime pairs"},
   { "gt", 'g', 0, 0, "Show magic squares with NUM or more coprime pairs (with -f)"},
+  { "allow-negative", 'a', 0, 0, "Allow negative numbers"},
   { 0 }
 };
 
@@ -191,7 +150,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 3x3 magic squares from the standard input and count the coprime pairs.\vThe nine values must be separated by a comma and terminated by a newline.  Option --out-binary is only used with --filter.  A 3x3 magic square has at most 36 coprime pairs.",
+  "Accept 3x3 magic squares from the standard input and count the coprime pairs.\vThe nine values must be separated by a comma and terminated by a newline.  Option --out-binary is only used with --filter.  A 3x3 magic square has at most 36 coprime pairs.  A coprime is when the greatest common divisor between two numbers is 1.",
   0
 };
 

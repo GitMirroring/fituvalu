@@ -172,6 +172,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->display_pair = display_binary_two_record;
       app->display_square = display_binary_square_record;
       break;
+    case ARGP_KEY_INIT:
+      setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
     }
   return 0;
 }
