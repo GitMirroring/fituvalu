@@ -133,23 +133,29 @@ parse_opt (int key, char *arg, struct argp_state *state)
           int retval = sscanf (arg, "%as,%as", &num1, &num2);
           if (retval == 2)
             {
-              mpz_t n, m;
-              mpz_inits (n, m, NULL);
-              if (mpz_set_str (n, num1, 10) == 0 &&
-                  mpz_set_str (m, num2, 10) == 0)
+              mpz_t n[2];
+              mpz_inits (n[0], n[1], NULL);
+              if (mpz_set_str (n[0], num1, 10) == 0 &&
+                  mpz_set_str (n[1], num2, 10) == 0)
                 {
-                  app->filter =
-                    realloc (app->filter,
-                             sizeof (struct filter) * (app->num_filters + 1));
-                  mpz_init_set (app->filter[app->num_filters].num[0], n);
-                  mpz_init_set (app->filter[app->num_filters].num[1], m);
-                  app->num_filters++;
+                  if (coprime (n))
+                    {
+                      app->filter =
+                        realloc (app->filter,
+                                 sizeof (struct filter) *
+                                 (app->num_filters + 1));
+                      mpz_init_set (app->filter[app->num_filters].num[0], n[0]);
+                      mpz_init_set (app->filter[app->num_filters].num[1], n[1]);
+                      app->num_filters++;
+                    }
+                  else
+                    argp_error (state, "invalid argument to --filter");
                 }
               else
                 argp_error (state, "invalid argument to --filter");
               free (num1);
               free (num2);
-              mpz_clears (n, m, NULL);
+              mpz_clears (n[0], n[1], NULL);
             }
           else
             argp_error (state, "invalid argument to --filter");

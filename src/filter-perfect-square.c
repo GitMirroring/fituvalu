@@ -50,11 +50,19 @@ parse_opt (int key, char *arg, struct argp_state *state)
           mpz_init (n);
           if (mpz_set_str (n, arg, 10) == 0)
             {
-              app->filter = realloc (app->filter,
-                                     sizeof (mpz_t) * (app->num_filters + 1));
-              mpz_init_set (app->filter[app->num_filters], n);
-              app->num_filters++;
+              if (mpz_perfect_square_p (n))
+                {
+                  app->filter =
+                    realloc (app->filter,
+                             sizeof (mpz_t) * (app->num_filters + 1));
+                  mpz_init_set (app->filter[app->num_filters], n);
+                  app->num_filters++;
+                }
+              else
+                argp_error (state, "invalid argument to --filter");
             }
+          else
+            argp_error (state, "invalid argument to --filter");
           mpz_clear (n);
         }
       break;
