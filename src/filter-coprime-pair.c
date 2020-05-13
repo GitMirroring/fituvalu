@@ -20,10 +20,20 @@
 #include <gmp.h>
 #include "magicsquareutil.h"
 
+struct filter
+{
+  mpz_t num[2];
+};
+
 struct fv_app_coprime_pair_t
 {
+  int num_filters;
+  struct filter *filter;
   void (*display_pair) (mpz_t *o, mpz_t *t, FILE *out);
   int (*read_pair) (FILE *, mpz_t *, char **, size_t *);
+  void (*display_square) (mpz_t s[3][3], FILE *out);
+  int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
+  int invert;
 };
 
 int
@@ -66,17 +76,95 @@ fituvalu_coprime_pair (struct fv_app_coprime_pair_t *app, FILE *in, FILE *out)
   return 0;
 }
 
+int
+fituvalu_filter_coprime (struct fv_app_coprime_pair_t *app,  FILE *in, FILE *out)
+{
+  int i, j, k;
+  char *line = NULL;
+  size_t len = 0;
+  mpz_t a[3][3];
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_init (a[i][j]);
+
+  while (1)
+    {
+      ssize_t read = app->read_square (in, &a, &line, &len);
+      if (read == -1)
+        return 0;
+      int found = 0;
+      int first = 0, second = 0;
+      for (int k = 0; k < app->num_filters; k++)
+        {
+          for (i = 0; i < 3; i++)
+            {
+              for (j = 0; j < 3; j++)
+                {
+                  if (mpz_cmp (a[i][j], app->filter[k].num[0]) == 0)
+                    first = 1;
+                  if (mpz_cmp (a[i][j], app->filter[k].num[1]) == 0)
+                    second = 1;
+                }
+            }
+          if (first && second)
+            found++;
+        }
+      if (found == app->num_filters)
+        app->display_square (a, out);
+    }
+
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clear (a[i][j]);
+      
+  free (line);
+  return 0;
+}
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_coprime_pair_t *app = (struct fv_app_coprime_pair_t *) state->input;
   switch (key)
     {
+    case 'f':
+        {
+          char *num1 = NULL, *num2 = NULL;
+          int retval = sscanf (arg, "%as,%as", &num1, &num2);
+          if (retval == 2)
+            {
+              mpz_t n, m;
+              mpz_inits (n, m, NULL);
+              if (mpz_set_str (n, num1, 10) == 0 &&
+                  mpz_set_str (m, num2, 10) == 0)
+                {
+                  app->filter =
+                    realloc (app->filter,
+                             sizeof (struct filter) * (app->num_filters + 1));
+                  mpz_init_set (app->filter[app->num_filters].num[0], n);
+                  mpz_init_set (app->filter[app->num_filters].num[1], m);
+                  app->num_filters++;
+                }
+              else
+                argp_error (state, "invalid argument to --filter");
+              free (num1);
+              free (num2);
+              mpz_clears (n, m, NULL);
+            }
+          else
+            argp_error (state, "invalid argument to --filter");
+        }
+      break;
+    case 'v':
+      app->invert = !app->invert;
+      break;
     case 'i':
       app->read_pair = binary_read_two_numbers_from_stream;
+      app->read_square = binary_read_square_from_stream;
       break;
     case 'o':
       app->display_pair = display_binary_two_record;
+      app->display_square = display_binary_square_record;
       break;
     }
   return 0;
@@ -87,6 +175,8 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "invert", 'v', 0, 0, "Show numbers that aren't prime"},
+  { "filter", 'f', "NUM", 0, "Accept 3x3 magic squares and only show ones containing NUM"},
   { 0 }
 };
 
@@ -103,8 +193,13 @@ main (int argc, char **argv)
 {
   struct fv_app_coprime_pair_t app;
   memset (&app, 0, sizeof (app));
+  app.display_square = display_square_record;
+  app.read_square = read_square_from_stream;
   app.display_pair = display_two_record;
   app.read_pair = read_two_numbers_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_coprime_pair (&app, stdin, stdout);
+  if (app.filter)
+    return fituvalu_filter_coprime (&app, stdin, stdout);
+  else
+    return fituvalu_coprime_pair (&app, stdin, stdout);
 }
