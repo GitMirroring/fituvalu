@@ -94,7 +94,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept pairs of numbers from the standard input, and if they are coprimes display them.\vThe two values must be separated by a comma and terminated by a newline.",
+  "Accept pairs of numbers from the standard input, and if they are coprimes display them.\vThe two values must be separated by a comma and terminated by a newline.  A coprime is when the greatest common divisor between two numbers is 1.",
   0
 };
 
