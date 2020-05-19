@@ -74,7 +74,8 @@ create_square_pair (struct fv_app_find_2sq_progressions_sq_t *app, mpz_t sq, mpz
           if (mpz_cmp_ui (gcd, 1) == 0)
             {
               found = 1;
-              app->display_record (&progression[0], &progression[1], out);
+              if (mpz_cmp_ui (progression[0], 0) >= 0)
+                app->display_record (&progression[0], &progression[1], out);
             }
         }
       if (mpz_cmp_ui (i, 1) == 0)
@@ -103,11 +104,11 @@ gen_2sq (struct fv_app_find_2sq_progressions_sq_t *app, FILE *in, FILE *out)
   while (1)
     {
       read = app->read_number (in, &sq, &line, &len);
-      if (!read)
+      if (read < 0)
         break;
       create_square_pair (app, sq, vec, out);
     }
-  mpz_clears (vec[0], vec[1], vec[2], sq);
+  mpz_clears (vec[0], vec[1], vec[2], sq, NULL);
   return 0;
 }
 
@@ -161,7 +162,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[SQUARE]",
-  "Generate pairs of squares where their greatest common divisor is 1.",
+  "Generate pairs of squares where their greatest common divisor is 1, and one of the squares is SQUARE.  When SQUARE is not specified it is read from the standard input.",
   0
 };
 
