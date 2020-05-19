@@ -171,7 +171,7 @@ static struct argp
 argp =
 {
   options, parse_opt, NULL,
-  "Generate pairs of squares.\vThe input of this program comes from \"seq-morgenstern-mn\".",
+  "Generate pairs of squares.\vThe input of this program comes from \"mn-seq\".",
   0
 };
 
