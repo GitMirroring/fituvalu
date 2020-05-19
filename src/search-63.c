@@ -215,6 +215,7 @@ generate_63_square2 (struct fv_app_search_63_t *app, mpz_t center, struct prec *
           mpz_sub (s[1][2], sum, s[0][2]);
           mpz_sub (s[1][2], s[1][2], s[2][2]);
 
+          rotate_square (&s);
           pthread_mutex_lock (&display_lock);
           app->display_square (s, app->out);
           fflush (app->out);
@@ -275,6 +276,7 @@ generate_63_square (struct fv_app_search_63_t *app, mpz_t center, struct prec *o
           mpz_set (s[2][0], three->lo);
           mpz_set (s[2][1], two->hi);
           mpz_set (s[2][2], one->hi);
+          rotate_square (&s);
           pthread_mutex_lock (&display_lock);
           app->display_square (s, app->out);
           fflush (app->out);
@@ -513,11 +515,11 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:3 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must not be perfect squares.  Magic squares of type 6:3 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  | X | X | X |   | A | C | E |   Find three number arithmetic progressions\n"
+"  | X |   | X |   | A |   | F |   Find three number arithmetic progressions\n"
 "  +---+---+---+   +---+---+---+   that have non-square n at their center.  The\n"  
-"  |   |   |   |   |   | n |   |   progressions are A,n,B, C,n,D, and E,n,F.\n"
+"  | X |   | x |   | C | n | D |   progressions are A,n,B, C,n,D, and E,n,F.\n"
 "  +---+---+---+   +---+---+---+   Try every combination of three progressions\n"
-"  | X | X | X |   | F | D | B |   in every position to find a magic square.\n"
+"  | X |   | X |   | E |   | B |   in every position to find a magic square.\n"
 "  +---+---+---+   +---+---+---+\n"
 "This program checks combinations of three square progressions every time it finds a new one to see if it forms a magic square.  This differs from search-63-small which only checks once at the end.  We check every combination of 2 or 3 near three square progressions depending on the --twos option.  A near three square progression in this case is an arithmetic progression starting with a square, continuing to a non-square and ending on a square.",
   0

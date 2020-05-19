@@ -149,9 +149,9 @@ generate_63_square2 (struct fv_app_search_63_t *app, unsigned long long center, 
                    "%lld, %lld, %lld, "
                    "%lld, %lld, %lld, "
                    "%lld, %lld, %lld, \n",
-                   one->lo, top, two->hi,
-                   left, center, right,
-                   two->lo, bottom, one->hi);
+                   one->lo, left, two->lo,
+                   top, center, bottom,
+                   two->hi, right, one->hi);
           fflush (app->out);
           pthread_mutex_unlock (&display_lock);
 
@@ -189,9 +189,9 @@ generate_63_square (struct fv_app_search_63_t *app, unsigned long long center, s
                    "%lld, %lld, %lld, "
                    "%lld, %lld, %lld, "
                    "%lld, %lld, %lld, \n",
-                   one->lo, two->lo, three->hi,
-                   left, center, right,
-                   three->lo, two->hi, one->hi);
+                   one->lo, left, three->lo,
+                   two->lo, center, two->hi,
+                   three->hi, right, one->hi);
           fflush (app->out);
           pthread_mutex_unlock (&display_lock);
         }
@@ -372,11 +372,11 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:3 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must not be perfect squares.  This program is limited to 64-bit integers.  Magic squares of type 6:3 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  | X | X | X |   | A | C | E |   Find three number arithmetic progressions\n"
+"  | X |   | X |   | A |   | F |   Find three number arithmetic progressions\n"
 "  +---+---+---+   +---+---+---+   that have non-square n at their center.  The\n"  
-"  |   |   |   |   |   | n |   |   progressions are A,n,B, C,n,D, and E,n,F.\n"
+"  | X |   | X |   | C | n | D |   progressions are A,n,B, C,n,D, and E,n,F.\n"
 "  +---+---+---+   +---+---+---+   Try every combination of three progressions\n"
-"  | X | X | X |   | F | D | B |   in every position to find a magic square.\n"
+"  | X |   | X |   | E |   | B |   in every position to find a magic square.\n"
 "  +---+---+---+   +---+---+---+\n"
 "This program checks every combination of 2 or 3 near three square progressions depending on the --twos option.  A near three square progression in this case is an arithmetic progression starting with a square, continuing to a non-square and ending on a square.",
   0
