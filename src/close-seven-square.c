@@ -267,7 +267,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 3x3 magic squares with six perfect squares from the standard input, and display how close each of the other non-squares are to being square.\vThe nine values must be separated by a comma and terminated by a newline.",
+  "Accept 3x3 magic squares with six perfect squares from the standard input, and display how close each of the other non-squares are to being square.\vThe nine values must be separated by a comma and terminated by a newline.  A result of '9, 265' means the number 265 is 9 away from being square.",
   0
 };
 
