@@ -130,35 +130,34 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'f':
         {
           char *num1 = NULL, *num2 = NULL;
-          int retval = sscanf (arg, "%as,%as", &num1, &num2);
-          if (retval == 2)
+          char *comma = strchr (arg, ',');
+          if (!comma)
+            argp_error (state, "invalid argument to --filter");
+          num1 = arg;
+          *comma = '\0';
+          comma++;
+          num2 = comma;
+          mpz_t n[2];
+          mpz_inits (n[0], n[1], NULL);
+          if (mpz_set_str (n[0], num1, 10) == 0 &&
+              mpz_set_str (n[1], num2, 10) == 0)
             {
-              mpz_t n[2];
-              mpz_inits (n[0], n[1], NULL);
-              if (mpz_set_str (n[0], num1, 10) == 0 &&
-                  mpz_set_str (n[1], num2, 10) == 0)
+              if (coprime (n))
                 {
-                  if (coprime (n))
-                    {
-                      app->filter =
-                        realloc (app->filter,
-                                 sizeof (struct filter) *
-                                 (app->num_filters + 1));
-                      mpz_init_set (app->filter[app->num_filters].num[0], n[0]);
-                      mpz_init_set (app->filter[app->num_filters].num[1], n[1]);
-                      app->num_filters++;
-                    }
-                  else
-                    argp_error (state, "invalid argument to --filter");
+                  app->filter =
+                    realloc (app->filter,
+                             sizeof (struct filter) *
+                             (app->num_filters + 1));
+                  mpz_init_set (app->filter[app->num_filters].num[0], n[0]);
+                  mpz_init_set (app->filter[app->num_filters].num[1], n[1]);
+                  app->num_filters++;
                 }
               else
                 argp_error (state, "invalid argument to --filter");
-              free (num1);
-              free (num2);
-              mpz_clears (n[0], n[1], NULL);
             }
           else
             argp_error (state, "invalid argument to --filter");
+          mpz_clears (n[0], n[1], NULL);
         }
       break;
     case 'v':
@@ -185,7 +184,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "invert", 'v', 0, 0, "Show numbers that aren't prime"},
-  { "filter", 'f', "NUM", 0, "Accept 3x3 magic squares and only show ones containing NUM"},
+  { "filter", 'f', "NUM1,NUM2", 0, "Accept 3x3 magic squares and only show ones containing the given pair"},
   { 0 }
 };
 
