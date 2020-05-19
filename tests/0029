@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,18 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-step-progression-3 1 1000000 >$expected
+
+cat << EOF >$expected
+4, 9
+4, 16
+9, 16
+4, 25
+9, 25
+16, 25
+EOF
 
 #generating our results
-$bindir/step-progression-3 1 1000000
+$bindir/find-2sq-progressions 1 25
 
 #0029.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0029.log

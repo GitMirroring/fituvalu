@@ -34,6 +34,7 @@ struct fv_app_search_614_t
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
+  int subtype;
 };
 
 struct thread_data_t
@@ -168,8 +169,12 @@ handle_progression (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi
         {
           if (mpz_perfect_square_p (j))
             {
-              generate_614_type_1 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s, digit);
-              generate_614_type_2 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s, digit);
+              if (app->subtype <= 1)
+                generate_614_type_1 (app, n, lo, hi, i, j, sum,
+                                     sum_minus_middle, distance, s, digit);
+              if (app->subtype == 2 || app->subtype == 0)
+                generate_614_type_2 (app, n, lo, hi, i, j, sum,
+                                     sum_minus_middle, distance, s, digit);
             }
 
         }
@@ -398,6 +403,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_614_t *app = (struct fv_app_search_614_t *) state->input;
   switch (key)
     {
+    case 's':
+      app->subtype = atoi (arg);
+      if (app->subtype <= 0 || app->subtype > 2)
+        argp_error (state, "invalid subtype");
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -437,6 +447,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
   { 0 }
 };
 

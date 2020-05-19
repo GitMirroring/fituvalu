@@ -33,6 +33,7 @@ struct fv_app_search_67_t
   FILE *infile;
   FILE *out;
   int threesq;
+  int subtype;
 };
 
 struct thread_data_t
@@ -155,8 +156,12 @@ handle_progression (struct fv_app_search_67_t *app, unsigned long long n, unsign
 
       if (small_is_square (j))
         {
-          generate_67_type_1 (app, n, lo, hi, i, j, distance, sum, sum_minus_middle, s);
-          generate_67_type_2 (app, n, lo, hi, i, j, distance, sum, sum_minus_middle, s);
+          if (app->subtype <= 1)
+            generate_67_type_1 (app, n, lo, hi, i, j, distance, sum,
+                                sum_minus_middle, s);
+          if (app->subtype == 2 || app->subtype == 0)
+            generate_67_type_2 (app, n, lo, hi, i, j, distance, sum,
+                                sum_minus_middle, s);
         }
       iroot = iroot - 1;
       i = i - iroot;
@@ -350,6 +355,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_67_t *app = (struct fv_app_search_67_t *) state->input;
   switch (key)
     {
+    case 's':
+      app->subtype = atoi (arg);
+      if (app->subtype <= 0 || app->subtype > 2)
+        argp_error (state, "invalid subtype");
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -385,6 +395,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
   { 0 }
 };
 

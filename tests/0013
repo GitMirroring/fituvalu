@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,16 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-fulcrum-progression-3 1 100000 >$expected
+
+cat << EOF >$expected
+-239, 25, 289, 
+-239, 361, 961, 
+361, 625, 889, 
+961, 1225, 1489, 
+EOF
 
 #generating our results
-$bindir/sq-seq 1 100000 | $bindir/fulcrum-progression-3 1 100000 --squares=-
+echo "1225, 289, 361, -239, 625, 1489, 889, 961, 25," | $bindir/mine-near-progressions
 
 #0013.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0013.log

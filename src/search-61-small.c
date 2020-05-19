@@ -75,9 +75,9 @@ generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsign
 // +---+---+---+
 // |   |   | C |
 // +---+---+---+
-// |   | B | E |
+// |   | B | D |
 // +---+---+---+
-// | A | D |   |
+// | A | E |   |
 // +---+---+---+
 
   (*s)[0][2] = hi;
@@ -360,9 +360,9 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   | X |   |   |   | C |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  |   | X | X |   |   | B | E |   downwards, checking for a new square E at a\n"
+"  |   | X | X |   |   | B | D |   downwards, checking for a new square E at a\n"
 "  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
-"  | X | X | X |   | A | D | Z |   Z is a square that shakes out.\n"
+"  | X | X | X |   | A | E | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };

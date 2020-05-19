@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,40 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-reverse-fulcrum-progression-1 1 100000 >$expected
+
+cat << EOF >$expected
+1225, 1489
+289, 1225
+289, 361
+289, 625
+289, 1489
+289, 889
+289, 961
+361, 1225
+361, 625
+361, 1489
+361, 889
+361, 961
+625, 1225
+625, 1489
+625, 889
+625, 961
+889, 1225
+889, 1489
+889, 961
+961, 1225
+961, 1489
+25, 1225
+25, 289
+25, 361
+25, 625
+25, 1489
+25, 889
+25, 961
+EOF
 
 #generating our results
-$bindir/sq-seq 1 100000 | $bindir/reverse-fulcrum-progression-1 1 100000 --squares=-
+echo "1225, 289, 361, -239, 625, 1489, 889, 961, 25," | $bindir/mine-pairs
 
 #0014.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0014.log

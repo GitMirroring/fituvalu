@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,13 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-reverse-fulcrum-progression-1 1 100000 >$expected
+
+cat << EOF >$expected
+1225, 289
+EOF
 
 #generating our results
-$bindir/reverse-fulcrum-progression-1 1 100000
+echo -e "1225, 289,\n25, 50" | $bindir/filter-coprime-pair
 
 #0007.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0007.log

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,13 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-reverse-step-progression-1 1 100000 >$expected
+
+cat << EOF >$expected
+2, 3, 6, 1, 1, 1, 1, 1, 1, 
+EOF
 
 #generating our results
-$bindir/reverse-step-progression-1 1 100000
+echo "2,3,6,1,1,1,1,1,1," | $bindir/filter-prime -f 2
 
 #0003.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0003.log

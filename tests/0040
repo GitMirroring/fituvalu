@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,15 +9,13 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/mn-seq-small 100 | $bindir/small-morgenstern-search-type-7 100 -f 6 | $bindir/check-square | $bindir/progression-type-square --dump  | sort -n | uniq >$expected
+
+cat << EOF >$expected
+1
+EOF
 
 #generating our results
-datafile=`mktemp $builddir/fituvalu.XXXXXX`
-$bindir/mn-seq 100 > $datafile
-numlines=`cat $datafile | wc -l`
-#numlines=`expr $numlines - 1`
-seq $numlines | $bindir/morgenstern-search -7 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump  | sort -n | uniq
-rm $datafile
+echo "312481, 137641, 22201, -132839, 157441, 447721, 292681, 177241, 2401," | $bindir/count-negatives
 
 #0040.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0040.log

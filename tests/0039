@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,29 +9,20 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/mn-seq-small 15 | $bindir/small-morgenstern-search-type-6 15 -f 6 | $bindir/check-square | $bindir/progression-type-square --dump  | sort -n | uniq >$expected
+
+cat << EOF >$expected
+137641, 312481, 22201, 42001, 157441, 272881, 292681, 2401, 177241, 
+177241, 292681, 2401, -17399, 157441, 332281, 312481, 22201, 137641, 
+292681, 177241, 2401, -132839, 157441, 447721, 312481, 137641, 22201, 
+22201, 312481, 137641, 272881, 157441, 42001, 177241, 2401, 292681, 
+EOF
 
 #generating our results
-datafile=`mktemp $builddir/fituvalu.XXXXXX`
-$bindir/mn-seq 15 > $datafile
-numlines=`cat $datafile | wc -l`
-#numlines=`expr $numlines - 1`
-squares=`mktemp $builddir/fituvalu.XXXXXX`
-seq $numlines | $bindir/morgenstern-search -6 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump  | sort -n | uniq > $squares
-
-prog=`mktemp $builddir/fituvalu.XXXXXX`
-seq $numlines | $bindir/morgenstern-search -6 $datafile -m -f 5 | $bindir/check-square | $bindir/mine-3sq-progressions | sort -n | uniq > $prog
-cat $prog | $bindir/scissor-square $prog | $bindir/check-square | $bindir/count-squares -f 6 -f 7 -f 8 -f 9 >> $squares
-cat $prog | $bindir/3sq-pair-search $prog | $bindir/count-squares -f 6 -f 7 -f 8 -f 9 >> $squares
-cat $squares | $bindir/progression-type-square --dump  | sort -n | uniq
-rm $squares
-rm $prog
-rm $datafile
+echo "312481, 137641, 22201, -132839, 157441, 447721, 292681, 177241, 2401," | $bindir/cycle-square-63
 
 #0039.log is simultaneously created as this script runs.
-cp $expected /tmp/mine1
-cp 0039.log /tmp/mine2
-retval=`diff -uNrd $expected $builddir/0039.log | grep "^-" | grep -v "^---"`
+diff -uNrd $expected $builddir/0039.log
+retval=$?
 
 #cleanup
 rm $expected

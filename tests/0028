@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,12 +9,13 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-step-progression-1 1 100000 >$expected
-echo "2, 7, 6, 9, 5, 1, 4, 3, 8, " >$expected
 
+cat << EOF >$expected
+4
+EOF
 
 #generating our results
-echo "1, 2, 3, 4, 5, 6, 7, 8, 9, " | $bindir/permute-square 
+echo "42340, -6716, 51076, 37636, 28900, 20164, 6724, 64516, 15460," | $bindir/gcd-square
 
 #0028.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0028.log

@@ -25,14 +25,22 @@ enum type_square_mode_enum_t
   MODE_FILTER,
   MODE_TOTAL,
 };
+
+struct filter
+{
+  int square;
+  int type;
+  int subtype;
+};
+
 struct fv_app_type_square_t
 {
   enum type_square_mode_enum_t mode;
   int num_filters;
-  int *filter_types;
-  int *filter_squares;
+  struct filter *filter;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
+  int show_subtype;
 };
 /*
  how to generate the lookup tables:
@@ -110,22 +118,57 @@ show_type (int num_squares, int type, FILE *out)
     }
 }
 
+static int
+parse_type (struct argp_state *state, char *arg, int accept_subtype, int *squares, int *type, int *subtype)
+{
+  int got_subtype = 0;
+  int retval = sscanf (arg, "%d:%d:%d", squares, type, subtype);
+  if (retval == 3)
+    {
+      if (!accept_subtype)
+        argp_error (state, "bad format in -f. expecting \"NUM_SQUARES:TYPE\".");
+      if (*squares != 6)
+        argp_error (state, "subtype only makes sense when NUM_SQUARES is 6.");
+      got_subtype = 1;
+    }
+  else if (retval != 2)
+    {
+      if (accept_subtype)
+        argp_error (state, "bad format in -f. expecting \"NUM_SQUARES:TYPE\" or "
+                    "\"NUM_SQUARES:TYPE:SUBTYPE\".");
+      else
+        argp_error (state, "bad format in -f. expecting \"NUM_SQUARES:TYPE\".");
+    }
+
+  if (*squares < 1 || *squares > 9)
+    argp_error (state, "number of squares must be between 1 and 9.");
+  else if (*type < 1 || *type > 23)
+    argp_error (state, "type must be between 1 and 23.");
+  if (got_subtype && (*subtype < 1 || *subtype > 2))
+    argp_error (state, "subtype must be be either 1 or 2.");
+  return 1;
+}
+
+
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_type_square_t *app = (struct fv_app_type_square_t *) state->input;
-  int type, square;
+  int square = 0, type = 0, subtype = 0;
   switch (key)
     {
+    case 'S':
+      app->show_subtype = 1;
+      break;
     case 't':
       app->mode = MODE_TOTAL;
       break;
     case 's':
-      if (sscanf (arg, "%d:%d", &square, &type) != 2)
-        argp_error (state, "bad format in -f.  "
-                    "\"expecting NUM_SQUARES:TYPE\".");
-      show_type (square, type, stdout);
-      exit (1);
+      if (parse_type (state, arg, 0, &square, &type, &subtype))
+          {
+            show_type (square, type, stdout);
+            exit (1);
+          }
       break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
@@ -134,25 +177,17 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->display_square = display_binary_square_record;
       break;
     case 'f':
-      if (sscanf (arg, "%d:%d", &square, &type) != 2)
-        argp_error (state, "bad format in -f.  "
-                    "\"expecting NUM_SQUARES:TYPE\".");
-      else
-        if (square < 1 || square > 9)
-          argp_error (state, "number of squares must be between 1 and 9.");
-        else if (type < 1 || type > 23)
-          argp_error (state, "type must be between 1 and 23.");
-        else
-          {
-            app->mode = MODE_FILTER;
-            app->filter_types =
-              realloc (app->filter_types, sizeof (int) * (app->num_filters + 1));
-            app->filter_squares =
-              realloc (app->filter_squares, sizeof (int) * (app->num_filters + 1));
-            app->filter_squares[app->num_filters] = square;
-            app->filter_types[app->num_filters] = type;
-            app->num_filters++;
-          }
+      if (parse_type (state, arg, 1, &square, &type, &subtype))
+        {
+          app->mode = MODE_FILTER;
+          app->filter =
+            realloc (app->filter,
+                     sizeof (struct filter) * (app->num_filters + 1));
+          app->filter[app->num_filters].square = square;
+          app->filter[app->num_filters].type = type;
+          app->filter[app->num_filters].subtype = subtype;
+          app->num_filters++;
+        }
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
@@ -182,17 +217,23 @@ filter_type_square (struct fv_app_type_square_t *app, FILE *in, FILE *out)
       int signature = 0;
       int num_squares = 0;
       int type = square_get_type (&a, &num_squares);
+      int subtype = 0;
+      if (num_squares == 6)
+        subtype = square_get_subtype (&a, num_squares, type);
       for (int i = 0; i < app->num_filters; i++)
         {
-          if (app->filter_squares[i] == num_squares &&
-              app->filter_types[i] == type)
+          if (app->filter[i].square == num_squares &&
+              app->filter[i].type == type)
             {
-              app->display_square (a, out);
+              if (app->filter[i].subtype == 0)
+                app->display_square (a, out);
+              else if (app->filter[i].subtype == subtype)
+                app->display_square (a, out);
               break;
             }
         }
-
     }
+
   for (i = 0; i < 3; i++)
     for (j = 0; j < 3; j++)
       mpz_clear (a[i][j]);
@@ -221,7 +262,13 @@ show_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
 
       int num_squares = 0;
       int type = square_get_type (&a, &num_squares);
-      fprintf (out, "%d:%d\n", num_squares, type);
+      if (app->show_subtype)
+        {
+          int subtype = square_get_subtype (&a, num_squares, type);
+          fprintf (out, "%d:%d:%d\n", num_squares, type, subtype);
+        }
+      else
+        fprintf (out, "%d:%d\n", num_squares, type);
 
     }
   for (i = 0; i < 3; i++)
@@ -352,6 +399,7 @@ options[] =
   { "filter", 'f', "NUM_SQUARES:TYPE", 0, "Show the magic squares that have this number of perfect squares, and type"},
   { "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a picture of TYPE"},
   { "total", 't', 0, 0, "Produce a grand total"},
+  { "subtype", 'S', 0, OPTION_HIDDEN, "Also show the subtype"},
   { 0 }
 };
 

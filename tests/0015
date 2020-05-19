@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,20 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-step-progression-1 1 100000 >$expected
+
+cat << EOF >$expected
+1156, 80644, 4900, 32644, 28900, 25156, 52900, -22844, 56644, 
+4900, 11524, 1156, 2116, 5860, 9604, 10564, 196, 6820, 
+1156, 103684, 50980, 101764, 51940, 2116, 52900, 196, 102724, 
+-44924, 103684, -41180, 9604, 5860, 2116, 52900, -91964, 56644, 
+47236, 103684, 4900, 9604, 51940, 94276, 98980, 196, 56644, 
+1156, 52900, 32644, 60388, 28900, -2588, 25156, 4900, 56644, 
+80644, 1156, 4900, -46844, 28900, 104644, 52900, 56644, -22844, 
+3028, 56644, 27028, 52900, 28900, 4900, 30772, 1156, 54772, 
+EOF
 
 #generating our results
-$bindir/sq-seq 1 100000 | $bindir/gen-progression --type=step-progression-1 -f 5 100000
+echo "1, 2, 3, 5" | $bindir/morgenstern-search-mnpr
 
 #0015.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0015.log

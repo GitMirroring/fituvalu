@@ -180,7 +180,9 @@ read_numbers_from_stream_delim (FILE *stream, mpz_t *a, int size, char **line, s
       char *end = strpbrk (*line, s);
       if (end)
         *end = '\0';
-      mpz_set_str (a[i], *line, 10);
+      int retval = mpz_set_str (a[i], *line, 10);
+      if (retval < 0)
+        i--; /* probably takes us to EOF */
     }
   return read;
 }
@@ -455,6 +457,19 @@ void
 display_binary_four_record (mpz_t *progression, FILE *out)
 {
   disp_binary_record (progression, 4, out);
+}
+
+void
+display_six_record (mpz_t *progression, FILE *out)
+{
+  disp_record (progression, 6, out);
+  fflush (out);
+}
+
+void
+display_binary_six_record (mpz_t *progression, FILE *out)
+{
+  disp_binary_record (progression, 6, out);
 }
 
 void
@@ -4055,7 +4070,7 @@ get_coprime_pairs (mpz_t *a, int allow_negative, struct mpz_pair **pairs, int *n
         {
           if (i == j)
             continue;
-          if (mpz_cmp (a[i], a[j]) > 0)
+          if (mpz_cmp (a[i], a[j]) >= 0)
             continue;
           if (!allow_negative && mpz_sgn (a[j]) < 0)
             continue;
@@ -4085,4 +4100,218 @@ get_coprime_pairs (mpz_t *a, int allow_negative, struct mpz_pair **pairs, int *n
         }
     }
   mpz_clear (gcd);
+}
+
+static int
+check_rotation (mpz_t (*s)[3][3], int a, int b, int c, int d, int e, int f, int g, int h, int i)
+{
+  return
+    mpz_perfect_square_p ((*s)[0][0]) == a &&
+    mpz_perfect_square_p ((*s)[0][1]) == b &&
+    mpz_perfect_square_p ((*s)[0][2]) == c &&
+    mpz_perfect_square_p ((*s)[1][0]) == d &&
+    mpz_perfect_square_p ((*s)[1][1]) == e &&
+    mpz_perfect_square_p ((*s)[1][2]) == f &&
+    mpz_perfect_square_p ((*s)[2][0]) == g &&
+    mpz_perfect_square_p ((*s)[2][1]) == h &&
+    mpz_perfect_square_p ((*s)[2][2]) == i;
+}
+
+static void
+rotate_to_shape (mpz_t (*s)[3][3], int a, int b, int c, int d, int e, int f, int g, int h, int i)
+{
+  int j;
+  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+    return;
+  for (j = 0; j < 4; j++)
+    {
+      rotate_square (s);
+      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+        return;
+    }
+  flip_square_horizontally (s);
+  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+    return;
+  for (j = 0; j < 4; j++)
+    {
+      rotate_square (s);
+      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+        return;
+    }
+  flip_square_vertically (s);
+  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+    return;
+  for (j = 0; j < 4; j++)
+    {
+      rotate_square (s);
+      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
+        return;
+    }
+}
+
+static void
+_rotate_six (mpz_t (*a)[3][3], int type)
+{
+  switch (type)
+    {
+    case 1: return rotate_to_shape (a, 0, 0, 1, 0, 1, 1, 1, 1, 1);
+    case 2: return rotate_to_shape (a, 0, 1, 1, 1, 0, 1, 1, 1, 0);
+    case 3: return rotate_to_shape (a, 1, 0, 1, 1, 0, 1, 1, 0, 1);
+    case 4: return rotate_to_shape (a, 0, 1, 0, 1, 1, 1, 1, 0, 1);
+    case 5: return rotate_to_shape (a, 0, 0, 0, 1, 1, 1, 1, 1, 1);
+    case 6: return rotate_to_shape (a, 0, 1, 0, 1, 1, 1, 0, 1, 1);
+    case 7: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 1, 0, 1);
+    case 8: return rotate_to_shape (a, 0, 0, 1, 1, 1, 0, 1, 1, 1);
+    case 9: return rotate_to_shape (a, 0, 0, 1, 1, 0, 1, 1, 1, 1);
+    case 10: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 0, 1, 1);
+    case 11: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 1, 1, 0);
+    case 12: return rotate_to_shape (a, 0, 1, 0, 1, 0, 1, 1, 1, 1);
+    case 13: return rotate_to_shape (a, 0, 1, 1, 1, 1, 0, 1, 0, 1);
+    case 14: return rotate_to_shape (a, 1, 0, 1, 0, 1, 1, 1, 0, 1);
+    case 15: return rotate_to_shape (a, 1, 0, 1, 1, 0, 1, 1, 1, 0);
+    case 16: return rotate_to_shape (a, 1, 1, 1, 1, 0, 0, 1, 0, 1);
+    }
+}
+
+static void swap_cells (mpz_t (*a)[3][3], int x1, int y1, int x2, int y2)
+{
+  mpz_t s;
+  mpz_init (s);
+  mpz_set (s, (*a)[x2][y2]);
+  mpz_set ((*a)[x2][y2], (*a)[x1][y1]);
+  mpz_set ((*a)[x1][y1], s);
+  mpz_clear (s);
+}
+
+void
+rotate_six (mpz_t (*a)[3][3], int type)
+{
+  _rotate_six (a, type);
+  if (type == 1 && mpz_cmp ((*a)[0][2], (*a)[2][0]) < 0)
+    {
+      swap_cells (a, 0,2, 2,0);
+      swap_cells (a, 1,2, 2,1);
+      swap_cells (a, 0,1, 1,0);
+    }
+  else if (type == 2 && mpz_cmp ((*a)[0][2], (*a)[2][1]) < 0)
+    {
+      swap_cells (a, 1,0, 2,1);
+      swap_cells (a, 0,1, 1,2);
+      swap_cells (a, 0,0, 2,2);
+    }
+  else if (type == 3)
+    {
+      if (mpz_cmp ((*a)[0][0], (*a)[0][2]) < 0 &&
+          mpz_cmp ((*a)[0][0], (*a)[2][2]) < 0 &&
+          mpz_cmp ((*a)[0][0], (*a)[2][0]) < 0)
+        ;
+      else if (mpz_cmp ((*a)[0][2], (*a)[0][0]) < 0 &&
+               mpz_cmp ((*a)[0][2], (*a)[2][2]) < 0 &&
+               mpz_cmp ((*a)[0][2], (*a)[2][0]) < 0)
+        flip_square_horizontally (a);
+      else if (mpz_cmp ((*a)[2][2], (*a)[0][0]) < 0 &&
+               mpz_cmp ((*a)[2][2], (*a)[0][2]) < 0 &&
+               mpz_cmp ((*a)[2][2], (*a)[2][0]) < 0)
+        {
+          flip_square_horizontally (a);
+          flip_square_vertically (a);
+        }
+      else if (mpz_cmp ((*a)[2][0], (*a)[0][0]) < 0 &&
+               mpz_cmp ((*a)[2][0], (*a)[0][2]) < 0 &&
+               mpz_cmp ((*a)[2][0], (*a)[2][2]) < 0)
+        flip_square_vertically (a);
+    }
+  else if (type == 4 && mpz_cmp ((*a)[1][0], (*a)[1][2]) > 0)
+    flip_square_horizontally (a);
+  else if (type == 5 && mpz_cmp ((*a)[1][0], (*a)[1][2]) > 0)
+    flip_square_horizontally (a);
+  else if (type == 6 && mpz_cmp ((*a)[0][1], (*a)[2][2]) > 0)
+    {
+      swap_cells (a, 0,2, 2,0);
+      swap_cells (a, 1,2, 2,1);
+      swap_cells (a, 0,1, 1,0);
+    }
+  else if (type == 7 || type == 8 || type == 9 || type == 10 || type == 11 ||
+           type == 13 || type == 15 || type == 16)
+    {
+      //nothing to do.
+      //there are two types and we can't morph one into the other.
+    }
+  else if (type == 12)
+    {
+      if (mpz_cmp ((*a)[1][0], (*a)[1][2]) > 0)
+        flip_square_horizontally (a);
+    }
+  else if (type == 14)
+    {
+      if (mpz_cmp ((*a)[0][2], (*a)[2][2]) > 0)
+        flip_square_vertically (a);
+        //{
+      //swap_cells (a, 0,2, 2,0);
+      //swap_cells (a, 1,2, 2,1);
+      //swap_cells (a, 0,1, 1,0);
+        //}
+    }
+}
+
+int
+square_get_subtype (mpz_t (*r)[3][3], int num_squares, int type)
+{
+  if (num_squares != 6)
+    return 0;
+  switch (type)
+    {
+    case 1: case 2: case 3: case 4: case 5: case 6: case 13: case 16:
+      return 1;
+      break;
+    case 7: case 8: case 9: case 10: case 11: case 12: case 14: case 15:
+        {
+          mpz_t s[3][3];
+          for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+              mpz_init_set (s[i][j], (*r)[i][j]);
+          rotate_six (&s, type);
+          switch (type)
+            {
+            case 7:
+              if (mpz_cmp (s[0][2], s[2][0]) > 0)
+                return 2;
+              break;
+            case 8:
+              if (mpz_cmp (s[1][0], s[0][2]) > 0)
+                return 2;
+              break;
+            case 9:
+              if (mpz_cmp (s[1][0], s[0][2]) > 0)
+                return 2;
+              break;
+            case 10:
+              if (mpz_cmp (s[1][0], s[0][2]) > 0)
+                return 2;
+              break;
+            case 11:
+              if (mpz_cmp (s[0][2], s[2][0]) > 0)
+                return 2;
+              break;
+            case 12:
+              if (mpz_cmp (s[0][1], s[2][2]) > 0)
+                return 2;
+              break;
+            case 14:
+              if (mpz_cmp (s[0][2], s[2][0]) > 0)
+                return 2;
+              break;
+            case 15:
+              if (mpz_cmp (s[2][1], s[0][2]) > 0)
+                return 2;
+              break;
+            }
+          for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+              mpz_clear (s[i][j]);
+          return 1;
+        }
+      break;
+    }
+  return 0;
 }

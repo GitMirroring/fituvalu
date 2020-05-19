@@ -38,6 +38,7 @@ struct fv_app_search_68_t
   double percent;
   int mult;
   int threesq;
+  int subtype;
 };
 
 struct thread_data_t
@@ -189,8 +190,10 @@ handle_progression (struct fv_app_search_68_t *app, mpz_t n, mpz_t lo, mpz_t hi,
   
       if (mpz_perfect_square_p (j))
         {
-          generate_68_type_1 (app, n, lo, hi, i, j, distance, s);
-          generate_68_type_2 (app, n, lo, hi, i, j, distance, s);
+          if (app->subtype <= 1)
+            generate_68_type_1 (app, n, lo, hi, i, j, distance, s);
+          if (app->subtype == 2 || app->subtype == 0)
+            generate_68_type_2 (app, n, lo, hi, i, j, distance, s);
         }
 
       if (mpz_cmp (distance, i) > 0)
@@ -415,6 +418,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 's':
+      app->subtype = atoi (arg);
+      if (app->subtype <= 0 || app->subtype > 2)
+        argp_error (state, "invalid subtype");
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -462,6 +470,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
   { 0 }
 };
 

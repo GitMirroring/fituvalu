@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,19 +9,15 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-for n in `seq 1 1000`; do
-  if [ "$n" == "1" ]; then
-    echo "$n" >>$expected
-    continue
-  fi
-  remainder=`echo "scale=3; sqrt($n)" | bc | cut -f2 -d'.'`
-  if [ "$remainder" == "000" ]; then
-    echo "$n" >>$expected
-  fi
-done
+
+cat << EOF >$expected
+42340, -6716, 51076, 37636, 28900, 20164, 6724, 64516, 15460, 
+75076, -39452, 51076, 4900, 28900, 52900, 6724, 97252, -17276, 
+42340, -6716, 51076, 37636, 28900, 20164, 6724, 64516, 15460, 
+EOF
 
 #generating our results
-$bindir/sq-seq 1 1000
+echo "6724, 28900, 51076," | $bindir/gen-diag-unfilled-square | $bindir/fill-square | $bindir/count-squares  -f 6
 
 #0025.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0025.log

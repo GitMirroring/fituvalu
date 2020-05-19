@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,30 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-fulcrum-progression-4 1 100000 >$expected
+
+cat << EOF >$expected
+49, 1225
+14161, 48841
+23804641, 112169281
+519841, 56535361
+1681, 1413721
+1540081, 14969161
+21464689, 92256025
+277729, 600625
+4190209, 33466225
+25921, 152881
+2307361, 4036081
+919681, 176597521
+12103441, 18757561
+1168561, 3024121
+47430769, 67980025
+151757761, 205951201
+13786369, 26368225
+418079809, 544989025
+EOF
 
 #generating our results
-$bindir/fulcrum-progression-4 1 100000
+$bindir/mn-seq 10 | $bindir/find-2sq-progressions-mn
 
 #0030.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0030.log

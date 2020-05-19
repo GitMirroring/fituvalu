@@ -1,0 +1,31 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+265, 1, 169, 49, 145, 241, 121, 289, 25, 
+55, 1, 64, 49, 40, 31, 16, 79, 25, 
+4510, 4, 2401, 196, 2305, 4414, 2209, 4606, 100, 
+1060, 4, 676, 196, 580, 964, 484, 1156, 100, 
+430, 4, 361, 196, 265, 334, 169, 526, 100, 
+220, 4, 256, 196, 160, 124, 64, 316, 100, 
+EOF
+
+#generating our results
+$bindir/sq-seq 100 | $bindir/search-progressions-small | $bindir/3sq-search-coords-unfilled 0,1 2,2 1,0 0,2 2,0 --dist 2 | $bindir/fill-square
+
+#0175.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0175.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

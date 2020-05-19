@@ -13,24 +13,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 bin_PROGRAMS = \
-	     small-step-progression-1 step-progression-1 \
-             small-step-progression-2 step-progression-2 \
-	     small-step-progression-3 step-progression-3 \
-	     small-step-progression-4 step-progression-4 \
-	     small-reverse-step-progression-1 reverse-step-progression-1 \
-	     small-fulcrum-progression-1 fulcrum-progression-1 \
-	     small-fulcrum-progression-2 fulcrum-progression-2 \
-	     small-fulcrum-progression-3 fulcrum-progression-3 \
-	     small-fulcrum-progression-4 fulcrum-progression-4 \
-	     small-fulcrum-progression-5 fulcrum-progression-5 \
-	     small-reverse-fulcrum-progression-1 reverse-fulcrum-progression-1 \
-             \
 	     permute-square transform-square count-squares reduce-square \
 	     expand-square count-primes count-coprimes \
 	     rotate-square type-square sort-square number-square \
              check-square progression-type-square display-square sq-seq \
 	     find-2sq-progressions find-2sq-progressions-sq \
-	     4sq complete-4sq-progression gen-progression lucas-square \
+	     lucas-square \
 	     convert-binary-gmp-records-to-text morgenstern-five-type \
              \
 	     mn-seq-small mn-seq \
@@ -43,7 +31,7 @@ bin_PROGRAMS = \
 	     small-morgenstern-search-type-7 \
 	     small-morgenstern-search-type-8 \
              \
-	     mine-coprimes \
+	     mine-coprimes mine-pairs \
 	     mine-3sq-progressions mine-2sq-progressions \
 	     mine-progressions mine-near-progressions \
 	     find-3sq-progressions-mn find-3sq-progressions \
@@ -55,7 +43,7 @@ bin_PROGRAMS = \
 	     find-3sq-progressions-dist \
 	     find-3sq-progressions-conrad \
 	     find-3sq-progressions-kahn-kwong \
-	     complete-3sq-progression reduce-3sq-progression \
+	     reduce-3sq-progression \
 	     reduce-2sq-progression filter-coprime-pair \
 	     nine-search 3sq-pair-search 3sq-pair-search-61 \
 	     3sq-pair-search-65 3sq-pair-search-69 3sq-pair-search-68 \
@@ -72,7 +60,6 @@ bin_PROGRAMS = \
 	     split-gmp sort-gmp merge-gmp \
 	     walk-3sq-progression \
 	     morgenstern-search-mnpr generate-mnpr \
-	     find-squares-for-sum \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same gen-middle-squares structure-square \
 	     gen-six-sq gen-six-sq-small \
@@ -96,78 +83,12 @@ bin_PROGRAMS = \
              search-615-small search-615 \
              search-616-small search-616 \
 	     sq-seq-finder small-sq-seq-finder gcd-square \
-	     count-unique-factors filter-prime \
+	     filter-prime \
 	     search-progressions-small search-progressions
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
 bin_SCRIPTS = auto-transform-square uniq-squares parallel-merge-gmp
-
-small_step_progression_1_SOURCES = small-step-progression-1.c
-small_step_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-step_progression_1_SOURCES = step-progression-1.c
-step_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_step_progression_2_SOURCES = small-step-progression-2.c
-small_step_progression_2_LDADD = -lm libmagicsquareutil.la -lpthread
-
-step_progression_3_SOURCES = step-progression-3.c
-step_progression_3_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_step_progression_3_SOURCES = small-step-progression-3.c
-small_step_progression_3_LDADD = -lm libmagicsquareutil.la -lpthread
-
-step_progression_4_SOURCES = step-progression-4.c
-step_progression_4_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_step_progression_4_SOURCES = small-step-progression-4.c
-small_step_progression_4_LDADD = -lm libmagicsquareutil.la -lpthread
-
-step_progression_2_SOURCES = step-progression-2.c
-step_progression_2_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_reverse_step_progression_1_SOURCES = small-reverse-step-progression-1.c
-small_reverse_step_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-reverse_step_progression_1_SOURCES = reverse-step-progression-1.c
-reverse_step_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_fulcrum_progression_1_SOURCES = small-fulcrum-progression-1.c
-small_fulcrum_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-fulcrum_progression_1_SOURCES = fulcrum-progression-1.c
-fulcrum_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_fulcrum_progression_2_SOURCES = small-fulcrum-progression-2.c
-small_fulcrum_progression_2_LDADD = -lm libmagicsquareutil.la -lpthread
-
-fulcrum_progression_2_SOURCES = fulcrum-progression-2.c
-fulcrum_progression_2_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_fulcrum_progression_3_SOURCES = small-fulcrum-progression-3.c
-small_fulcrum_progression_3_LDADD = -lm libmagicsquareutil.la -lpthread
-
-fulcrum_progression_3_SOURCES = fulcrum-progression-3.c
-fulcrum_progression_3_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_fulcrum_progression_4_SOURCES = small-fulcrum-progression-4.c
-small_fulcrum_progression_4_LDADD = -lm libmagicsquareutil.la -lpthread
-
-fulcrum_progression_4_SOURCES = fulcrum-progression-4.c
-fulcrum_progression_4_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_fulcrum_progression_5_SOURCES = small-fulcrum-progression-5.c
-small_fulcrum_progression_5_LDADD = -lm libmagicsquareutil.la -lpthread
-
-fulcrum_progression_5_SOURCES = fulcrum-progression-5.c
-fulcrum_progression_5_LDADD = -lm libmagicsquareutil.la -lpthread
-
-small_reverse_fulcrum_progression_1_SOURCES = small-reverse-fulcrum-progression-1.c
-small_reverse_fulcrum_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
-
-reverse_fulcrum_progression_1_SOURCES = reverse-fulcrum-progression-1.c
-reverse_fulcrum_progression_1_LDADD = -lm libmagicsquareutil.la -lpthread
 
 permute_square_SOURCES = permute-square.c
 permute_square_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -241,15 +162,6 @@ find_2sq_progressions_sq_LDADD = -lm libmagicsquareutil.la -lpthread
 seq_mul_SOURCES = seq-mul.c
 seq_mul_LDADD = -lm libmagicsquareutil.la -lpthread
 
-4sq_SOURCES = 4sq.c
-4sq_LDADD = -lm libmagicsquareutil.la -lpthread
-
-gen_progression_SOURCES = gen-progression.c
-gen_progression_LDADD = -lm libmagicsquareutil.la -lpthread
-
-complete_4sq_progression_SOURCES = complete-4sq-progression.c
-complete_4sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
-
 convert_binary_gmp_records_to_text_SOURCES = convert-binary-gmp-records-to-text.c
 convert_binary_gmp_records_to_text_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -301,6 +213,9 @@ mine_2sq_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
 mine_coprimes_SOURCES = mine-coprimes.c
 mine_coprimes_LDADD = -lm libmagicsquareutil.la -lpthread
 
+mine_pairs_SOURCES = mine-pairs.c
+mine_pairs_LDADD = -lm libmagicsquareutil.la -lpthread
+
 find_3sq_progressions_mn_SOURCES = find-3sq-progressions-mn.c
 find_3sq_progressions_mn_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -333,9 +248,6 @@ small_find_3sq_progressions_sq_LDADD = -lm libmagicsquareutil.la -lpthread
 find_3sq_progressions_gutierrez_SOURCES = find-3sq-progressions-gutierrez.c
 find_3sq_progressions_gutierrez_LDADD = -lm libmagicsquareutil.la -lpthread
 
-complete_3sq_progression_SOURCES = complete-3sq-progression.c
-complete_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
-
 reduce_3sq_progression_SOURCES = reduce-3sq-progression.c
 reduce_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -349,7 +261,7 @@ lucas_square_SOURCES = lucas-square.c
 lucas_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 libmagicsquareutil_la_SOURCES=magicsquareutil.c magicsquareutil.h \
-			      4sq-progressions.c nine-progressions.c \
+			      nine-progressions.c \
 			      morgenstern.c
 
 liblinecount_la_SOURCES=linecount.c linecount.h
@@ -464,9 +376,6 @@ morgenstern_search_mnpr_LDADD = -lm libmagicsquareutil.la -lpthread
 
 generate_mnpr_SOURCES = generate-mnpr.c
 generate_mnpr_LDADD = -lm libmagicsquareutil.la -lpthread
-
-find_squares_for_sum_SOURCES = find-squares-for-sum.c
-find_squares_for_sum_LDADD = -lm libmagicsquareutil.la -lpthread
 
 morgenstern_search_SOURCES = morgenstern-search.c
 morgenstern_search_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -603,9 +512,6 @@ sq_seq_finder_LDADD = -lm libmagicsquareutil.la -lpthread
 
 small_sq_seq_finder_SOURCES = small-sq-seq-finder.c
 small_sq_seq_finder_LDADD = -lm libmagicsquareutil.la -lpthread
-
-count_unique_factors_SOURCES = count-unique-factors.c
-count_unique_factors_LDADD = -lm libmagicsquareutil.la -lpthread
 
 filter_prime_SOURCES = filter-prime.c
 filter_prime_LDADD = -lm libmagicsquareutil.la -lpthread

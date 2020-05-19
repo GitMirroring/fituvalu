@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,16 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-step-progression-1 1 100000 >$expected
+
+cat << EOF >$expected
+1, 3
+1, 6
+EOF
 
 #generating our results
-$bindir/step-progression-1 1 100000
+# not a magic square, just 9 numbers to see if it doesn't give us back
+# 1,1 or 3, 6
+echo "1,3,6,1,1,1,1,1,1," | $bindir/mine-coprimes
 
 #0001.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0001.log

@@ -24,6 +24,8 @@ void display_three_record_with_root (mpz_t *progression, mpz_t *root, FILE *out)
 void display_binary_three_record_with_root (mpz_t *progression, mpz_t *root, FILE *out);
 void display_four_record (mpz_t *progression, FILE *out);
 void display_binary_four_record (mpz_t *progression, FILE *out);
+void display_six_record (mpz_t *progression, FILE *out);
+void display_binary_six_record (mpz_t *progression, FILE *out);
 void display_binary_nine_record (mpz_t *progression, FILE *out);
 void display_binary_two_record (mpz_t *one, mpz_t *two, FILE *out);
 void display_two_record (mpz_t *one, mpz_t *two, FILE *out);
@@ -228,5 +230,6 @@ struct mpz_pair
   mpz_t num[2];
 };
 void get_coprime_pairs (mpz_t *a/* an array of SIZE */, int allow_negative, struct mpz_pair **pairs, int *num_pairs);
-
+int square_get_subtype (mpz_t (*s)[3][3], int num_squares, int type);
+void rotate_six (mpz_t (*a)[3][3], int type);
 #endif

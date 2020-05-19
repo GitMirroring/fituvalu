@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,10 +9,16 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-reverse-step-progression-1 1 100000 >$expected
+
+cat << EOF >$expected
+54289, 100489, 146689, 
+54289, 628849, 1203409, 
+54289, 2948089, 5841889, 
+54289, 20912329, 41770369, 
+EOF
 
 #generating our results
-$bindir/sq-seq 1 100000 | $bindir/reverse-step-progression-1 1 100000 --squares=-
+$bindir/walk-3sq-progression 54289 46200 574560/46200 2893800/574560 | head -n4
 
 #0010.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0010.log

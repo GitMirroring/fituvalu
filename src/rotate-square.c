@@ -68,116 +68,6 @@ compare_square (mpz_t (*l)[3][3], mpz_t (*r)[3][3])
   return 0;
 }
 
-static int
-check_rotation (mpz_t (*s)[3][3], int a, int b, int c, int d, int e, int f, int g, int h, int i)
-{
-  return
-    mpz_perfect_square_p ((*s)[0][0]) == a &&
-    mpz_perfect_square_p ((*s)[0][1]) == b &&
-    mpz_perfect_square_p ((*s)[0][2]) == c &&
-    mpz_perfect_square_p ((*s)[1][0]) == d &&
-    mpz_perfect_square_p ((*s)[1][1]) == e &&
-    mpz_perfect_square_p ((*s)[1][2]) == f &&
-    mpz_perfect_square_p ((*s)[2][0]) == g &&
-    mpz_perfect_square_p ((*s)[2][1]) == h &&
-    mpz_perfect_square_p ((*s)[2][2]) == i;
-}
-
-static void
-rotate_to_shape (mpz_t (*s)[3][3], int a, int b, int c, int d, int e, int f, int g, int h, int i)
-{
-  int j;
-  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
-    return;
-  for (j = 0; j < 4; j++)
-    {
-      rotate_square (s);
-      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
-        return;
-    }
-  flip_square_horizontally (s);
-  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
-    return;
-  for (j = 0; j < 4; j++)
-    {
-      rotate_square (s);
-      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
-        return;
-    }
-  flip_square_vertically (s);
-  if (check_rotation (s, a, b, c, d, e, f, g, h, i))
-    return;
-  for (j = 0; j < 4; j++)
-    {
-      rotate_square (s);
-      if (check_rotation (s, a, b, c, d, e, f, g, h, i))
-        return;
-    }
-}
-
-static void
-_rotate_six (mpz_t (*a)[3][3], int type)
-{
-  switch (type)
-    {
-    case 1: return rotate_to_shape (a, 0, 0, 1, 0, 1, 1, 1, 1, 1);
-    case 2: return rotate_to_shape (a, 0, 1, 1, 1, 0, 1, 1, 1, 0);
-    case 3: return rotate_to_shape (a, 1, 0, 1, 1, 0, 1, 1, 0, 1);
-    case 4: return rotate_to_shape (a, 0, 1, 0, 1, 1, 1, 1, 0, 1);
-    case 5: return rotate_to_shape (a, 0, 0, 0, 1, 1, 1, 1, 1, 1);
-    case 6: return rotate_to_shape (a, 0, 1, 0, 1, 1, 1, 0, 1, 1);
-    case 7: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 1, 0, 1);
-    case 8: return rotate_to_shape (a, 0, 0, 1, 1, 1, 0, 1, 1, 1);
-    case 9: return rotate_to_shape (a, 0, 0, 1, 1, 0, 1, 1, 1, 1);
-    case 10: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 0, 1, 1);
-    case 11: return rotate_to_shape (a, 0, 0, 1, 1, 1, 1, 1, 1, 0);
-    case 12: return rotate_to_shape (a, 0, 1, 0, 1, 0, 1, 1, 1, 1);
-    case 13: return rotate_to_shape (a, 0, 1, 1, 1, 1, 0, 1, 0, 1);
-    case 14: return rotate_to_shape (a, 1, 0, 1, 0, 1, 0, 1, 1, 1);
-    case 15: return rotate_to_shape (a, 1, 0, 1, 1, 0, 1, 1, 1, 0);
-    case 16: return rotate_to_shape (a, 1, 1, 1, 1, 0, 0, 1, 0, 1);
-    }
-}
-
-static void
-rotate_six (mpz_t (*a)[3][3], int type)
-{
-  _rotate_six (a, type);
-  //some are symmetrical, we want the lowest congruum to be left to right, top to bottom
-  mpz_t c[2];
-  mpz_inits (c[0], c[1], NULL);
-  mpz_sub (c[0], (*a)[1][1], (*a)[0][0]);
-  mpz_abs (c[0], c[0]);
-  mpz_sub (c[1], (*a)[1][1], (*a)[0][2]);
-  mpz_abs (c[1], c[1]);
-  if (mpz_cmp (c[0], c[1]) > 0)
-    {
-      switch (type)
-        {
-        case 2:
-          flip_square_vertically (a);
-          flip_square_horizontally (a);
-          break;
-        case 3:
-          flip_square_horizontally (a);
-          break;
-        case 4:
-          flip_square_horizontally (a);
-          break;
-        case 5:
-          flip_square_horizontally (a);
-          break;
-        case 12:
-          flip_square_horizontally (a);
-          break;
-        case 14:
-          flip_square_horizontally (a);
-          break;
-        }
-    }
-  mpz_clears (c[0], c[1], NULL);
-}
-
 static void
 normalize_square (mpz_t (*a)[3][3])
 {
@@ -340,11 +230,12 @@ fituvalu_rotate_square (struct fv_app_rotate_square_t *app, FILE *in, FILE *out)
               rotate_square (&result);
               app->display_square (result, out);
             }
-          for (i = 0; i < 3; i++)
-            for (j = 0; j < 3; j++)
-              mpz_clears (a[i][j], result[i][j], NULL);
         }
     }
+          
+  for (i = 0; i < 3; i++)
+    for (j = 0; j < 3; j++)
+      mpz_clears (a[i][j], result[i][j], NULL);
   return 0;
 }
 

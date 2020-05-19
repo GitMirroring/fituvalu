@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (C) 2017 Ben Asselstine
+# Copyright (C) 2020 Ben Asselstine
 # 
 # Copying and distribution of this file, with or without modification,
 # are permitted in any medium without royalty provided the copyright
@@ -9,11 +9,18 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/small-reverse-step-progression-1 1 100000 >$expected
+
+cat << EOF >$expected
+1, 2, 3, 5, 
+EOF
 
 #generating our results
-$bindir/gen-progression --type=reverse-step-progression-1 -4 opti-rev-prog-1 -f 5 1 100000
+tmpfile=`mktemp $builddir/fituvalu.XXXXXX`
+echo "3, 5" > $tmpfile
 
+echo "1, 2" | $bindir/generate-mnpr $tmpfile
+
+rm $tmpfile
 #0024.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0024.log
 retval=$?
