@@ -33,6 +33,7 @@ struct fv_app_search_61_t
   FILE *infile;
   FILE *out;
   int threesq;
+  int quick;
 };
 
 struct thread_data_t
@@ -130,9 +131,83 @@ generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsign
 }
 
 static void
+quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
+{
+
+  unsigned long long i, iroot, j, distance2, limit;
+
+  distance2 = distance * 2;
+
+  i = sum;
+
+  iroot = sqrtl (i);
+  i = iroot * iroot;
+
+// +---+---+---+
+// |   |   | C |
+// +---+---+---+
+// |   | B | D |
+// +---+---+---+
+// | A | E |   |
+// +---+---+---+
+
+  (*s)[0][2] = hi;
+  (*s)[2][0] = lo;
+
+  limit = n * 2;
+
+  while (1)
+    {
+      j = i - distance2;
+
+      (*s)[2][1] = i;
+      (*s)[1][2] = j;
+
+      (*s)[0][0] = (*s)[1][2] + distance;
+
+      (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+      (*s)[1][0] = sum_minus_middle - (*s)[1][2];
+      (*s)[2][2] = sum_minus_middle - (*s)[0][0];
+
+        {
+          int dup = 0;
+          //check for dups
+          if ((*s)[1][1] == (*s)[1][2] ||
+              (*s)[1][1] == (*s)[2][2])
+            dup = 1;
+          if (!dup &&
+              small_is_square (j) &&
+              small_is_square ((*s)[2][2]))
+            {
+              pthread_mutex_lock (&display_lock);
+              fprintf (app->out,
+                       "%llu, %lld, %llu, "
+                       "%llu, %llu, %llu, "
+                       "%llu, %llu, %llu, \n",
+                       (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                       (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                       (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+
+        }
+      iroot = iroot - 1;
+      i = i - iroot;
+      i = i - iroot;
+      i = i - 1;
+      if (i < limit)
+        break;
+    }
+}
+
+static void
 handle_progression (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
+  if (app->quick)
+    quick_generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
+  else
+    generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
 }
 
 static void
@@ -315,6 +390,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_61_t *app = (struct fv_app_search_61_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -350,6 +428,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

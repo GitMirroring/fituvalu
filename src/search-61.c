@@ -34,6 +34,7 @@ struct fv_app_search_61_t
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
+  int quick;
 };
 
 struct thread_data_t
@@ -127,9 +128,80 @@ generate_61_type_1 (struct fv_app_search_61_t *app, mpz_t n, mpz_t lo, mpz_t hi,
 }
 
 static void
+quick_generate_61_type_1 (struct fv_app_search_61_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
+{
+  mpz_t i, iroot, j, distance2, limit;
+  mpz_inits (i, iroot, j, distance2, limit, NULL);
+
+  mpz_mul_ui (distance2, distance, 2);
+  mpz_set (i, sum);
+
+  mpz_sqrt (iroot, i);
+  mpz_mul (i, iroot, iroot);
+
+  mpz_mul_ui (limit, n, 2);
+
+
+// +---+---+---+
+// |   |   | C |
+// +---+---+---+
+// |   | B | E |
+// +---+---+---+
+// | A | D |   |
+// +---+---+---+
+
+  // XXX XXX XXX 0,0 is at least 1/2 of B
+
+  mpz_set ((*s)[0][2], hi);
+  mpz_set ((*s)[2][0], lo);
+
+  while (1)
+    {
+      mpz_sub (j, i, distance2);
+
+      mpz_set ((*s)[2][1], i);
+      mpz_set ((*s)[1][2], j);
+
+      mpz_add ((*s)[0][0], (*s)[1][2], distance);
+
+      mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
+      mpz_sub ((*s)[1][0], sum_minus_middle, (*s)[1][2]);
+      mpz_sub ((*s)[2][2], sum_minus_middle, (*s)[0][0]);
+
+        {
+          int dup = 0;
+          //check for dups
+          if (mpz_cmp ((*s)[1][1], (*s)[1][2]) == 0 ||
+              mpz_cmp ((*s)[1][1], (*s)[2][2]) == 0)
+            dup = 1;
+          if (!dup &&
+              mpz_perfect_square_p (j) &&
+              mpz_perfect_square_p ((*s)[2][2]))
+            {
+              pthread_mutex_lock (&display_lock);
+              app->display_square (*s, app->out);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+
+        }
+      mpz_sub_ui (iroot, iroot, 1);
+      mpz_sub (i, i, iroot);
+      mpz_sub (i, i, iroot);
+      mpz_sub_ui (i, i, 1);
+      if (mpz_cmp (i, limit) < 0)
+        break;
+    }
+  mpz_clears (i, iroot, j, distance2, limit, NULL);
+}
+
+static void
 handle_progression (struct fv_app_search_61_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
 {
-  generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
+  if (app->quick)
+    quick_generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
+  else
+    generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
 }
 
 static void
@@ -344,6 +416,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_61_t *app = (struct fv_app_search_61_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -383,6 +458,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 
