@@ -63,6 +63,7 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 static void
 generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
 {
+
   unsigned long long i, iroot, j, distance2;
 
   distance2 = distance * 2;
@@ -123,7 +124,7 @@ generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsign
       i = i - iroot;
       i = i - iroot;
       i = i - 1;
-      if (i == 0)
+      if (distance2 > i)
         break;
     }
 }
@@ -161,7 +162,7 @@ generate_progressions (struct fv_app_search_61_t *app, unsigned long long n, lon
           hi = n;
           hi = hi + twomn;
       
-          if (n > 1)
+          if (twomn > 0)
             handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
@@ -359,10 +360,10 @@ argp =
   "Find 3x3 magic squares of the type 6:1 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  Magic squares of type 6:1 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   | X |   |   |   | C |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  |   | X | X |   |   | B | D |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
-"  | X | X | X |   | A | E | Z |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  |   | X | X |   |   | B | D |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
+"  | X | X | X |   | A | F | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };

@@ -126,13 +126,11 @@ handle_progression (struct fv_app_search_613_t *app, mpz_t n, mpz_t lo, mpz_t hi
 
       generate_613_type_1 (app, n, lo, hi, i, j, sum, sum_minus_middle, distance, s);
 
-      if (mpz_cmp (distance, i) > 0)
-        break;
       mpz_sub_ui (iroot, iroot, 1);
       mpz_sub (i, i, iroot);
       mpz_sub (i, i, iroot);
       mpz_sub_ui (i, i, 1);
-      if (mpz_cmp_ui (i, 0) <= 0)
+      if (mpz_cmp (distance, i) > 0)
         break;
     }
   mpz_clears (i, iroot, j, NULL);
@@ -166,7 +164,8 @@ generate_progressions (struct fv_app_search_613_t *app, mpz_t n, mpz_t (*s)[3][3
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
       
-          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -402,11 +401,11 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:13 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  |   | X | X |   |   | Z | A |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X |   |   | E | B |   |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
-"  | X |   | X |   | C |   | D |   Z is a square that shakes out.\n"
+"  |   | X | X |   |   | F | A |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X | X |   |   | D | B |   |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X |   | X |   | C |   | E |   F is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };
@@ -429,11 +428,11 @@ main (int argc, char **argv)
 the point of this is to identify information that can help us get more 6:13s.  we want to be able to predict 'center' values (the B values) for 6:13 magic squares.
 
   +---+---+---+   +---+---+---+
-  |   | X | X |   |   | Z | A |
+  |   | X | X |   |   | F | A |
   +---+---+---+   +---+---+---+
-  | X | X |   |   | E | B |   |
+  | X | X |   |   | D | B |   |
   +---+---+---+   +---+---+---+
-  | X |   | X |   | C |   | D |
+  | X |   | X |   | C |   | E |
   +---+---+---+   +---+---+---+
 
 we identified which B values lead to magic squares with 6 perfect squares in the 6:13 configuration, and then here we check for patterns that best fit that data.

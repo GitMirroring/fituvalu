@@ -237,7 +237,8 @@ generate_progressions (struct fv_app_search_68_t *app, mpz_t n, mpz_t (*s)[3][3]
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
       
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -481,17 +482,17 @@ argp =
   "Find 3x3 magic squares of the type 6:8 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.013159466436615425.  Magic squares of type 6:8 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   | X |   |   |   | B |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X |   |   | A | D |   |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
-"  | X | X | X |   | Z | C | E |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X | X |   |   | A | E |   |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X | X | X |   | Z | C | D |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  |   |   | B |\n"
-"                  +---+---+---+\n"
+"                  +---+---+---+  (starts iterating F downwards)\n"
 "                  | C | E |   |\n"
 "                  +---+---+---+\n"
-"                  | Z | A | D |\n"
+"                  | Z | A | F |\n"
 "                  +---+---+---+\n",
   0
 };
@@ -518,16 +519,16 @@ the point of this is to identify information that can help us get more 6:8s.  we
   +---+---+---+   +---+---+---+
   |   |   | X |   |   |   | B |
   +---+---+---+   +---+---+---+
-  | X | X |   |   | A | D |   |
+  | X | X |   |   | A | E |   |
   +---+---+---+   +---+---+---+
-  | X | X | X |   | Z | C | E |
+  | X | X | X |   | Z | C | D |
   +---+---+---+   +---+---+---+
                   +---+---+---+
                   |   |   | B |
                   +---+---+---+
                   | C | E |   |
                   +---+---+---+
-                  | Z | A | D |
+                  | Z | A | F |
                   +---+---+---+
 
 we identified which B values lead to magic squares with 6 perfect squares in the 6:8 configuration, and then here we check for patterns that best fit that data.

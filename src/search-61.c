@@ -120,7 +120,7 @@ generate_61_type_1 (struct fv_app_search_61_t *app, mpz_t n, mpz_t lo, mpz_t hi,
       mpz_sub (i, i, iroot);
       mpz_sub (i, i, iroot);
       mpz_sub_ui (i, i, 1);
-      if (mpz_cmp_ui (i, 0) <= 0)
+      if (mpz_cmp (distance2, i) > 0)
         break;
     }
   mpz_clears (i, iroot, j, distance2, NULL);
@@ -160,7 +160,8 @@ generate_progressions (struct fv_app_search_61_t *app, mpz_t n, mpz_t (*s)[3][3]
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
       
-          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -392,10 +393,10 @@ argp =
   "Find 3x3 magic squares of the type 6:1 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Magic squares of type 6:1 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   | X |   |   |   | C |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  |   | X | X |   |   | B | D |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
-"  | X | X | X |   | A | E | Z |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  |   | X | X |   |   | B | D |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
+"  | X | X | X |   | A | F | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };
@@ -421,7 +422,7 @@ the point of this is to identify information that can help us get more 6:1s.  we
   +---+---+---+   +---+---+---+
   |   | X | X |   |   | B | D |
   +---+---+---+   +---+---+---+
-  | X | X | X |   | A | E | Z |
+  | X | X | X |   | A | F | Z |
   +---+---+---+   +---+---+---+
 
 

@@ -65,24 +65,24 @@ static void
 generate_614_type_1 (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long (*s)[3][3])
 {
   // +---+---+---+
-  // |   |   | A |
+  // | E |   | A |
   // +---+---+---+
-  // | D | B |   |
+  // |   | B | F |
   // +---+---+---+
-  // | C |   | E |
+  // | C |   |   |
   // +---+---+---+
 
   (*s)[2][0] = hi;
   (*s)[0][2] = lo;
 
-  (*s)[1][0] = i;
+  (*s)[1][2] = j;
+  (*s)[0][0] = i;
+  (*s)[2][1] = (*s)[0][0] - distance;
 
-  (*s)[2][2] = j;
-  (*s)[0][1] = (*s)[2][2] + distance;
+  (*s)[1][0] = sum_minus_middle - (*s)[1][2];
+  (*s)[2][2] = sum_minus_middle - (*s)[0][0];
+  (*s)[0][1] = sum_minus_middle - (*s)[2][1];
 
-  (*s)[0][0] = sum_minus_middle - (*s)[2][2];
-  (*s)[1][2] = sum_minus_middle - (*s)[1][0];
-  (*s)[2][1] = sum_minus_middle - (*s)[0][1];
 
     {
       int dup = 0;
@@ -91,12 +91,12 @@ generate_614_type_1 (struct fv_app_search_614_t *app, unsigned long long n, unsi
         dup = 1;
       //check for dups
       if (!dup &&
-          small_is_square ((*s)[0][0]))
+          small_is_square ((*s)[2][2]))
         {
           pthread_mutex_lock (&display_lock);
           fprintf (app->out,
                    "%llu, %llu, %llu, "
-                   "%llu, %llu, %llu, "
+                   "%lld, %llu, %llu, "
                    "%llu, %lld, %llu, \n",
                    (*s)[0][0], (*s)[0][1], (*s)[0][2],
                    (*s)[1][0], (*s)[1][1], (*s)[1][2],
@@ -111,24 +111,24 @@ static void
 generate_614_type_2 (struct fv_app_search_614_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long (*s)[3][3])
 {
   // +---+---+---+
-  // |   |   | C |
+  // | E |   | C |
   // +---+---+---+
-  // | D | B |   |
+  // |   | B | D |
   // +---+---+---+
-  // | A |   | E |
+  // | A |   |   |
   // +---+---+---+
 
   (*s)[2][0] = lo;
   (*s)[0][2] = hi;
 
-  (*s)[1][0] = j;
+  (*s)[0][0] = j;
+  (*s)[1][2] = i;
 
-  (*s)[2][2] = i;
-  (*s)[0][1] = (*s)[2][2] - distance;
+  (*s)[2][1] = (*s)[0][0] + distance;
 
-  (*s)[0][0] = sum_minus_middle - (*s)[2][2];
-  (*s)[1][2] = sum_minus_middle - (*s)[1][0];
-  (*s)[2][1] = sum_minus_middle - (*s)[0][1];
+  (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+  (*s)[1][0] = sum_minus_middle - (*s)[1][2];
+  (*s)[2][2] = sum_minus_middle - (*s)[0][0];
 
     {
       int dup = 0;
@@ -137,12 +137,12 @@ generate_614_type_2 (struct fv_app_search_614_t *app, unsigned long long n, unsi
         dup = 1;
       //check for dups
       if (!dup &&
-          small_is_square ((*s)[0][0]))
+          small_is_square ((*s)[2][2]))
         {
           pthread_mutex_lock (&display_lock);
           fprintf (app->out,
                    "%llu, %lld, %llu, "
-                   "%llu, %llu, %lld, "
+                   "%llu, %llu, %llu, "
                    "%llu, %llu, %llu, \n",
                    (*s)[0][0], (*s)[0][1], (*s)[0][2],
                    (*s)[1][0], (*s)[1][1], (*s)[1][2],
@@ -225,7 +225,8 @@ generate_progressions (struct fv_app_search_614_t *app, unsigned long long n, lo
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s, ld);
+          if (twomn > 0)
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s, ld);
         }
       if (i == 1)
         {
@@ -295,7 +296,7 @@ process_threesq_record (void *arg)
           sum_minus_middle = sum - b[1];
 
           int ld = b[1] % 10;
-          if (distance > 0)
+          if (b[1] > b[0])
             handle_progression (app, b[1], b[0], b[2],
                                 distance, sum, sum_minus_middle, &s, ld);
         }
@@ -428,16 +429,16 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:14 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  Magic squares of type 6:14 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  | X |   | X |   | D |   | A |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  |   | X | X |   |   | B | E |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
+"  | X |   | X |   | E |   | A |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  |   | X | X |   |   | B | F |   downwards, checking for a new square F at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A above E.\n"
 "  | X |   | X |   | C |   | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
-"                  | D |   | C |\n"
-"                  +---+---+---+\n"
-"                  |   | B | E |\n"
+"                  | E |   | C |\n"
+"                  +---+---+---+  (starts iterating D downwards)\n"
+"                  |   | B | D |\n"
 "                  +---+---+---+\n"
 "                  | A |   | Z |\n"
 "                  +---+---+---+\n",

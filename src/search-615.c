@@ -218,13 +218,11 @@ handle_progression (struct fv_app_search_615_t *app, mpz_t n, mpz_t lo, mpz_t hi
             generate_615_type_2 (app, n, lo, hi, i, j, sum, distance, s);
         }
 
-      if (mpz_cmp (distance, i) > 0)
-        break;
       mpz_sub_ui (iroot, iroot, 1);
       mpz_sub (i, i, iroot);
       mpz_sub (i, i, iroot);
       mpz_sub_ui (i, i, 1);
-      if (mpz_cmp_ui (i, 0) <= 0)
+      if (mpz_cmp (distance, i) > 0)
         break;
     }
   mpz_clears (i, iroot, j, sum, NULL);
@@ -259,7 +257,8 @@ generate_progressions (struct fv_app_search_615_t *app, mpz_t n, mpz_t (*s)[3][3
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
       
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -503,17 +502,17 @@ argp =
   "Find 3x3 magic squares of the type 6:15 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.0015895998183739555.  Magic squares of type 6:15 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  | X |   | X |   | Z |   | B |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X |   | X |   | A |   | D |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-a below D.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  | X |   | X |   | A |   | F |   downwards, checking for a new square E at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-a below F.\n"
 "  | X | X |   |   | E | C |   |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  | Z |   | B |\n"
+"                  +---+---+---+  (starts iterating E downwards)\n"
+"                  | C |   | D |\n"
 "                  +---+---+---+\n"
-"                  | C |   | E |\n"
-"                  +---+---+---+\n"
-"                  | D | A |   |\n"
+"                  | E | A |   |\n"
 "                  +---+---+---+\n",
   0
 };
@@ -540,16 +539,16 @@ the point of this is to identify information that can help us get more 6:15s.  w
   +---+---+---+   +---+---+---+
   | X |   | X |   | Z |   | B |
   +---+---+---+   +---+---+---+
-  | X |   | X |   | A |   | D |
+  | X |   | X |   | A |   | F |
   +---+---+---+   +---+---+---+
   | X | X |   |   | E | C |   |
   +---+---+---+   +---+---+---+
                   +---+---+---+
                   | Z |   | B |
                   +---+---+---+
-                  | C |   | E |
+                  | C |   | D |
                   +---+---+---+
-                  | D | A |   |
+                  | E | A |   |
                   +---+---+---+
 
 we identified which B values lead to magic squares with 6 perfect squares in the 6:15 configuration, and then here we check for patterns that best fit that data.

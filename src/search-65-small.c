@@ -161,7 +161,8 @@ generate_progressions (struct fv_app_search_65_t *app, unsigned long long n, lon
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
+          if (twomn > 0)
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
@@ -229,7 +230,7 @@ process_threesq_record (void *arg)
           distance = b[1] - b[0];
           sum = b[1] * 3;
           sum_minus_middle = sum - b[1];
-          if (distance > 0)
+          if (b[1] > b[0])
             handle_progression (app, b[1], b[0], b[2],
                                 distance, sum, sum_minus_middle, &s);
         }
@@ -360,10 +361,10 @@ argp =
   "Find 3x3 magic squares of the type 6:5 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  This program is limited to 64-bit integers.  Magic squares of type 6:5 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   |   |   |   |   |   |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X | X |   | A | B | C |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
-"  | X | X | X |   | D | Z | E |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X | X | X |   | A | B | C |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X | X | X |   | E | Z | D |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };

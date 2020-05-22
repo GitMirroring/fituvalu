@@ -277,6 +277,7 @@ generate_63_square (struct fv_app_search_63_t *app, mpz_t center, struct prec *o
           mpz_set (s[2][1], two->hi);
           mpz_set (s[2][2], one->hi);
           rotate_square (&s);
+          flip_square_vertically (&s);
           pthread_mutex_lock (&display_lock);
           app->display_square (s, app->out);
           fflush (app->out);

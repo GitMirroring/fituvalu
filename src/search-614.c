@@ -66,24 +66,23 @@ static void
 generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3], int digit)
 {
   // +---+---+---+
-  // |   |   | A |
+  // | E |   | A |
   // +---+---+---+
-  // | D | B |   |
+  // |   | B | F |
   // +---+---+---+
-  // | C |   | E |
+  // | C |   |   |
   // +---+---+---+
 
   mpz_set ((*s)[2][0], hi);
   mpz_set ((*s)[0][2], lo);
 
-  mpz_set ((*s)[1][0], i);
+  mpz_set ((*s)[1][2], j);
+  mpz_set ((*s)[0][0], i);
+  mpz_sub ((*s)[2][1], (*s)[0][0], distance);
 
-  mpz_set ((*s)[2][2], j);
-  mpz_add ((*s)[0][1], (*s)[2][2], distance);
-
-  mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
-  mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
-  mpz_sub ((*s)[2][1], sum_minus_middle, (*s)[0][1]);
+  mpz_sub ((*s)[1][0], sum_minus_middle, (*s)[1][2]);
+  mpz_sub ((*s)[2][2], sum_minus_middle, (*s)[0][0]);
+  mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
 
     {
       int dup = 0;
@@ -92,7 +91,7 @@ generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
         dup = 1;
       //check for dups
       if (!dup &&
-          mpz_perfect_square_p ((*s)[0][0]))
+          mpz_perfect_square_p ((*s)[2][2]))
         {
           pthread_mutex_lock (&display_lock);
           app->display_square (*s, app->out);
@@ -107,24 +106,23 @@ static void
 generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3], int digit)
 {
   // +---+---+---+
-  // |   |   | C |
+  // | E |   | C |
   // +---+---+---+
-  // | D | B |   |
+  // |   | B | D |
   // +---+---+---+
-  // | A |   | E |
+  // | A |   |   |
   // +---+---+---+
 
   mpz_set ((*s)[2][0], lo);
   mpz_set ((*s)[0][2], hi);
 
-  mpz_set ((*s)[1][0], j);
+  mpz_set ((*s)[0][0], j);
+  mpz_set ((*s)[1][2], i);
+  mpz_add ((*s)[2][1], (*s)[0][0], distance);
 
-  mpz_set ((*s)[2][2], i);
-  mpz_sub ((*s)[0][1], (*s)[2][2], distance);
-
-  mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
-  mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
-  mpz_sub ((*s)[2][1], sum_minus_middle, (*s)[0][1]);
+  mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
+  mpz_sub ((*s)[1][0], sum_minus_middle, (*s)[1][2]);
+  mpz_sub ((*s)[2][2], sum_minus_middle, (*s)[0][0]);
 
     {
       int dup = 0;
@@ -133,7 +131,7 @@ generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
         dup = 1;
       //check for dups
       if (!dup &&
-          mpz_perfect_square_p ((*s)[0][0]))
+          mpz_perfect_square_p ((*s)[2][2]))
         {
           pthread_mutex_lock (&display_lock);
           app->display_square (*s, app->out);
@@ -220,7 +218,8 @@ generate_progressions (struct fv_app_search_614_t *app, mpz_t n, mpz_t (*s)[3][3
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
       
-          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s, ld);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s, ld);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -457,16 +456,16 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:14 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Magic squares of type 6:14 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  | X |   | X |   | D |   | A |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  |   | X | X |   |   | B | E |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
+"  | X |   | X |   | E |   | A |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  |   | X | X |   |   | B | F |   downwards, checking for a new square F at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A above E.\n"
 "  | X |   | X |   | C |   | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
-"                  | D |   | C |\n"
-"                  +---+---+---+\n"
-"                  |   | B | E |\n"
+"                  | E |   | C |\n"
+"                  +---+---+---+  (starts iterating D downwards)\n"
+"                  |   | B | D |\n"
 "                  +---+---+---+\n"
 "                  | A |   | Z |\n"
 "                  +---+---+---+\n",
@@ -490,16 +489,16 @@ main (int argc, char **argv)
 the point of this is to identify information that can help us get more 6:14s.  we want to be able to predict 'center' values (the B values) for 6:14 magic squares.
 
   +---+---+---+   +---+---+---+
-  | X |   | X |   | D |   | A |
+  | X |   | X |   | E |   | A |
   +---+---+---+   +---+---+---+
-  |   | X | X |   |   | B | E |
+  |   | X | X |   |   | B | D |
   +---+---+---+   +---+---+---+
   | X |   | X |   | C |   | Z |
   +---+---+---+   +---+---+---+
                   +---+---+---+
-                  | D |   | C |
+                  | E |   | C |
                   +---+---+---+
-                  |   | B | E |
+                  |   | B | F |
                   +---+---+---+
                   | A |   | Z |
                   +---+---+---+

@@ -401,10 +401,10 @@ argp =
   "Find 3x3 magic squares of the type 6:6 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.040213606482060736.  This program is limited to 64-bit integers.  Magic squares of type 6:6 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X |   |   |   | A |   |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X | X |   | C | Z | E |   downwards checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
-"  |   | X | X |   |   | D | B |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  | X | X | X |   | C | Z | D |   downwards checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
+"  |   | X | X |   |   | F | B |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };

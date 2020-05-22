@@ -253,7 +253,8 @@ generate_progressions (struct fv_app_search_612_t *app, unsigned long long n, lo
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (twomn > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {
@@ -319,7 +320,7 @@ process_threesq_record (void *arg)
         {
           s[2][2] = b[1];
           distance = b[1] - b[0];
-          if (distance > 0)
+          if (b[1] > b[0])
             handle_progression (app, b[1], b[0], b[2],
                                 distance, &s);
         }
@@ -464,17 +465,17 @@ argp =
   "Find 3x3 magic squares of the type 6:12 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.00003842154799606859.  This program is limited to 64-bit integers.  Magic squares of type 6:12 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X |   |   |   | A |   |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X |   | X |   | C |   | E |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
-"  | X | X | X |   | Z | D | B |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  | X |   | X |   | C |   | D |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
+"  | X | X | X |   | Z | F | B |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  |   | C |   |\n"
 "                  +---+---+---+\n"
-"                  | A |   | D |\n"
+"                  | A |   | F |\n"
 "                  +---+---+---+\n"
-"                  | Z | E | B |\n"
+"                  | Z | D | B |\n"
 "                  +---+---+---+\n",
   0
 };

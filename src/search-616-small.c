@@ -182,7 +182,8 @@ generate_progressions (struct fv_app_search_616_t *app, unsigned long long n, lo
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (twomn > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {
@@ -248,7 +249,7 @@ process_threesq_record (void *arg)
         {
           s[2][2] = b[1];
           distance = b[1] - b[0];
-          if (distance > 0)
+          if (b[1] > b[0])
             handle_progression (app, b[1], b[0], b[2],
                                 distance, &s);
         }
@@ -386,11 +387,11 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:16 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited by its use of 64-bit integers.  The default value for PERC is 0.07361202787133798.  Magic squares of type 6:16 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  | X | X | X |   | Z | A | D |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X |   |   |   | C |   |   |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
-"  | X |   | X |   | E |   | B |   Z is a square that shakes out.\n"
+"  | X | X | X |   | Z | A | F |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  | X |   |   |   | C |   |   |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
+"  | X |   | X |   | D |   | B |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };

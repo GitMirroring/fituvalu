@@ -163,7 +163,8 @@ generate_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t (*s)[3][3]
           mpz_sub (lo, lo, twomn);
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
-          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -401,10 +402,10 @@ argp =
   "Find 3x3 magic squares of the type 6:4 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program generates magic squares with at most two numbers being negative.  Magic squares of type 6:4 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X |   |   |   | Z |   |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X | X |   | A | B | C |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
-"  | X |   | X |   | D |   | E |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X | X | X |   | A | B | C |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X |   | X |   | E |   | D |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };
@@ -431,7 +432,7 @@ the point of this is to identify information that can help us get more 6:4s.  we
   +---+---+---+   +---+---+---+
   | X | X | X |   | A | B | C |
   +---+---+---+   +---+---+---+
-  | X |   | X |   | D |   | E |
+  | X |   | X |   | E |   | D |
   +---+---+---+   +---+---+---+
 
 

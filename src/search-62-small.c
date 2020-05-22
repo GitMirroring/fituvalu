@@ -154,14 +154,11 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
             }
         }
 
-      if (distance > i)
-        break;
-
       iroot = iroot - 1;
       i = i - iroot;
       i = i - iroot;
       i = i - 1;
-      if (i == 0)
+      if (distance > i)
         break;
     }
 }
@@ -197,7 +194,7 @@ generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, lon
           hi = n;
           hi = hi + twomn;
       
-          if (n > 1)
+          if (twomn > 0)
             handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
@@ -264,8 +261,9 @@ process_threesq_record (void *arg)
         {
           s[0][2] = b[1];
           distance = b[1] - b[0];
-          handle_progression (app, b[1], b[0], b[2],
-                              distance, &s);
+          if (b[1] > b[0])
+            handle_progression (app, b[1], b[0], b[2],
+                                distance, &s);
         }
     }
 

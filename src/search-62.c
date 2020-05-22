@@ -154,13 +154,12 @@ generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
             }
         }
 
-      if (mpz_cmp (distance, i) > 0)
-        break;
       mpz_sub_ui (iroot, iroot, 1);
       mpz_sub (i, i, iroot);
       mpz_sub (i, i, iroot);
       mpz_sub_ui (i, i, 1);
-      if (mpz_cmp_ui (i, 0) <= 0)
+
+      if (mpz_cmp (distance, i) > 0)
         break;
     }
   mpz_clears (i, iroot, j, sum, NULL);
@@ -198,7 +197,8 @@ generate_progressions (struct fv_app_search_62_t *app, mpz_t n, mpz_t (*s)[3][3]
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
       
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -437,11 +437,11 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:2 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.06958109969935836.  Magic squares of type 6:2 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  |   | X | X |   |   | Z | B |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X |   | X |   | C |   | E |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
-"  | X | X |   |   | D | A |   |   Z is a square that shakes out.\n"
+"  |   | X | X |   |   | F | B |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X |   | X |   | C |   | D |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X | X |   |   | E | A |   |   F is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };
@@ -466,11 +466,11 @@ main (int argc, char **argv)
 the point of this is to identify information that can help us get more 6:2s.  we want to be able to predict 'center' values (the B values) for 6:2 magic squares.
 
   +---+---+---+   +---+---+---+
-  |   | X | X |   |   | Z | B |
+  |   | X | X |   |   | F | B |
   +---+---+---+   +---+---+---+
-  | X |   | X |   | C |   | E |
+  | X |   | X |   | C |   | D |
   +---+---+---+   +---+---+---+
-  | X | X |   |   | D | A |   |
+  | X | X |   |   | E | A |   |
   +---+---+---+   +---+---+---+
 
 we identified which B values lead to magic squares with 6 perfect squares in the 6:2 configuration, and then we check for patterns that best fit that data.

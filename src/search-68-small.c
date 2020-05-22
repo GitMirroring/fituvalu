@@ -242,7 +242,8 @@ generate_progressions (struct fv_app_search_68_t *app, unsigned long long n, lon
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (twomn > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {
@@ -308,7 +309,7 @@ process_threesq_record (void *arg)
         {
           s[0][2] = b[1];
           distance = b[1] - b[0];
-          if (distance > 0)
+          if (b[1] > b[0])
             handle_progression (app, b[1], b[0], b[2],
                                 distance, &s);
         }
@@ -453,17 +454,17 @@ argp =
   "Find 3x3 magic squares of the type 6:8 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default value for PERC is 0.013159466436615425.  Magic squares of type 6:8 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   | X |   |   |   | B |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X |   |   | A | D |   |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
-"  | X | X | X |   | Z | C | E |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X | X |   |   | A | E |   |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X | X | X |   | Z | C | D |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  |   |   | B |\n"
-"                  +---+---+---+\n"
+"                  +---+---+---+  (starts iterating F downwards)\n"
 "                  | C | E |   |\n"
 "                  +---+---+---+\n"
-"                  | Z | A | D |\n"
+"                  | Z | A | F |\n"
 "                  +---+---+---+\n",
   0
 };

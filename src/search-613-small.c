@@ -123,14 +123,11 @@ generate_613_type_1 (struct fv_app_search_613_t *app, unsigned long long n, unsi
             }
         }
 
-      if (distance > i)
-        break;
-
       iroot = iroot - 1;
       i = i - iroot;
       i = i - iroot;
       i = i - 1;
-      if (i == 0)
+      if (distance > i)
         break;
     }
 }
@@ -171,7 +168,8 @@ generate_progressions (struct fv_app_search_613_t *app, unsigned long long n, lo
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
+          if (twomn > 0)
+            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
       if (i == 1)
         {
@@ -239,7 +237,7 @@ process_threesq_record (void *arg)
           distance = b[1] - b[0];
           sum = b[1] * 3;
           sum_minus_middle = sum - b[1];
-          if (distance > 0)
+          if (b[1] > b[0])
             handle_progression (app, b[1], b[0], b[2],
                                 distance, sum, sum_minus_middle, &s);
         }
@@ -373,11 +371,11 @@ argp =
   options, parse_opt, "[FILE]",
   "Find 3x3 magic squares of the type 6:13 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  Magic squares of type 6:13 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  |   | X | X |   |   | Z | A |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X |   |   | E | B |   |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
-"  | X |   | X |   | C |   | D |   Z is a square that shakes out.\n"
+"  |   | X | X |   |   | F | A |   A,B,C is a three square progression where\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X | X |   |   | D | B |   |   downwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X |   | X |   | C |   | E |   F is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };

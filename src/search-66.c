@@ -209,7 +209,8 @@ generate_progressions (struct fv_app_search_66_t *app, mpz_t n, mpz_t (*s)[3][3]
           mpz_sub (lo, lo, twomn);
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (mpz_cmp_ui (i, 1) == 0)
         {
@@ -448,10 +449,10 @@ argp =
   "Find 3x3 magic squares of the type 6:6 given a FILE containing bottom right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.040213606482060736.  Magic squares of type 6:6 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X |   |   |   | A |   |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X | X | X |   | C | Z | E |   downwards checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below D.\n"
-"  |   | X | X |   |   | D | B |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  | X | X | X |   | C | Z | D |   downwards checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
+"  |   | X | X |   |   | F | B |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
   0
 };
@@ -478,9 +479,9 @@ the point of this is to identify information that can help us get more 6:6s.  we
   +---+---+---+   +---+---+---+
   |   | X |   |   |   | A |   |
   +---+---+---+   +---+---+---+
-  | X | X | X |   | C | Z | E |
+  | X | X | X |   | C | Z | D |
   +---+---+---+   +---+---+---+
-  |   | X | X |   |   | D | B |
+  |   | X | X |   |   | F | B |
   +---+---+---+   +---+---+---+
 
 we identified which B values lead to magic squares with 6 perfect squares in the 6:6 configuration, and then here we check for patterns that best fit that data.

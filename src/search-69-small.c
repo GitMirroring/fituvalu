@@ -260,7 +260,8 @@ generate_progressions (struct fv_app_search_69_t *app, unsigned long long n, lon
           hi = n;
           hi = hi + twomn;
       
-          handle_progression (app, n, lo, hi, twomn, s);
+          if (twomn > 0)
+            handle_progression (app, n, lo, hi, twomn, s);
         }
       if (i == 1)
         {
@@ -326,7 +327,7 @@ process_threesq_record (void *arg)
         {
           s[0][2] = b[1];
           distance = b[1] - b[0];
-          if (distance > 0)
+          if (b[1] > b[0])
             handle_progression (app, b[1], b[0], b[2],
                                 distance, &s);
         }
@@ -471,17 +472,17 @@ argp =
   "Find 3x3 magic squares of the type 6:9 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  The default value for PERC is 0.006751823647016226.  Magic squares of type 6:9 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   | X |   |   |   | B |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating D\n"
-"  | X |   | X |   | A |   | D |   downwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A below D.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
+"  | X |   | X |   | A |   | F |   downwards, checking for a new square E at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below f.\n"
 "  | X | X | X |   | E | C | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  |   |   | B |\n"
+"                  +---+---+---+  (starts iterating E downwards)\n"
+"                  | C |   | D |\n"
 "                  +---+---+---+\n"
-"                  | C |   | E |\n"
-"                  +---+---+---+\n"
-"                  | D | A | Z |\n"
+"                  | E | A | Z |\n"
 "                  +---+---+---+\n",
   0
 };
