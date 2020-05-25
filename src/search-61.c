@@ -198,7 +198,7 @@ quick_generate_61_type_1 (struct fv_app_search_61_t *app, mpz_t n, mpz_t lo, mpz
 static void
 handle_progression (struct fv_app_search_61_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
 {
-  if (app->quick)
+  if (app->quick == 1)
     quick_generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
   else
     generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);

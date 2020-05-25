@@ -67,12 +67,12 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 static void
 generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long int (*s)[3][3])
 {
-  unsigned long long int i, iroot, j, sum;
+  unsigned long long int i, iroot, j, sum, limit;
 
-  //we start at sum counting down, and checking downwards for squares
-  i = hi * app->mult;
+  limit = hi * app->mult;
 
-  iroot = sqrtl (i);
+  iroot = sqrtl (distance);
+  iroot++;
   i = iroot * iroot;
 
   (*s)[1][0] = hi;
@@ -88,77 +88,65 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
 
   while (1)
     {
-
       j = i - distance;
 
-      if (j < 0)
-        break;
-      if ((*s)[2][1] != j)
+      int odd = 0;
+      int dup = 0;
+
+      (*s)[1][2] = j;
+      (*s)[2][0] = i;
+
+      (*s)[0][1] = (*s)[2][0] + distance;
+
+      if ((*s)[2][1] > (*s)[0][1])
         {
-          int odd = 0;
-          (*s)[1][2] = j;
-          (*s)[2][0] = i;
-          (*s)[0][1] = (*s)[2][0] + distance;
-
-          if ((*s)[2][1] > (*s)[0][1])
-            {
-              sum = (*s)[2][1] - (*s)[0][1];
-              odd = sum & 0x1;
-              if (!odd)
-                {
-                  sum = sum / 2;
-                  (*s)[1][1] = (*s)[0][1] + sum;
-                }
-            }
-          else
-            {
-              sum = (*s)[0][1] - (*s)[2][1];
-              odd = sum & 0x1;
-              if (!odd)
-                {
-                  sum = sum / 2;
-                  (*s)[1][1] = (*s)[2][1] + sum;
-                }
-            }
-
+          sum = (*s)[2][1] - (*s)[0][1];
+          odd = sum & 0x1;
           if (!odd)
             {
-              sum = (*s)[1][1] * 3;
-
-              (*s)[0][0] = sum - (*s)[0][1];
-              (*s)[0][0] = (*s)[0][0] - (*s)[0][2];
-
-              (*s)[2][2] = sum - (*s)[2][1];
-              (*s)[2][2] = (*s)[2][2] - (*s)[2][0];
-
-              //check for dups
-              int dup = 0;
-              if ((*s)[1][1] == (*s)[0][0])
-                dup = 1;
-              if (!dup)
-                {
-                  if (small_is_square ((*s)[1][2]) && small_is_square ((*s)[0][1]))
-                    {
-                      pthread_mutex_lock (&display_lock);
-                      fprintf (app->out,
-                               "%llu, %llu, %llu, "
-                               "%llu, %llu, %llu, "
-                               "%llu, %llu, %llu, \n",
-                               (*s)[0][0], (*s)[0][1], (*s)[0][2],
-                               (*s)[1][0], (*s)[1][1], (*s)[1][2],
-                               (*s)[2][0], (*s)[2][1], (*s)[2][2]);
-                      fflush (app->out);
-                      pthread_mutex_unlock (&display_lock);
-                    }
-                }
+              sum = sum / 2;
+              (*s)[1][1] = (*s)[0][1] + sum;
+            }
+        }
+      else
+        {
+          sum = (*s)[0][1] - (*s)[2][1];
+          odd = sum & 0x1;
+          if (!odd)
+            {
+              sum = sum / 2;
+              (*s)[1][1] = (*s)[2][1] + sum;
             }
         }
 
-      iroot = iroot - 1;
-      i = i - iroot;
-      i = i - iroot;
-      i = i - 1;
-      if (distance > i)
+      if (!odd && (*s)[1][1] != (*s)[0][2] &&
+          small_is_square ((*s)[1][2]) &&
+          small_is_square ((*s)[0][1]))
+        {
+          sum = (*s)[1][1] * 3;
+
+          (*s)[0][0] = sum - (*s)[0][1] - (*s)[0][2];
+
+          (*s)[2][2] = sum - (*s)[2][1] - (*s)[2][0];
+
+          pthread_mutex_lock (&display_lock);
+          fprintf (app->out,
+                   "%llu, %llu, %llu, "
+                   "%llu, %llu, %llu, "
+                   "%llu, %llu, %llu, \n",
+                   (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                   (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                   (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+          fflush (app->out);
+          pthread_mutex_unlock (&display_lock);
+        }
+
+      i = i + iroot;
+      i = i + iroot;
+      i++;
+      iroot++;
+
+      if (i > limit)
         break;
     }
 }
