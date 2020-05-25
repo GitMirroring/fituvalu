@@ -424,7 +424,7 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X | X |   |   | F | B |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
-"  | X |   | X |   | C |   | D |   downwards, checking for a new square D at a\n"
+"  | X |   | X |   | C |   | D |   upwards, checking for a new square D at a\n"
 "  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
 "  | X | X |   |   | E | A |   |   F is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",
