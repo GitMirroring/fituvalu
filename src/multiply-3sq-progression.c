@@ -27,8 +27,10 @@ struct fv_app_multiply_progression_t
   mpz_t max_tries;
   void (*display_tuple) (mpz_t s[3], FILE *out);
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
+  int skip_first;
 };
 
+#define OPT_NO_SHOW_FIRST -316
 static void
 multiply_three_square_progression (struct fv_app_multiply_progression_t *app, mpq_t *a)
 {
@@ -55,7 +57,8 @@ fituvalu_multiply_progression (struct fv_app_multiply_progression_t *app, FILE *
   read = app->read_tuple (stream, ar, &line, &len);
   if (read != -1)
     {
-      app->display_tuple (ar, out);
+      if (app->skip_first == 0)
+        app->display_tuple (ar, out);
       while (1)
         {
           for (int i = 0; i < 3; i++)
@@ -94,6 +97,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_multiply_progression_t *app = (struct fv_app_multiply_progression_t *) state->input;
   switch (key)
     {
+    case OPT_NO_SHOW_FIRST:
+      app->skip_first = 1;
+      break;
     case 'i':
       app->read_tuple = binary_read_three_numbers_from_stream;
       break;
@@ -126,6 +132,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "no-show-first", OPT_NO_SHOW_FIRST, 0, 0, "Skip the starting progression"},
   { 0 }
 };
 
