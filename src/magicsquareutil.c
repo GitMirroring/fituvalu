@@ -3151,6 +3151,16 @@ map_from_bremner (int num_squares, int type)
 }
 
 int
+get_last_three_digits (mpz_t n)
+{
+  mpz_t r;
+  mpz_init (r);
+  int ret = mpz_mod_ui (r, n, 1000);
+  mpz_clear (r);
+  return ret;
+}
+
+int
 get_last_digit (mpz_t n)
 {
   mpz_t r;
@@ -4314,4 +4324,17 @@ square_get_subtype (mpz_t (*r)[3][3], int num_squares, int type)
       break;
     }
   return 0;
+}
+
+double
+mpz_divide (mpz_t numerator, mpz_t denominator)
+{
+  mpf_t n, d, r;
+  mpf_inits (n, d, r, NULL);
+  mpf_set_z (n, numerator);
+  mpf_set_z (d, denominator);
+  mpf_div (r, n, d);
+  double retval = mpf_get_d (r);
+  mpf_clears (n, d, r, NULL);
+  return retval;
 }

@@ -35,6 +35,7 @@ struct fv_app_search_64_t
   int chance_of_seven;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
+  int quick;
 };
 
 struct thread_data_t
@@ -63,83 +64,165 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_64_type_1 (struct fv_app_search_64_t *app, mpz_t sum, mpz_t sum_minus_middle, mpz_t lo, mpz_t hi, mpz_t d, mpz_t e, mpz_t (*s)[3][3])
+quick_generate_64_type_1 (struct fv_app_search_64_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
 {
-  mpz_set ((*s)[1][0], lo);
-  mpz_set ((*s)[1][2], hi);
+// +---+---+---+
+// |   | Z |   |
+// +---+---+---+
+// | A | B | C |
+// +---+---+---+
+// | E |   | D |
+// +---+---+---+
 
-  mpz_set ((*s)[2][0], d);
-  mpz_set ((*s)[2][2], e);
+  mpz_t i, j, iroot, twoiroot, limit;
+  mpz_inits (i, j, iroot, twoiroot, limit, NULL);
 
-  mpz_sub ((*s)[2][1], sum, (*s)[2][0]);
-  mpz_sub ((*s)[2][1], (*s)[2][1], (*s)[2][2]);
-
-  mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
-
-  if (mpz_perfect_square_p ((*s)[0][1]))
-    {
-      mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
-      mpz_sub ((*s)[0][2], sum_minus_middle, (*s)[2][0]);
-
-      int dup = 0;
-      if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
-        dup = 1;
-      else if (mpz_cmp ((*s)[1][1], (*s)[0][2]) == 0)
-        dup = 1;
-      else if (app->chance_of_seven &&
-               mpz_cmp_ui ((*s)[0][0], 0) < 0 &&
-               mpz_cmp_ui ((*s)[0][2], 0) < 0 &&
-               mpz_cmp_ui ((*s)[2][1], 0) < 0)
-        dup = 1;
-
-      if (!dup)
-        {
-          pthread_mutex_lock (&display_lock);
-          app->display_square (*s, app->out);
-          fflush (app->out);
-          pthread_mutex_unlock (&display_lock);
-        }
-    }
-}
-
-static void
-handle_progression (struct fv_app_search_64_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
-{
-  mpz_t i, j, iroot;
-  mpz_inits (i, j, iroot, NULL);
-
-  mpz_sqrt (iroot, sum);
+  mpz_sqrt (iroot, distance);
+  mpz_add_ui (iroot, iroot, 1);
   mpz_mul (i, iroot, iroot);
 
-  //iterate from sum downwards, checking downwards for another square
-  //we start at sum because we want at most two negative numbers
-  //three negatives means we can't find a seven
-  //well, we're still hitting negatives, so we do an extra check
-  //can we pick a better starting point for i to avoid this?
+  mpz_cdiv_q_ui (limit, sum, 2);
+
   while (1)
     {
       mpz_sub (j, i, distance);
 
       if (mpz_perfect_square_p (j))
-        generate_64_type_1 (app, sum, sum_minus_middle, lo, hi, i, j, s);
+        {
+          mpz_set ((*s)[1][0], lo);
+          mpz_set ((*s)[1][2], hi);
 
-      if (mpz_cmp (distance, i) > 0)
+          mpz_set ((*s)[2][0], i);
+          mpz_set ((*s)[2][2], j);
+
+          mpz_sub ((*s)[2][1], sum, (*s)[2][0]);
+          mpz_sub ((*s)[2][1], (*s)[2][1], (*s)[2][2]);
+
+          mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
+
+          if (mpz_perfect_square_p ((*s)[0][1]))
+            {
+              mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
+              mpz_sub ((*s)[0][2], sum_minus_middle, (*s)[2][0]);
+
+              int dup = 0;
+              if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0 ||
+                  mpz_cmp ((*s)[1][1], (*s)[0][2]) == 0 ||
+                  (app->chance_of_seven &&
+                   mpz_sgn ((*s)[0][0]) < 0 &&
+                   mpz_sgn ((*s)[0][2]) < 0 &&
+                   mpz_sgn ((*s)[2][1]) < 0))
+                dup = 1;
+
+              if (!dup)
+                {
+                  pthread_mutex_lock (&display_lock);
+                  app->display_square (*s, app->out);
+                  fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
+                }
+            }
+        }
+
+      if (mpz_cmp (i, limit) > 0)
         break;
 
-      mpz_sub_ui (iroot, iroot, 1);
-      mpz_sub (i, i, iroot);
-      mpz_sub (i, i, iroot);
-      mpz_sub_ui (i, i, 1);
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
     }
 
-  mpz_clears (i, j, iroot, NULL);
+  mpz_clears (i, j, iroot, twoiroot, limit, NULL);
+}
+
+static void
+generate_64_type_1 (struct fv_app_search_64_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
+{
+// +---+---+---+
+// |   | Z |   |
+// +---+---+---+
+// | A | B | C |
+// +---+---+---+
+// | E |   | D |
+// +---+---+---+
+
+  mpz_t i, j, iroot, twoiroot;
+  mpz_inits (i, j, iroot, twoiroot, NULL);
+
+  mpz_sqrt (iroot, distance);
+  mpz_add_ui (iroot, iroot, 1);
+  mpz_mul (i, iroot, iroot);
+
+
+  while (1)
+    {
+      mpz_sub (j, i, distance);
+
+      if (mpz_perfect_square_p (j))
+        {
+          mpz_set ((*s)[1][0], lo);
+          mpz_set ((*s)[1][2], hi);
+
+          mpz_set ((*s)[2][0], i);
+          mpz_set ((*s)[2][2], j);
+
+          mpz_sub ((*s)[2][1], sum, (*s)[2][0]);
+          mpz_sub ((*s)[2][1], (*s)[2][1], (*s)[2][2]);
+
+          mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
+
+          if (mpz_perfect_square_p ((*s)[0][1]))
+            {
+              mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
+              mpz_sub ((*s)[0][2], sum_minus_middle, (*s)[2][0]);
+
+              int dup = 0;
+              if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0 ||
+                  mpz_cmp ((*s)[1][1], (*s)[0][2]) == 0 ||
+                  (app->chance_of_seven &&
+                   mpz_sgn ((*s)[0][0]) < 0 &&
+                   mpz_sgn ((*s)[0][2]) < 0 &&
+                   mpz_sgn ((*s)[2][1]) < 0))
+                dup = 1;
+
+              if (!dup)
+                {
+                  pthread_mutex_lock (&display_lock);
+                  app->display_square (*s, app->out);
+                  fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
+                }
+            }
+        }
+
+      if (mpz_cmp (i, sum) > 0)
+        break;
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
+    }
+
+  mpz_clears (i, j, iroot, twoiroot, NULL);
+}
+
+static void
+handle_progression (struct fv_app_search_64_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
+{
+  if (app->quick)
+    quick_generate_64_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
+  else
+    generate_64_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
+
 }
 
 static void
 generate_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
-  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, NULL);
+  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot;
+  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot, NULL);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -166,18 +249,13 @@ generate_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t (*s)[3][3]
           if (mpz_cmp_ui (twomn, 0) > 0)
             handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
     }
-  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, NULL);
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot, NULL);
   return;
 }
 
@@ -308,7 +386,7 @@ process_threesq_record (void *arg)
           mpz_set (s[1][1], b[1]);
           mpz_sub (distance, b[1], b[0]);
           mpz_mul_ui (sum, b[1], 3);
-          mpz_sub (sum_minus_middle, sum, b[1]);
+          mpz_mul_ui (sum_minus_middle, b[1], 2);
           if (mpz_cmp_ui (distance, 0) > 0)
             handle_progression (app, b[1], b[0], b[2],
                                 distance, sum, sum_minus_middle, &s);
@@ -349,6 +427,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_64_t *app = (struct fv_app_search_64_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -392,6 +473,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "allow-three-negatives", 'N', 0, OPTION_HIDDEN, "Allow squares with three negative numbers"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 
@@ -403,7 +485,7 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X |   |   |   | Z |   |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
-"  | X | X | X |   | A | B | C |   downwards, checking for a new square D at a\n"
+"  | X | X | X |   | A | B | C |   upwards, checking for a new square D at a\n"
 "  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
 "  | X |   | X |   | E |   | D |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",

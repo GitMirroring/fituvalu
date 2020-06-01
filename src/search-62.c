@@ -68,8 +68,8 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 static void
 generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, j, sum, limit;
-  mpz_inits (i, iroot, j, sum, limit, NULL);
+  mpz_t i, iroot, j, sum, limit, twoiroot;
+  mpz_inits (i, iroot, j, sum, limit, twoiroot, NULL);
 
   mpz_mul_ui (limit, hi, app->mult);
 
@@ -139,15 +139,15 @@ generate_62_type_1 (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
           pthread_mutex_unlock (&display_lock);
         }
 
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
 
       if (mpz_cmp (i, limit) > 0)
         break;
     }
-  mpz_clears (i, iroot, j, sum, limit, NULL);
+  mpz_clears (i, iroot, j, sum, limit, twoiroot, NULL);
 }
 
 static void
@@ -159,8 +159,8 @@ handle_progression (struct fv_app_search_62_t *app, mpz_t n, mpz_t lo, mpz_t hi,
 static void
 generate_progressions (struct fv_app_search_62_t *app, mpz_t n, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi;
-  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
+  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
+  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -185,18 +185,13 @@ generate_progressions (struct fv_app_search_62_t *app, mpz_t n, mpz_t (*s)[3][3]
           if (mpz_cmp_ui (twomn, 0) > 0)
             handle_progression (app, n, lo, hi, twomn, s);
         }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
     }
-  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
   return;
 }
 

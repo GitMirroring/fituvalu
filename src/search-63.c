@@ -99,8 +99,8 @@ handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs,
 static void
 generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **recs, int *num_recs)
 {
-  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn;
-  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, NULL);
+  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, twoiroot;
+  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, twoiroot, NULL);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -148,19 +148,14 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
                 handle_progressions (app, n, *recs, *num_recs, 3, arr);
             }
         }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
     }
   free (arr);
-  mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, NULL);
+  mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, twoiroot, NULL);
   return;
 }
 

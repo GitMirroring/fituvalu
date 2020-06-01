@@ -62,15 +62,84 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
+generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
 {
-
-  unsigned long long i, iroot, j, distance2;
+  unsigned long long i, iroot, j, distance2, limit, twoiroot;
 
   distance2 = distance * 2;
 
-  i = sum;
+  limit = sum;
 
+  iroot = sqrtl (distance2);
+  iroot++;
+  i = iroot * iroot;
+
+// +---+---+---+
+// |   |   | C |
+// +---+---+---+
+// |   | B | D |
+// +---+---+---+
+// | A | E |   |
+// +---+---+---+
+
+  (*s)[0][2] = hi;
+  (*s)[2][0] = lo;
+
+  while (1)
+    {
+      j = i - distance2;
+
+      (*s)[2][1] = i;
+      (*s)[1][2] = j;
+
+      (*s)[0][0] = (*s)[1][2] + distance;
+
+      (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+      (*s)[1][0] = sum_minus_middle - (*s)[1][2];
+      (*s)[2][2] = sum_minus_middle - (*s)[0][0];
+
+        {
+          int dup = 0;
+          //check for dups
+          if ((*s)[1][1] == (*s)[1][2] ||
+              (*s)[1][1] == (*s)[2][2])
+            dup = 1;
+          if (!dup &&
+              small_is_square (j) &&
+              small_is_square ((*s)[2][2]))
+            {
+              pthread_mutex_lock (&display_lock);
+              fprintf (app->out,
+                       "%llu, %lld, %llu, "
+                       "%llu, %llu, %llu, "
+                       "%llu, %llu, %llu, \n",
+                       (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                       (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                       (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+
+        }
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+      if (i > limit)
+        break;
+    }
+}
+
+static void
+quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
+{
+  unsigned long long i, iroot, j, distance2, limit, twoiroot;
+
+  distance2 = distance * 2;
+
+  limit = sum;
+
+  i = (*s)[1][1] * 2;
   iroot = sqrtl (i);
   i = iroot * iroot;
 
@@ -121,99 +190,28 @@ generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsign
             }
 
         }
-      iroot = iroot - 1;
-      i = i - iroot;
-      i = i - iroot;
-      i = i - 1;
-      if (distance2 > i)
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+      if (i > limit)
         break;
     }
 }
 
 static void
-quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
-{
-
-  unsigned long long i, iroot, j, distance2, limit;
-
-  distance2 = distance * 2;
-
-  i = sum;
-
-  iroot = sqrtl (i);
-  i = iroot * iroot;
-
-// +---+---+---+
-// |   |   | C |
-// +---+---+---+
-// |   | B | D |
-// +---+---+---+
-// | A | E |   |
-// +---+---+---+
-
-  (*s)[0][2] = hi;
-  (*s)[2][0] = lo;
-
-  limit = n * 2;
-
-  while (1)
-    {
-      j = i - distance2;
-
-      (*s)[2][1] = i;
-      (*s)[1][2] = j;
-
-      (*s)[0][0] = (*s)[1][2] + distance;
-
-      (*s)[0][1] = sum_minus_middle - (*s)[2][1];
-      (*s)[1][0] = sum_minus_middle - (*s)[1][2];
-      (*s)[2][2] = sum_minus_middle - (*s)[0][0];
-
-        {
-          int dup = 0;
-          //check for dups
-          if ((*s)[1][1] == (*s)[1][2] ||
-              (*s)[1][1] == (*s)[2][2])
-            dup = 1;
-          if (!dup &&
-              small_is_square (j) &&
-              small_is_square ((*s)[2][2]))
-            {
-              pthread_mutex_lock (&display_lock);
-              fprintf (app->out,
-                       "%llu, %lld, %llu, "
-                       "%llu, %llu, %llu, "
-                       "%llu, %llu, %llu, \n",
-                       (*s)[0][0], (*s)[0][1], (*s)[0][2],
-                       (*s)[1][0], (*s)[1][1], (*s)[1][2],
-                       (*s)[2][0], (*s)[2][1], (*s)[2][2]);
-              fflush (app->out);
-              pthread_mutex_unlock (&display_lock);
-            }
-
-        }
-      iroot = iroot - 1;
-      i = i - iroot;
-      i = i - iroot;
-      i = i - 1;
-      if (i < limit)
-        break;
-    }
-}
-
-static void
-handle_progression (struct fv_app_search_61_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
+handle_progression (struct fv_app_search_61_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
   if (app->quick)
-    quick_generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
+    quick_generate_61_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
   else
-    generate_61_type_1 (app, n, lo, hi, distance, sum, sum_minus_middle, s);
+    generate_61_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
 }
 
 static void
 generate_progressions (struct fv_app_search_61_t *app, unsigned long long n, long long (*s)[3][3])
 {
-  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot;
 
   sum = n * 3;
   sum_minus_middle = sum - n;
@@ -232,24 +230,17 @@ generate_progressions (struct fv_app_search_61_t *app, unsigned long long n, lon
           nn = sqrtl (diff);
           mn = iroot * nn;
           twomn = mn * 2;
-          lo = n;
-          lo = lo - twomn;
-          hi = n;
-          hi = hi + twomn;
+          lo = n - twomn;
+          hi = n + twomn;
       
           if (twomn > 0)
-            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
+            handle_progression (app, lo, hi, twomn, sum, sum_minus_middle, s);
         }
-      if (i == 1)
-        {
-          i = 4;
-          iroot = 2;
-          continue;
-        }
-      i = i + iroot;
-      i = i + iroot;
-      i = i + 1;
-      iroot = iroot + 1;
+
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
     }
   return;
 }
@@ -307,7 +298,7 @@ process_threesq_record (void *arg)
           sum = b[1] * 3;
           sum_minus_middle = sum - b[1];
           if (distance > 0)
-            handle_progression (app, b[1], b[0], b[2],
+            handle_progression (app, b[0], b[2],
                                 distance, sum, sum_minus_middle, &s);
         }
     }
@@ -440,7 +431,7 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  |   |   | X |   |   |   | C |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
-"  |   | X | X |   |   | B | D |   downwards, checking for a new square D at a\n"
+"  |   | X | X |   |   | B | D |   upwards, checking for a new square D at a\n"
 "  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
 "  | X | X | X |   | A | F | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",

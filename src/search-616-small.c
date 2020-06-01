@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -65,16 +65,16 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
+generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  unsigned long long i, iroot, j, distance2, sum_minus_middle;
-  long long int neglimit;
+  unsigned long long i, iroot, j, distance2, sum_minus_middle, twoiroot, limit;
 
   distance2 = distance * 2;
 
-  i = hi * app->mult;
+  limit = hi * app->mult;
 
-  iroot = sqrtl (i);
+  iroot = sqrtl (distance2);
+  iroot++;
   i = iroot * iroot;
 
   (*s)[1][0] = hi;
@@ -90,76 +90,62 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long n, unsi
 
   while (1)
     {
-      if (i & 1)
+      (*s)[0][2] = i;
+
+      j = i - distance2;
+
+      if (small_is_square (j))
         {
-          (*s)[0][2] = i;
+          (*s)[2][0] = j;
+          (*s)[1][1] = (*s)[2][0] + distance;
+          sum_minus_middle = (*s)[1][1] * 2;
 
-          j = i - distance2;
+          (*s)[0][0] = sum_minus_middle - (*s)[2][2];
+          (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+          (*s)[2][1] = sum_minus_middle - (*s)[0][1];
 
-          if (small_is_square (j))
+          //check for dups
+          int dup = 0;
+          if ((*s)[1][1] == (*s)[0][2] ||
+              (*s)[1][1] == (*s)[0][0])
+            dup = 1;
+          if (!dup)
             {
-              (*s)[2][0] = j;
-              (*s)[1][1] = (*s)[2][0] + distance;
-              neglimit = (*s)[1][1] * -1;
-              sum_minus_middle = (*s)[1][1] * 2;
-
-              (*s)[0][0] = sum_minus_middle - (*s)[2][2];
-              (*s)[1][2] = sum_minus_middle - (*s)[1][0];
-
-              if ((*s)[1][2] < neglimit)
-                break;
-              (*s)[2][1] = sum_minus_middle - (*s)[0][1];
-              //check for dups
-              int dup = 0;
-              if ((*s)[1][1] == (*s)[0][2])
-                dup = 1;
-              else if ((*s)[1][1] == (*s)[0][0])
-                dup = 1;
-              if (!dup)
+              if (small_is_square ((*s)[0][0]))
                 {
-                  if (small_is_square ((*s)[0][0]))
-                    {
-                      pthread_mutex_lock (&display_lock);
-                      fprintf (app->out,
-                               "%llu, %llu, %llu, "
-                               "%llu, %llu, %lld, "
-                               "%llu, %llu, %llu, \n",
-                               (*s)[0][0], (*s)[0][1], (*s)[0][2],
-                               (*s)[1][0], (*s)[1][1], (*s)[1][2],
-                               (*s)[2][0], (*s)[2][1], (*s)[2][2]);
-                      fflush (app->out);
-                      pthread_mutex_unlock (&display_lock);
-                    }
+                  pthread_mutex_lock (&display_lock);
+                  fprintf (app->out,
+                           "%llu, %llu, %llu, "
+                           "%llu, %llu, %lld, "
+                           "%llu, %llu, %llu, \n",
+                           (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                           (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                           (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+                  fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
                 }
             }
         }
 
-
-      if (distance2 > i)
-        break;
-      iroot = iroot - 1;
-      i = i - iroot;
-      i = i - iroot;
-      i = i - 1;
-      if (i == 0)
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+      if (i > limit)
         break;
     }
 }
 
 static void
-handle_progression (struct fv_app_search_616_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
+handle_progression (struct fv_app_search_616_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  generate_616_type_1 (app, n, lo, hi, distance, s);
+  generate_616_type_1 (app, lo, hi, distance, s);
 }
 
 static void
 generate_progressions (struct fv_app_search_616_t *app, unsigned long long n, long long (*s)[3][3])
 {
-  int ld = n % 10;
-  if (ld != 1 && ld != 5 && ld != 9)
-    return;
-
-  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, twoiroot;
 
   limit = n / 2;
   i = 1;
@@ -177,24 +163,17 @@ generate_progressions (struct fv_app_search_616_t *app, unsigned long long n, lo
           nn = sqrtl (diff);
           mn = mm * nn;
           twomn = mn * 2;
-          lo = n;
-          lo = lo - twomn;
-          hi = n;
-          hi = hi + twomn;
+          lo = n - twomn;
+          hi = n + twomn;
       
           if (twomn > 0)
-            handle_progression (app, n, lo, hi, twomn, s);
+            handle_progression (app, lo, hi, twomn, s);
         }
-      if (i == 1)
-        {
-          i = 4;
-          iroot = 2;
-          continue;
-        }
-      i = i + iroot;
-      i = i + iroot;
-      i = i + 1;
-      iroot = iroot + 1;
+
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
     }
   return;
 }
@@ -250,8 +229,7 @@ process_threesq_record (void *arg)
           s[2][2] = b[1];
           distance = b[1] - b[0];
           if (b[1] > b[0])
-            handle_progression (app, b[1], b[0], b[2],
-                                distance, &s);
+            handle_progression (app, b[0], b[2], distance, &s);
         }
     }
 
@@ -389,7 +367,7 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  | X | X | X |   | Z | A | F |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
-"  | X |   |   |   | C |   |   |   downwards, checking for a new square D at a\n"
+"  | X |   |   |   | C |   |   |   upwards, checking for a new square D at a\n"
 "  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
 "  | X |   | X |   | D |   | B |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n",

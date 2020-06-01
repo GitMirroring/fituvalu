@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -38,6 +38,7 @@ struct fv_app_search_615_t
   int mult;
   int threesq;
   int subtype;
+  int quick;
 };
 
 struct thread_data_t
@@ -66,7 +67,7 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_615_type_1 (struct fv_app_search_615_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, long long int (*s)[3][3])
+generate_615_type_1 (struct fv_app_search_615_t *app, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, long long int (*s)[3][3])
 {
   unsigned long long int sum;
 
@@ -107,9 +108,8 @@ generate_615_type_1 (struct fv_app_search_615_t *app, unsigned long long n, unsi
 
   //check for dups
   int dup = 0;
-  if ((*s)[2][1] == (*s)[1][2])
-    dup = 1;
-  else if ((*s)[1][1] == (*s)[0][0])
+  if ((*s)[2][1] == (*s)[1][2] ||
+      (*s)[1][1] == (*s)[0][0])
     dup = 1;
   else
     {
@@ -136,7 +136,7 @@ generate_615_type_1 (struct fv_app_search_615_t *app, unsigned long long n, unsi
 }
 
 static void
-generate_615_type_2 (struct fv_app_search_615_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, long long int (*s)[3][3])
+generate_615_type_2 (struct fv_app_search_615_t *app, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long distance, long long int (*s)[3][3])
 {
   unsigned long long int sum;
 
@@ -177,9 +177,8 @@ generate_615_type_2 (struct fv_app_search_615_t *app, unsigned long long n, unsi
 
   //check for dups
   int dup = 0;
-  if ((*s)[2][1] == (*s)[1][2])
-    dup = 1;
-  else if ((*s)[1][1] == (*s)[0][0])
+  if ((*s)[2][1] == (*s)[1][2] ||
+      (*s)[1][2] == (*s)[0][2])
     dup = 1;
   else
     {
@@ -206,14 +205,15 @@ generate_615_type_2 (struct fv_app_search_615_t *app, unsigned long long n, unsi
 }
 
 static void
-handle_progression (struct fv_app_search_615_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
+handle_progression (struct fv_app_search_615_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  unsigned long long int i, iroot, j;
+  unsigned long long int i, iroot, j, twoiroot, limit;
 
-  //we start at sum counting down, and checking downwards for squares
-  i = hi * app->mult;
+  //we start at distance counting up, and checking downwards for squares
+  limit = hi * app->mult;
 
-  iroot = sqrtl (i);
+  iroot = sqrtl (distance);
+  iroot++;
   i = iroot * iroot;
 
   while (1)
@@ -222,16 +222,16 @@ handle_progression (struct fv_app_search_615_t *app, unsigned long long n, unsig
       if (small_is_square (j))
         {
           if (app->subtype <= 1)
-            generate_615_type_1 (app, n, lo, hi, i, j, distance, s);
+            generate_615_type_1 (app, lo, hi, i, j, distance, s);
           if (app->subtype == 2 || app->subtype == 0)
-            generate_615_type_2 (app, n, lo, hi, i, j, distance, s);
+            generate_615_type_2 (app, lo, hi, i, j, distance, s);
         }
 
-      iroot = iroot - 1;
-      i = i - iroot;
-      i = i - iroot;
-      i = i - 1;
-      if (distance > i)
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+      if (i > limit)
         break;
     }
 }
@@ -239,10 +239,7 @@ handle_progression (struct fv_app_search_615_t *app, unsigned long long n, unsig
 static void
 generate_progressions (struct fv_app_search_615_t *app, unsigned long long n, long long (*s)[3][3])
 {
-  //int ld = n % 10;
-  //if (ld != 1 && ld != 5 && ld != 9)
-    //return;
-  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
 
   limit = n / 2;
   i = 1;
@@ -259,24 +256,50 @@ generate_progressions (struct fv_app_search_615_t *app, unsigned long long n, lo
           nn = sqrtl (diff);
           mn = iroot * nn;
           twomn = mn * 2;
-          lo = n;
-          lo = lo - twomn;
-          hi = n;
-          hi = hi + twomn;
+          lo = n - twomn;
+          hi = n + twomn;
       
           if (twomn > 0)
-            handle_progression (app, n, lo, hi, twomn, s);
+            handle_progression (app, lo, hi, twomn, s);
         }
-      if (i == 1)
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+    }
+  return;
+}
+
+static void
+quick_generate_progressions (struct fv_app_search_615_t *app, unsigned long long n, long long (*s)[3][3])
+{
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
+
+  limit = n / 3;
+  i = 1;
+  iroot = 1;
+  while (1)
+    {
+      if (i > limit)
+        break;
+
+      diff = n - i;
+
+      if (small_is_square (diff))
         {
-          i = 4;
-          iroot = 2;
-          continue;
+          nn = sqrtl (diff);
+          mn = iroot * nn;
+          twomn = mn * 2;
+          lo = n - twomn;
+          hi = n + twomn;
+      
+          if (twomn > 0)
+            handle_progression (app, lo, hi, twomn, s);
         }
-      i = i + iroot;
-      i = i + iroot;
-      i = i + 1;
-      iroot = iroot + 1;
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
     }
   return;
 }
@@ -332,7 +355,7 @@ process_threesq_record (void *arg)
           s[0][2] = b[1];
           distance = b[1] - b[0];
           if (b[1] > b[0])
-            handle_progression (app, b[1], b[0], b[2],
+            handle_progression (app, b[0], b[2],
                                 distance, &s);
         }
     }
@@ -391,7 +414,10 @@ process_record (void *arg)
       if (n > 1)
         {
           s[0][2] = n;
-          generate_progressions (app, n, &s);
+          if (app->quick)
+            quick_generate_progressions (app, n, &s);
+          else
+            generate_progressions (app, n, &s);
         }
     }
 
@@ -417,6 +443,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case 's':
       app->subtype = atoi (arg);
       if (app->subtype <= 0 || app->subtype > 2)
@@ -466,6 +495,7 @@ options[] =
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 
@@ -477,13 +507,13 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  | X |   | X |   | Z |   | B |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
-"  | X |   | X |   | A |   | F |   downwards, checking for a new square E at a\n"
+"  | X |   | X |   | A |   | F |   upwards, checking for a new square E at a\n"
 "  +---+---+---+   +---+---+---+   distance of B-a below F.\n"
 "  | X | X |   |   | E | C |   |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  | Z |   | B |\n"
-"                  +---+---+---+  (starts iterating E downwards)\n"
+"                  +---+---+---+  (starts iterating F upwards)\n"
 "                  | C |   | D |\n"
 "                  +---+---+---+\n"
 "                  | E | A |   |\n"

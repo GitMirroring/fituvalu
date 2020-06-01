@@ -35,6 +35,7 @@ struct fv_app_search_614_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
   int subtype;
+  int quick;
 };
 
 struct thread_data_t
@@ -63,7 +64,7 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3], int digit)
+generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3])
 {
   // +---+---+---+
   // | E |   | A |
@@ -103,7 +104,7 @@ generate_614_type_1 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
 }
 
 static void
-generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3], int digit)
+generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t lo, mpz_t hi, mpz_t i, mpz_t j, mpz_t sum, mpz_t sum_minus_middle, mpz_t distance, mpz_t (*s)[3][3])
 {
   // +---+---+---+
   // | E |   | C |
@@ -143,16 +144,54 @@ generate_614_type_2 (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t h
 }
 
 static void
-handle_progression (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3], int digit)
+generate_614_type_1_and_2 (struct fv_app_search_614_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, j;
-  mpz_inits (i, iroot, j, NULL);
+  mpz_t i, iroot, j, twoiroot, limit;
+  mpz_inits (i, iroot, j, twoiroot, limit, NULL);
 
   //if E exceeds two times center value it causes [0][0] to go negative
-  //so we pick a start for D with that in mind
-  mpz_mul_ui (i, (*s)[1][1], 2);
-  //mpz_sub (i, i, distance);  we can uncomment this if we're only doing type 1
 
+  mpz_mul_ui (limit, (*s)[1][1], 2);
+
+  mpz_sqrt (iroot, distance);
+  mpz_incr (iroot);
+  mpz_mul (i, iroot, iroot);
+
+  while (1)
+    {
+      mpz_add (j, distance, i);
+
+      if (mpz_perfect_square_p (j))
+        {
+          if (app->subtype <= 1)
+            generate_614_type_1 (app, lo, hi, i, j, sum,
+                                 sum_minus_middle, distance, s);
+          if (app->subtype == 2 || app->subtype == 0)
+            generate_614_type_2 (app, lo, hi, i, j, sum,
+                                 sum_minus_middle, distance, s);
+        }
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
+      if (mpz_cmp (i, limit) > 0)
+        break;
+    }
+  mpz_clears (i, iroot, j, twoiroot, limit, NULL);
+}
+
+static void
+quick_generate_614_type_1_and_2 (struct fv_app_search_614_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
+{
+  mpz_t i, iroot, j, twoiroot, limit;
+  mpz_inits (i, iroot, j, twoiroot, limit, NULL);
+
+  //if E exceeds two times center value it causes [0][0] to go negative
+
+  mpz_mul_ui (limit, (*s)[1][1], 2);
+
+  mpz_cdiv_q_ui (i, (*s)[1][1], 10);
   mpz_sqrt (iroot, i);
   mpz_mul (i, iroot, iroot);
 
@@ -160,43 +199,43 @@ handle_progression (struct fv_app_search_614_t *app, mpz_t n, mpz_t lo, mpz_t hi
     {
       mpz_add (j, distance, i);
 
-      int ld = get_last_digit (j);
-      if ((digit == 1 && ld == 1) ||
-          (digit == 9 && ld == 9) ||
-          (digit == 5 && (ld == 1 || ld == 5 || ld == 9)))
+      if (mpz_perfect_square_p (j))
         {
-          if (mpz_perfect_square_p (j))
-            {
-              if (app->subtype <= 1)
-                generate_614_type_1 (app, n, lo, hi, i, j, sum,
-                                     sum_minus_middle, distance, s, digit);
-              if (app->subtype == 2 || app->subtype == 0)
-                generate_614_type_2 (app, n, lo, hi, i, j, sum,
-                                     sum_minus_middle, distance, s, digit);
-            }
-
+          if (app->subtype <= 1)
+            generate_614_type_1 (app, lo, hi, i, j, sum,
+                                 sum_minus_middle, distance, s);
+          if (app->subtype == 2 || app->subtype == 0)
+            generate_614_type_2 (app, lo, hi, i, j, sum,
+                                 sum_minus_middle, distance, s);
         }
-      mpz_sub_ui (iroot, iroot, 1);
-      mpz_sub (i, i, iroot);
-      mpz_sub (i, i, iroot);
-      mpz_sub_ui (i, i, 1);
-      if (mpz_cmp_ui (i, 0) <= 0)
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
+      if (mpz_cmp (i, limit) > 0)
         break;
     }
-  mpz_clears (i, iroot, j, NULL);
+  mpz_clears (i, iroot, j, twoiroot, limit, NULL);
+}
+
+static void
+handle_progression (struct fv_app_search_614_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
+{
+  if (app->quick)
+    quick_generate_614_type_1_and_2 (app, lo, hi, distance, sum, sum_minus_middle, s);
+  else
+    generate_614_type_1_and_2 (app, lo, hi, distance, sum, sum_minus_middle, s);
 }
 
 static void
 generate_progressions (struct fv_app_search_614_t *app, mpz_t n, mpz_t (*s)[3][3])
 {
-  int ld = get_last_digit (n);
-  if (ld != 1 && ld != 5 && ld != 9)
-    return;
-  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, sum, sum_minus_middle;
-  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, sum, sum_minus_middle, NULL);
+  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot;
+  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot, NULL);
 
   mpz_mul_ui (sum, n, 3);
-  mpz_sub (sum_minus_middle, sum, n);
+  mpz_mul_ui (sum_minus_middle, n, 2);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -219,20 +258,14 @@ generate_progressions (struct fv_app_search_614_t *app, mpz_t n, mpz_t (*s)[3][3
           mpz_add (hi, hi, twomn);
       
           if (mpz_cmp_ui (twomn, 0) > 0)
-            handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s, ld);
+            handle_progression (app, lo, hi, twomn, sum, sum_minus_middle, s);
         }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
     }
-  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, NULL);
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot, NULL);
   return;
 }
 
@@ -361,11 +394,10 @@ process_threesq_record (void *arg)
           mpz_set (s[1][1], b[1]);
           mpz_sub (distance, b[1], b[0]);
           mpz_mul_ui (sum, b[1], 3);
-          mpz_sub (sum_minus_middle, sum, b[1]);
-          int ld = get_last_digit (b[1]);
+          mpz_mul_ui (sum_minus_middle, b[1], 2);
           if (mpz_cmp_ui (distance, 0) > 0)
-            handle_progression (app, b[1], b[0], b[2],
-                                distance, sum, sum_minus_middle, &s, ld);
+            handle_progression (app, b[0], b[2],
+                                distance, sum, sum_minus_middle, &s);
         }
     }
 
@@ -402,6 +434,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_614_t *app = (struct fv_app_search_614_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case 's':
       app->subtype = atoi (arg);
       if (app->subtype <= 0 || app->subtype > 2)
@@ -447,6 +482,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 
@@ -458,13 +494,13 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  | X |   | X |   | E |   | A |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
-"  |   | X | X |   |   | B | F |   downwards, checking for a new square F at a\n"
+"  |   | X | X |   |   | B | F |   upwards, checking for a new square F at a\n"
 "  +---+---+---+   +---+---+---+   distance of B-A above E.\n"
 "  | X |   | X |   | C |   | Z |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  | E |   | C |\n"
-"                  +---+---+---+  (starts iterating D downwards)\n"
+"                  +---+---+---+  (starts iterating E upwards)\n"
 "                  |   | B | D |\n"
 "                  +---+---+---+\n"
 "                  | A |   | Z |\n"

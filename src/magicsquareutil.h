@@ -232,4 +232,10 @@ struct mpz_pair
 void get_coprime_pairs (mpz_t *a/* an array of SIZE */, int allow_negative, struct mpz_pair **pairs, int *num_pairs);
 int square_get_subtype (mpz_t (*s)[3][3], int num_squares, int type);
 void rotate_six (mpz_t (*a)[3][3], int type);
+int get_last_three_digits (mpz_t n);
+double mpz_divide (mpz_t numerator, mpz_t denominator);
+
+#define mpz_decr(X) (mpz_sub_ui (X, X, 1))
+#define mpz_incr(X) (mpz_add_ui (X, X, 1))
+
 #endif

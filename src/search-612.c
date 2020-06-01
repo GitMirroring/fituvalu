@@ -39,6 +39,7 @@ struct fv_app_search_612_t
   int mult;
   int threesq;
   int subtype;
+  int quick;
 };
 
 struct thread_data_t
@@ -67,7 +68,7 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-check_and_dump (struct fv_app_search_612_t *app, mpz_t (*s)[3][3])
+check_and_dump (struct fv_app_search_612_t *app, mpz_t (*s)[3][3], int t)
 {
   mpz_t sum;
   mpz_init (sum);
@@ -91,7 +92,9 @@ check_and_dump (struct fv_app_search_612_t *app, mpz_t (*s)[3][3])
   mpz_sub ((*s)[0][2], (*s)[0][2], (*s)[0][0]);
 
   int dup = 0;
-  if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0)
+  if (mpz_cmp ((*s)[1][1], (*s)[0][0]) == 0 ||
+      mpz_cmp ((*s)[1][1], (*s)[1][0]) == 0 ||
+      (t == 2 && mpz_cmp ((*s)[0][2], (*s)[1][1]) == 0))
     dup = 1;
   else
     {
@@ -131,7 +134,7 @@ generate_612_type_1 (struct fv_app_search_612_t *app, mpz_t lo, mpz_t hi, mpz_t 
 
   mpz_add ((*s)[0][0], e, distance);
 
-  check_and_dump (app, s);
+  check_and_dump (app, s, 1);
 }
 
 static void
@@ -152,23 +155,24 @@ generate_612_type_2 (struct fv_app_search_612_t *app, mpz_t lo, mpz_t hi, mpz_t 
 
   mpz_add ((*s)[0][0], e, distance);
 
-  check_and_dump (app, s);
+  check_and_dump (app, s, 2);
 }
 
-
 static void
-handle_progression (struct fv_app_search_612_t *app, mpz_t n, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
+generate_612_type_1_and_2 (struct fv_app_search_612_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
 {
-  mpz_t sum, i, j, iroot, distance2;
-  mpz_inits (sum, i, j, iroot, distance2, NULL);
+  mpz_t sum, i, j, iroot, distance2, twoiroot, limit;
+  mpz_inits (sum, i, j, iroot, distance2, twoiroot, limit, NULL);
 
   mpz_mul_ui (distance2, distance, 2);
 
-  mpz_mul_ui (i, hi, app->mult);
-  mpz_sqrt (iroot, i);
+  mpz_mul_ui (limit, hi, app->mult);
+
+  mpz_sqrt (iroot, distance2);
+  mpz_incr (iroot);
   mpz_mul (i, iroot, iroot);
 
-  //iterate downwards, checking downwards for another square
+  //iterate upwards, checking downwards for another square
   while (1)
     {
       mpz_sub (j, i, distance2);
@@ -181,24 +185,28 @@ handle_progression (struct fv_app_search_612_t *app, mpz_t n, mpz_t lo, mpz_t hi
             generate_612_type_2 (app, lo, hi, i, j, distance, s);
         }
 
-      mpz_sub_ui (iroot, iroot, 1);
-      mpz_sub (i, i, iroot);
-      mpz_sub (i, i, iroot);
-      mpz_sub_ui (i, i, 1);
-      if (mpz_cmp_ui (i, 0) == 0)
-        break;
-      if (mpz_cmp (distance, i) > 0)
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
+      if (mpz_cmp (i, limit) > 0)
         break;
     }
 
-  mpz_clears (sum, i, j, iroot, distance2, NULL);
+  mpz_clears (sum, i, j, iroot, distance2, twoiroot, limit, NULL);
+}
+
+static void
+handle_progression (struct fv_app_search_612_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
+{
+  generate_612_type_1_and_2 (app, lo, hi, distance, s);
 }
 
 static void
 generate_progressions (struct fv_app_search_612_t *app, mpz_t n, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi;
-  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
+  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
+  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
 
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
@@ -221,20 +229,54 @@ generate_progressions (struct fv_app_search_612_t *app, mpz_t n, mpz_t (*s)[3][3
           mpz_set (hi, n);
           mpz_add (hi, hi, twomn);
           if (mpz_cmp_ui (twomn, 0) > 0)
-            handle_progression (app, n, lo, hi, twomn, s);
+            handle_progression (app, lo, hi, twomn, s);
         }
-      if (mpz_cmp_ui (i, 1) == 0)
-        {
-          mpz_set_ui (i, 4);
-          mpz_set_ui (iroot, 2);
-          continue;
-        }
-      mpz_add (i, i, iroot);
-      mpz_add (i, i, iroot);
-      mpz_add_ui (i, i, 1);
-      mpz_add_ui (iroot, iroot, 1);
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
     }
-  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, NULL);
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
+  return;
+}
+
+static void
+quick_generate_progressions (struct fv_app_search_612_t *app, mpz_t n, mpz_t (*s)[3][3])
+{
+  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
+  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
+
+  mpz_cdiv_q_ui (limit, n, 4);
+  mpz_set_ui (i, 1);
+  mpz_set_ui (iroot, 1);
+
+  while (1)
+    {
+      if (mpz_cmp (i, limit) > 0)
+        break;
+
+      mpz_sub (diff, n, i);
+
+      if (mpz_perfect_square_p (diff))
+        {
+          mpz_sqrt (nn, diff);
+          mpz_mul (mn, iroot, nn);
+          mpz_mul_ui (twomn, mn, 2);
+          mpz_set (lo, n);
+          mpz_sub (lo, lo, twomn);
+          mpz_set (hi, n);
+          mpz_add (hi, hi, twomn);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            handle_progression (app, lo, hi, twomn, s);
+        }
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
+    }
+  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
   return;
 }
 
@@ -288,7 +330,10 @@ process_record (void *arg)
       if (mpz_cmp_ui (n, 1) > 0)
         {
           mpz_set (s[2][2], n);
-          generate_progressions (app, n, &s);
+          if (app->quick)
+            quick_generate_progressions (app, n, &s);
+          else
+            generate_progressions (app, n, &s);
         }
     }
   for (int i = 0; i < 3; i++)
@@ -364,7 +409,7 @@ process_threesq_record (void *arg)
           mpz_set (s[2][2], b[1]);
           mpz_sub (distance, b[1], b[0]);
           if (mpz_cmp_ui (distance, 0) > 0)
-            handle_progression (app, b[1], b[0], b[2], distance, &s);
+            handle_progression (app, b[0], b[2], distance, &s);
         }
     }
 
@@ -402,6 +447,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_612_t *app = (struct fv_app_search_612_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case 's':
       app->subtype = atoi (arg);
       if (app->subtype <= 0 || app->subtype > 2)
@@ -455,6 +503,7 @@ options[] =
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 
@@ -466,13 +515,13 @@ argp =
 "  +---+---+---+   +---+---+---+\n"
 "  |   | X |   |   |   | A |   |   A,B,C is a three square progression where\n"
 "  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
-"  | X |   | X |   | C |   | D |   downwards, checking for a new square D at a\n"
+"  | X |   | X |   | C |   | D |   upwards, checking for a new square D at a\n"
 "  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
 "  | X | X | X |   | Z | F | B |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  |   | C |   |\n"
-"                  +---+---+---+\n"
+"                  +---+---+---+  (starts iterating F upwards)\n"
 "                  | A |   | F |\n"
 "                  +---+---+---+\n"
 "                  | Z | D | B |\n"

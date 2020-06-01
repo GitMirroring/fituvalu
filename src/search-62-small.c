@@ -65,9 +65,9 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long int (*s)[3][3])
+generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long int (*s)[3][3])
 {
-  unsigned long long int i, iroot, j, sum, limit;
+  unsigned long long int i, iroot, j, sum, limit, twoiroot;
 
   limit = hi * app->mult;
 
@@ -141,8 +141,8 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
           pthread_mutex_unlock (&display_lock);
         }
 
-      i = i + iroot;
-      i = i + iroot;
+      twoiroot = iroot * 2;
+      i += twoiroot;
       i++;
       iroot++;
 
@@ -152,15 +152,15 @@ generate_62_type_1 (struct fv_app_search_62_t *app, unsigned long long n, unsign
 }
 
 static void
-handle_progression (struct fv_app_search_62_t *app, unsigned long long n, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
+handle_progression (struct fv_app_search_62_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  generate_62_type_1 (app, n, lo, hi, distance, s);
+  generate_62_type_1 (app, lo, hi, distance, s);
 }
 
 static void
 generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, long long (*s)[3][3])
 {
-  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi;
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
 
   limit = n / 2;
   i = 1;
@@ -177,24 +177,16 @@ generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, lon
           nn = sqrtl (diff);
           mn = iroot * nn;
           twomn = mn * 2;
-          lo = n;
-          lo = lo - twomn;
-          hi = n;
-          hi = hi + twomn;
+          lo = n - twomn;
+          hi = n + twomn;
       
           if (twomn > 0)
-            handle_progression (app, n, lo, hi, twomn, s);
+            handle_progression (app, lo, hi, twomn, s);
         }
-      if (i == 1)
-        {
-          i = 4;
-          iroot = 2;
-          continue;
-        }
-      i = i + iroot;
-      i = i + iroot;
-      i = i + 1;
-      iroot = iroot + 1;
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
     }
   return;
 }
@@ -250,8 +242,7 @@ process_threesq_record (void *arg)
           s[0][2] = b[1];
           distance = b[1] - b[0];
           if (b[1] > b[0])
-            handle_progression (app, b[1], b[0], b[2],
-                                distance, &s);
+            handle_progression (app, b[0], b[2], distance, &s);
         }
     }
 
