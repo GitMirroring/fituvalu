@@ -242,10 +242,8 @@ generate_progressions (struct fv_app_search_64_t *app, mpz_t n, mpz_t (*s)[3][3]
           mpz_sqrt (nn, diff);
           mpz_mul (mn, iroot, nn);
           mpz_mul_ui (twomn, mn, 2);
-          mpz_set (lo, n);
-          mpz_sub (lo, lo, twomn);
-          mpz_set (hi, n);
-          mpz_add (hi, hi, twomn);
+          mpz_sub (lo, n, twomn);
+          mpz_add (hi, n, twomn);
           if (mpz_cmp_ui (twomn, 0) > 0)
             handle_progression (app, n, lo, hi, twomn, sum, sum_minus_middle, s);
         }
