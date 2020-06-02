@@ -23,13 +23,9 @@ fituvalu_tests=\
 		0133 0134 0135 0136 0137 0138 0139 0140 0141 0142 0143 \
 		0144 0145 0146 0147 0148 0149 0150 0151 0152 0153 0154 \
 		0155 0156 0157 0158 0159 0160 0161 0162 0163 0164 0165 \
-		0166 0167 0168 0169 0170 0171 0172 0173 0174 0175 0176
+		0166 0167 0168 0169 0170 0171 0172 0173 0174 0175 0176 \
+		0177 0178 0179 0180 0181 0182 0183 0184 0185
 
-# purposely avoiding these ones: 0036 0039 0040 0041
-# i'm pretty sure if we mine the results for arithmetic progressions,
-# and then generate new squares with scissor-square and 3sq-pair-search,
-# the outstanding squares will be found.
-# if they're not, we're probably missing a folding technique.
 
 TESTS=${fituvalu_tests}
 check_SCRIPTS=${fituvalu_tests}

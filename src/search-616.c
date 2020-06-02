@@ -45,6 +45,16 @@ struct thread_data_t
   void *data;
 };
 
+struct mpz_outer_worker_t
+{
+  mpz_t i, iroot, diff, limit, nn, mn, distance, lo, hi, twoiroot;
+};
+
+struct mpz_inner_worker_t
+{
+  mpz_t i, iroot, j, distance2, sum_minus_middle, twoiroot, limit;
+};
+
 static void
 run_threads (void *data, int num_threads, void* (*func)(void*))
 {
@@ -66,21 +76,18 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
 }
 
 static void
-generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
+generate_616_type_1 (struct fv_app_search_616_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, j, distance2, sum_minus_middle, twoiroot, limit;
-  mpz_inits (i, iroot, j, distance2, sum_minus_middle, twoiroot, limit, NULL);
+  mpz_mul_ui (q->distance2, w->distance, 2);
 
-  mpz_mul_ui (distance2, distance, 2);
+  mpz_mul_ui (q->limit, w->hi, app->mult);
 
-  mpz_mul_ui (limit, hi, app->mult);
+  mpz_sqrt (q->iroot, q->distance2);
+  mpz_incr (q->iroot);
+  mpz_mul (q->i, q->iroot, q->iroot);
 
-  mpz_sqrt (iroot, distance2);
-  mpz_incr (iroot);
-  mpz_mul (i, iroot, iroot);
-
-  mpz_set ((*s)[1][0], hi);
-  mpz_set ((*s)[0][1], lo);
+  mpz_set ((*s)[1][0], w->hi);
+  mpz_set ((*s)[0][1], w->lo);
 
   //+---+---+---+
   //|   | A | D |
@@ -92,20 +99,20 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t lo, mpz_t hi, mpz_t 
 
   while (1)
     {
-      mpz_set ((*s)[0][2], i);
+      mpz_set ((*s)[0][2], q->i);
 
-      mpz_sub (j, i, distance2);
+      mpz_sub (q->j, q->i, q->distance2);
 
-      if (mpz_perfect_square_p (j))
+      if (mpz_perfect_square_p (q->j))
         {
-          mpz_set ((*s)[2][0], j);
+          mpz_set ((*s)[2][0], q->j);
 
-          mpz_add ((*s)[1][1], (*s)[2][0], distance);
-          mpz_mul_ui (sum_minus_middle, (*s)[1][1], 2);
+          mpz_add ((*s)[1][1], (*s)[2][0], w->distance);
+          mpz_mul_ui (q->sum_minus_middle, (*s)[1][1], 2);
 
-          mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
-          mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
-          mpz_sub ((*s)[2][1], sum_minus_middle, (*s)[0][1]);
+          mpz_sub ((*s)[0][0], q->sum_minus_middle, (*s)[2][2]);
+          mpz_sub ((*s)[1][2], q->sum_minus_middle, (*s)[1][0]);
+          mpz_sub ((*s)[2][1], q->sum_minus_middle, (*s)[0][1]);
             {
               //check for dups
               int dup = 0;
@@ -126,55 +133,50 @@ generate_616_type_1 (struct fv_app_search_616_t *app, mpz_t lo, mpz_t hi, mpz_t 
         }
 
 
-      mpz_mul_ui (twoiroot, iroot, 2);
-      mpz_add (i, i, twoiroot);
-      mpz_incr (i);
-      mpz_incr (iroot);
-      if (mpz_cmp (i, limit) > 0)
+      mpz_mul_ui (q->twoiroot, q->iroot, 2);
+      mpz_add (q->i, q->i, q->twoiroot);
+      mpz_incr (q->i);
+      mpz_incr (q->iroot);
+      if (mpz_cmp (q->i, q->limit) > 0)
         break;
     }
-  mpz_clears (i, iroot, j, distance2, sum_minus_middle, twoiroot, limit, NULL);
 }
 
 static void
-handle_progression (struct fv_app_search_616_t *app, mpz_t lo, mpz_t hi, mpz_t distance, mpz_t (*s)[3][3])
+handle_progression (struct fv_app_search_616_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  generate_616_type_1 (app, lo, hi, distance, s);
+  generate_616_type_1 (app, w, q, s);
 }
 
 static void
-generate_progressions (struct fv_app_search_616_t *app, mpz_t n, mpz_t (*s)[3][3])
+generate_progressions (struct fv_app_search_616_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  mpz_t i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
-  mpz_inits (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
-
-  mpz_cdiv_q_ui (limit, n, 2);
-  mpz_set_ui (i, 1);
-  mpz_set_ui (iroot, 1);
+  mpz_cdiv_q_ui (w->limit, (*s)[2][2], 2);
+  mpz_set_ui (w->i, 1);
+  mpz_set_ui (w->iroot, 1);
   while (1)
     {
-      if (mpz_cmp (i, limit) > 0)
+      if (mpz_cmp (w->i, w->limit) > 0)
         break;
 
-      mpz_sub (diff, n, i);
+      mpz_sub (w->diff, (*s)[2][2], w->i);
 
-      if (mpz_perfect_square_p (diff))
+      if (mpz_perfect_square_p (w->diff))
         {
-          mpz_sqrt (nn, diff);
-          mpz_mul (mn, iroot, nn);
-          mpz_mul_ui (twomn, mn, 2);
-          mpz_sub (lo, n, twomn);
-          mpz_add (hi, n, twomn);
+          mpz_sqrt (w->nn, w->diff);
+          mpz_mul (w->mn, w->iroot, w->nn);
+          mpz_mul_ui (w->distance, w->mn, 2);
+          mpz_sub (w->lo, (*s)[2][2], w->distance);
+          mpz_add (w->hi, (*s)[2][2], w->distance);
       
-          if (mpz_cmp_ui (twomn, 0) > 0)
-            handle_progression (app, lo, hi, twomn, s);
+          if (mpz_cmp_ui (w->distance, 0) > 0)
+            handle_progression (app, w, q, s);
         }
-      mpz_mul_ui (twoiroot, iroot, 2);
-      mpz_add (i, i, twoiroot);
-      mpz_incr (i);
-      mpz_incr (iroot);
+      mpz_mul_ui (w->twoiroot, w->iroot, 2);
+      mpz_add (w->i, w->i, w->twoiroot);
+      mpz_incr (w->i);
+      mpz_incr (w->iroot);
     }
-  mpz_clears (i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot, NULL);
   return;
 }
 
@@ -193,7 +195,10 @@ process_record (void *arg)
     for (int j = 0; j < 3; j++)
       mpz_init (s[i][j]);
 
-  mpz_inits (n, num, NULL);
+  struct mpz_outer_worker_t w;
+  mpz_inits (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
+  struct mpz_inner_worker_t q;
+  mpz_inits (q.i, q.iroot, q.j, q.distance2, q.sum_minus_middle, q.twoiroot, q.limit, NULL);
   while (1)
     {
       //go get the next progression to work on
@@ -202,7 +207,7 @@ process_record (void *arg)
 
       if (app->in_binary)
         {
-          ssize_t read = mpz_inp_raw (n, app->infile);
+          ssize_t read = mpz_inp_raw (s[2][2], app->infile);
           if (!read)
             {
               if (app->threads > 1)
@@ -219,24 +224,20 @@ process_record (void *arg)
                 pthread_mutex_unlock (&read_lock);
               break;
             }
-          mpz_set_str (num, line, 10);
+          mpz_set_str (s[2][2], line, 10);
         }
-      mpz_set (n, num);
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
-      //now we work on n
-      if (mpz_cmp_ui (n, 1) > 0)
-        {
-          mpz_set (s[2][2], n);
-          generate_progressions (app, n, &s);
-        }
+      if (mpz_cmp_ui (s[2][2], 1) > 0)
+        generate_progressions (app, &w, &q, &s);
     }
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       mpz_clear (s[i][j]);
-  mpz_clears (n, num, NULL);
 
+  mpz_clears (q.i, q.iroot, q.j, q.distance2, q.sum_minus_middle, q.twoiroot, q.limit, NULL);
+  mpz_clears (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
   if (line)
     free (line);
   return NULL;
@@ -256,16 +257,10 @@ process_threesq_record (void *arg)
     for (int j = 0; j < 3; j++)
       mpz_init (s[i][j]);
 
-  mpz_t a[3];
-  for (int i = 0; i < 3; i++)
-    mpz_init (a[i]);
-
-  mpz_t b[3];
-  for (int i = 0; i < 3; i++)
-    mpz_init (b[i]);
-
-  mpz_t distance;
-  mpz_init (distance);
+  struct mpz_outer_worker_t w;
+  mpz_inits (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
+  struct mpz_inner_worker_t q;
+  mpz_inits (q.i, q.iroot, q.j, q.distance2, q.sum_minus_middle, q.twoiroot, q.limit, NULL);
   while (1)
     {
       //go get the next progression to work on
@@ -275,7 +270,7 @@ process_threesq_record (void *arg)
       if (app->in_binary)
         {
           ssize_t read =
-            binary_read_three_numbers_from_stream (app->infile, a, &line, &len);
+            binary_read_3sq_from_stream (app->infile, &w.lo, &s[2][2], &w.hi, &line, &len);
           if (read == -1)
             {
               if (app->threads > 1)
@@ -285,7 +280,7 @@ process_threesq_record (void *arg)
       else
         {
           ssize_t read =
-            read_three_numbers_from_stream (app->infile, a, &line, &len);
+            read_3sq_from_stream (app->infile, &w.lo, &s[2][2], &w.hi, &line, &len);
           if (read == -1)
             {
               if (app->threads > 1)
@@ -293,32 +288,20 @@ process_threesq_record (void *arg)
               break;
             }
         }
-      mpz_set (b[0], a[0]);
-      mpz_set (b[1], a[1]);
-      mpz_set (b[2], a[2]);
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
-      //now we work on 3sq
-        {
-          mpz_set (s[2][2], b[1]);
-          mpz_sub (distance, b[1], b[0]);
-          if (mpz_cmp_ui (distance, 0) > 0)
-            handle_progression (app, b[0], b[2], distance, &s);
-        }
+      mpz_sub (w.distance, s[2][2], w.lo);
+      if (mpz_cmp_ui (w.distance, 0) > 0)
+        handle_progression (app, &w, &q, &s);
     }
 
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       mpz_clear (s[i][j]);
 
-  for (int i = 0; i < 3; i++)
-    mpz_clear (a[i]);
-
-  for (int i = 0; i < 3; i++)
-    mpz_clear (b[i]);
-
-  mpz_clear (distance);
+  mpz_clears (q.i, q.iroot, q.j, q.distance2, q.sum_minus_middle, q.twoiroot, q.limit, NULL);
+  mpz_clears (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
 
   if (line)
     free (line);

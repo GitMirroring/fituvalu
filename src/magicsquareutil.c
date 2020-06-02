@@ -4338,3 +4338,55 @@ mpz_divide (mpz_t numerator, mpz_t denominator)
   mpf_clears (n, d, r, NULL);
   return retval;
 }
+
+int
+binary_read_3sq_from_stream (FILE *stream, mpz_t *lo, mpz_t *c, mpz_t *hi, char **line, size_t *len)
+{
+  ssize_t read = mpz_inp_raw (*lo, stream);
+  if (!read)
+    return read;
+  read = mpz_inp_raw (*c, stream);
+  if (!read)
+    return read;
+  read = mpz_inp_raw (*hi, stream);
+  if (!read)
+    return read;
+  return read;
+}
+
+int
+read_3sq_from_stream (FILE *stream, mpz_t *lo, mpz_t *c, mpz_t *hi, char **line, size_t *len)
+{
+  int size = 3;
+  char delim = ',';
+  //what a hassle
+  char s[3];
+  s[0] = delim;
+  s[1] = '\n';
+  s[2] = '\0';
+  int i;
+  ssize_t read = 0;
+  for (i = 0; i < size; i++)
+    {
+      if (i == size - 1)
+        read = fv_getline (line, len, stream);
+      else
+        read = fv_getdelim (line, len, delim, stream);
+      if (read == -1)
+        break;
+      char *end = strpbrk (*line, s);
+      if (end)
+        *end = '\0';
+      mpz_t *p = NULL;
+      switch (i)
+       {
+       case 0: p = lo; break;
+       case 1: p = c; break;
+       case 2: p = hi; break;
+       }
+      int retval = mpz_set_str (*p, *line, 10);
+      if (retval < 0)
+        i--; /* probably takes us to EOF */
+    }
+  return read;
+}
