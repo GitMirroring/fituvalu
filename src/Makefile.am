@@ -19,7 +19,7 @@ bin_PROGRAMS = \
              check-square progression-type-square display-square sq-seq \
 	     find-2sq-progressions find-2sq-progressions-sq \
 	     lucas-square \
-	     convert-binary-gmp-records-to-text morgenstern-five-type \
+	     convert-binary-gmp-records-to-text \
              \
 	     mn-seq-small mn-seq \
 	     small-morgenstern-search-type-1 \
@@ -165,9 +165,6 @@ seq_mul_LDADD = -lm libmagicsquareutil.la -lpthread
 
 convert_binary_gmp_records_to_text_SOURCES = convert-binary-gmp-records-to-text.c
 convert_binary_gmp_records_to_text_LDADD = -lm libmagicsquareutil.la -lpthread
-
-morgenstern_five_type_SOURCES = morgenstern-five-type.c
-morgenstern_five_type_LDADD = -lm libmagicsquareutil.la -lpthread
 
 mn_seq_small_SOURCES = mn-seq-small.c
 mn_seq_small_LDADD= -lm
