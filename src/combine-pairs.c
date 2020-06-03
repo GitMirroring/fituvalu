@@ -3,7 +3,7 @@
 #include <string.h>
 #include <argp.h>
 #include "magicsquareutil.h"
-struct fv_app_mn_expand_t
+struct fv_app_combine_pairs_t
 {
   int num_args;
   FILE *infile;
@@ -77,7 +77,7 @@ read_ull_numbers_from_stream (FILE *stream, unsigned long long *a, int size, cha
 }
 
 static int
-fituvalu_mn_expand_ull (struct fv_app_mn_expand_t *app)
+fituvalu_combine_pairs_ull (struct fv_app_combine_pairs_t *app)
 {
   char *line = NULL;
   size_t len = 0;
@@ -132,7 +132,7 @@ fituvalu_mn_expand_ull (struct fv_app_mn_expand_t *app)
 }
 
 static int
-fituvalu_mn_expand_int (struct fv_app_mn_expand_t *app)
+fituvalu_combine_pairs_int (struct fv_app_combine_pairs_t *app)
 {
   char *line = NULL;
   size_t len = 0;
@@ -182,7 +182,7 @@ fituvalu_mn_expand_int (struct fv_app_mn_expand_t *app)
 }
 
 static int
-fituvalu_mn_expand_mpz (struct fv_app_mn_expand_t *app)
+fituvalu_combine_pairs_mpz (struct fv_app_combine_pairs_t *app)
 {
   char *line = NULL;
   size_t len = 0;
@@ -239,7 +239,7 @@ fituvalu_mn_expand_mpz (struct fv_app_mn_expand_t *app)
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_mn_expand_t *app = (struct fv_app_mn_expand_t *) state->input;
+  struct fv_app_combine_pairs_t *app = (struct fv_app_combine_pairs_t *) state->input;
   switch (key)
     {
     case OPT_INT:
@@ -295,16 +295,16 @@ argp =
 int
 main (int argc, char **argv)
 {
-  struct fv_app_mn_expand_t app;
+  struct fv_app_combine_pairs_t app;
   memset (&app, 0, sizeof (app));
   app.infile = stdin;
   app.out = stdout;
   app.read_pair = read_two_numbers_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   if (app.ull)
-    return fituvalu_mn_expand_ull (&app);
+    return fituvalu_combine_pairs_ull (&app);
   else if (app.ul)
-    return fituvalu_mn_expand_int (&app);
+    return fituvalu_combine_pairs_int (&app);
   else
-    return fituvalu_mn_expand_mpz (&app);
+    return fituvalu_combine_pairs_mpz (&app);
 }
