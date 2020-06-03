@@ -63,7 +63,7 @@ bin_PROGRAMS = \
 	     morgenstern-search fill-square gen-diag-unfilled-square \
 	     no-two-same gen-middle-squares structure-square \
 	     gen-six-sq gen-six-sq-small \
-	     mn-expand 2sq-search-63-small close-seven-square \
+	     combine-pairs 2sq-search-63-small close-seven-square \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
 	     filter-perfect-square  count-negatives  cycle-square-62 \
 	     search-61-small search-61 \
@@ -85,7 +85,8 @@ bin_PROGRAMS = \
 	     sq-seq-finder small-sq-seq-finder gcd-square \
 	     filter-prime \
 	     search-progressions-small search-progressions \
-	     wesolowski-62-square wesolowski-613-square
+	     wesolowski-62-square wesolowski-613-square hurban-square pr-seq \
+	     hurban-square-small
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -145,8 +146,8 @@ gen_six_sq_LDADD = -lm libmagicsquareutil.la -lpthread
 gen_six_sq_small_SOURCES = gen-six-sq-small.c
 gen_six_sq_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
-mn_expand_SOURCES = mn-expand.c
-mn_expand_LDADD = -lm libmagicsquareutil.la -lpthread
+combine_pairs_SOURCES = combine-pairs.c
+combine_pairs_LDADD = -lm libmagicsquareutil.la -lpthread
 
 display_square_SOURCES = display-square.c
 display_square_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -528,5 +529,14 @@ wesolowski_62_square_LDADD =  -lm libmagicsquareutil.la -lpthread
 
 wesolowski_613_square_SOURCES  = wesolowski-613-square.c
 wesolowski_613_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+
+hurban_square_SOURCES  = hurban-square.c
+hurban_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+
+hurban_square_small_SOURCES  = hurban-square-small.c
+hurban_square_small_LDADD =  -lm libmagicsquareutil.la -lpthread
+
+pr_seq_SOURCES  = pr-seq.c
+pr_seq_LDADD =  -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp
