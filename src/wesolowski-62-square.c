@@ -283,7 +283,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "X Y Z\n--start=NUM",
-  "Generate 3x3 magic squares of the type 6:2 given X Y Z values.\vThis solution was developed by Arkadiusz Weslowski.  Suitable values for X Y Z are 3 1 1.",
+  "Generate 3x3 magic squares of the type 6:2 given X Y Z values.\vThis solution was developed by Arkadiusz Wesolowski.  Suitable values for X Y Z are 3 1 1.",
   0
 };
 
