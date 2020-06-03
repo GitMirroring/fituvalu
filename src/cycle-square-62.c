@@ -59,7 +59,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 }
 
 static void
-generate_612_squares (struct fv_app_cycle_62_square_t *app, mpz_t (*s)[3][3])
+generate_613_squares (struct fv_app_cycle_62_square_t *app, mpz_t (*s)[3][3])
 {
   mpz_t a[3][3], sum_minus_middle;
   for (int i = 0; i < 3; i++)
@@ -127,7 +127,7 @@ fituvalu_cycle_62_square (struct fv_app_cycle_62_square_t *app)
           if (num_squares == 6 && type == 2)
             {
               rotate_six (&a, 2);
-              generate_612_squares (app, &a);
+              generate_613_squares (app, &a);
             }
         }
     }
