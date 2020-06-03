@@ -25,7 +25,7 @@
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
-struct fv_app_wesolowski_square_t
+struct fv_app_wesolowski_62_square_t
 {
   int num_args;
   FILE *out;
@@ -35,10 +35,39 @@ struct fv_app_wesolowski_square_t
   mpz_t z;
   int odd;
   int xyz;
-  int log;
+  int threads;
+  FILE *infile;
+  int from_stdin;
+  int in_binary;
 };
 
-static void generate_62_square (struct fv_app_wesolowski_square_t *app, mpz_t *x, mpz_t *y, mpz_t *z, mpz_t (*s)[3][3])
+struct thread_data_t
+{
+  void *data;
+};
+
+static void
+run_threads (void *data, int num_threads, void* (*func)(void*))
+{
+  int retval;
+  pthread_t threads[num_threads];
+  struct thread_data_t param[num_threads];
+  for (int i = 0; i < num_threads; i++)
+    {
+      param[i].data = data;
+      //run process_perfect_square
+      if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
+        {
+          fprintf (stderr, "can't create a thread!\n");
+          return;
+        }
+    }
+  for (int i = 0; i < num_threads; i++)
+    pthread_join (threads[i], NULL);
+}
+
+static void
+generate_62_square (struct fv_app_wesolowski_62_square_t *app, mpz_t *x, mpz_t *y, mpz_t *z, mpz_t (*s)[3][3])
 {
   // (xy-z)^2          | (xz+y)^2                    | x^2+(y^2*z^2)
   // (x + yz)^2        | (x^2 + y^2) * (z^2 + 1) / 2 | (xz - y)^2
@@ -79,13 +108,21 @@ static void generate_62_square (struct fv_app_wesolowski_square_t *app, mpz_t *x
   mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
   mpz_sub ((*s)[1][0], sum_minus_middle, (*s)[1][2]);
 
+  pthread_mutex_lock (&display_lock);
   app->display_square (*s, app->out);
+  fflush (app->out);
+  pthread_mutex_unlock (&display_lock);
+
   mpz_clears (xy, xz, yz, x2, y2, z2, p, q, sum_minus_middle, NULL);
 }
 
-int
-fituvalu_wesolowski_square (struct fv_app_wesolowski_square_t *app)
+
+static void*
+process_record (void *arg)
 {
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_wesolowski_62_square_t *app =
+    (struct fv_app_wesolowski_62_square_t *) param->data;
   //x(n) = 3*x(n-1) + 2*z(n-1)
   //y(n) = x(n-1)
   //z(n) = x(n-1) + z(n-1)
@@ -97,9 +134,11 @@ fituvalu_wesolowski_square (struct fv_app_wesolowski_square_t *app)
     for (int j = 0; j < 3; j++)
       mpz_init (s[i][j]);
 
-  unsigned long long int n = 0;
   while (1)
     {
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
+
       mpz_mul_ui (twoz, app->z, 2);
       mpz_mul_ui (threex, app->x, 3);
 
@@ -107,25 +146,26 @@ fituvalu_wesolowski_square (struct fv_app_wesolowski_square_t *app)
       mpz_set (y, app->x);
       mpz_add (z, app->x, app->z);
 
-
-      if (app->xyz)
-        display_threesq (x, y, z, app->out);
-      else
-        generate_62_square (app, &x, &y, &z, &s);
-
       mpz_set (app->x, x);
       mpz_set (app->y, y);
       mpz_set (app->z, z);
-      n++;
-      if (app->log)
+
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+
+      if (app->xyz)
         {
-          FILE *fp = fopen ("/tmp/progress-w", "w");
-          fprintf (fp, "%llu\n", n);
-          fclose (fp);
+          pthread_mutex_lock (&display_lock);
+          display_threesq (x, y, z, app->out);
+          pthread_mutex_unlock (&display_lock);
         }
+      else
+        generate_62_square (app, &x, &y, &z, &s);
 
       if (app->odd)
         {
+          if (app->threads > 1)
+            pthread_mutex_lock (&read_lock);
           mpz_mul_ui (twoz, app->z, 2);
           mpz_mul_ui (threex, app->x, 3);
 
@@ -136,7 +176,8 @@ fituvalu_wesolowski_square (struct fv_app_wesolowski_square_t *app)
           mpz_set (app->x, x);
           mpz_set (app->y, y);
           mpz_set (app->z, z);
-          n++;
+          if (app->threads > 1)
+            pthread_mutex_unlock (&read_lock);
         }
     }
 
@@ -144,11 +185,87 @@ fituvalu_wesolowski_square (struct fv_app_wesolowski_square_t *app)
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       mpz_clear (s[i][j]);
+  return NULL;
+}
+
+static void*
+process_xyz_record (void *arg)
+{
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_wesolowski_62_square_t *app =
+    (struct fv_app_wesolowski_62_square_t *) param->data;
+
+  mpz_t s[3][3];
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (s[i][j]);
+
+  mpz_t x, y, z;
+  mpz_inits (x, y, z, NULL);
+  while (1)
+    {
+      //go get the next progression to work on
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
+
+      if (app->in_binary)
+        {
+          ssize_t read =
+            binary_read_3sq_from_stream (app->infile, &x, &y, &z, &line, &len);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+            }
+        }
+      else
+        {
+          ssize_t read =
+            read_3sq_from_stream (app->infile, &x, &y, &z, &line, &len);
+          if (read == -1)
+            {
+              if (app->threads > 1)
+                pthread_mutex_unlock (&read_lock);
+              break;
+            }
+        }
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+
+      if (app->xyz)
+        {
+          pthread_mutex_lock (&display_lock);
+          display_threesq (x, y, z, app->out);
+          pthread_mutex_unlock (&display_lock);
+        }
+      else
+        generate_62_square (app, &x, &y, &z, &s);
+    }
+
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (s[i][j]);
+  mpz_clears (x, y, z, NULL);
+
+
+  if (line)
+    free (line);
+  return NULL;
+}
+int
+fituvalu_wesolowski_62_square (struct fv_app_wesolowski_62_square_t *app)
+{
+  if (app->from_stdin)
+    run_threads (app, app->threads, process_xyz_record);
+  else
+    run_threads (app, app->threads, process_record);
   return 0;
 }
 
 static int
-calculate_x_y_z (struct fv_app_wesolowski_square_t *app, mpz_t n, mpz_t *x, mpz_t *y, mpz_t *z)
+calculate_xyz (struct fv_app_wesolowski_62_square_t *app, mpz_t n, mpz_t *x, mpz_t *y, mpz_t *z)
 {
   mpf_t sqrt3, p, q, r, s, fx, fy, fz;
   mpf_inits (sqrt3, p, q, r, s, fx, fy, fz, NULL);
@@ -219,17 +336,20 @@ calculate_x_y_z (struct fv_app_wesolowski_square_t *app, mpz_t n, mpz_t *x, mpz_
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_wesolowski_square_t *app = (struct fv_app_wesolowski_square_t *) state->input;
+  struct fv_app_wesolowski_62_square_t *app = (struct fv_app_wesolowski_62_square_t *) state->input;
   switch (key)
     {
-    case 'l':
-      app->log = 1;
+    case 'i':
+      app->in_binary = 1;
+      break;
+    case 't':
+      app->threads = atoi (arg);
       break;
     case 's':
         {
           mpz_t n;
           mpz_init_set_str (n, arg, 10);
-          if (calculate_x_y_z (app, n, &app->x, &app->y, &app->z) == 0)
+          if (calculate_xyz (app, n, &app->x, &app->y, &app->z) == 0)
             app->num_args = 3;
           mpz_clear (n);
         }
@@ -250,19 +370,22 @@ parse_opt (int key, char *arg, struct argp_state *state)
         {
           switch (app->num_args)
             {
-            case 0: mpz_init_set_str (app->x, arg, 10); break;
-            case 1: mpz_init_set_str (app->y, arg, 10); break;
-            case 2: mpz_init_set_str (app->z, arg, 10); break;
+            case 0: mpz_set_str (app->x, arg, 10); break;
+            case 1: mpz_set_str (app->y, arg, 10); break;
+            case 2: mpz_set_str (app->z, arg, 10); break;
             }
           app->num_args++;
         }
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      mpz_inits (app->x, app->y, app->z, NULL);
       break;
     case ARGP_KEY_FINI:
-      if (app->num_args != 3)
+      if (app->num_args > 0 && app->num_args < 3)
         argp_error (state, "too few arguments");
+      else if (app->num_args == 0)
+        app->from_stdin = 1;
       break;
     }
   return 0;
@@ -271,11 +394,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "center-odd", 'c', 0, 0, "Only make magic squares with an odd center value"},
   { "show-xyz", 'x', 0, 0, "Show X Y Z instead of magic squares"},
   { "start", 's', "NUM", 0, "Start at N=NUM instead of 1"},
-  { "log", 'l', 0, OPTION_HIDDEN, "Keep a log of N in /tmp/progress-w"},
+  { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { 0 }
 };
 
@@ -283,17 +407,19 @@ static struct argp
 argp =
 {
   options, parse_opt, "X Y Z\n--start=NUM",
-  "Generate 3x3 magic squares of the type 6:2 given X Y Z values.\vThis solution was developed by Arkadiusz Wesolowski.  Suitable values for X Y Z are 3 1 1.",
+  "Generate 3x3 magic squares of the type 6:2 given X Y Z values.  If X Y Z are not provided (and --start is also not provided) they are read from the standard input.\vThis solution was developed by Arkadiusz Wesolowski.  Suitable values for X Y Z are 3 1 1.",
   0
 };
 
 int
 main (int argc, char **argv)
 {
-  struct fv_app_wesolowski_square_t app;
+  struct fv_app_wesolowski_62_square_t app;
   memset (&app, 0, sizeof (app));
   app.out = stdout;
+  app.threads = 1;
+  app.infile = stdin;
   app.display_square = display_square_record;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_wesolowski_square (&app);
+  return fituvalu_wesolowski_62_square (&app);
 }
