@@ -406,7 +406,7 @@ options[] =
 static struct argp
 argp =
 {
-  options, parse_opt, "X Y Z\n--start=NUM",
+  options, parse_opt, "[X Y Z]\n--start=NUM",
   "Generate 3x3 magic squares of the type 6:2 given X Y Z values.  If X Y Z are not provided (and --start is also not provided) they are read from the standard input.\vThis solution was developed by Arkadiusz Wesolowski.  Suitable values for X Y Z are 3 1 1.  Only one magic square is created per record on the standard input.",
   0
 };

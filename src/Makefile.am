@@ -85,7 +85,7 @@ bin_PROGRAMS = \
 	     sq-seq-finder small-sq-seq-finder gcd-square \
 	     filter-prime \
 	     search-progressions-small search-progressions \
-	     wesolowski-62-square
+	     wesolowski-62-square wesolowski-613-square
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -525,5 +525,8 @@ search_progressions_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
 wesolowski_62_square_SOURCES  = wesolowski-62-square.c
 wesolowski_62_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+
+wesolowski_613_square_SOURCES  = wesolowski-613-square.c
+wesolowski_613_square_LDADD =  -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp
