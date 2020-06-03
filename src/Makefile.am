@@ -65,7 +65,7 @@ bin_PROGRAMS = \
 	     gen-six-sq gen-six-sq-small \
 	     mn-expand 2sq-search-63-small close-seven-square \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
-	     filter-perfect-square  count-negatives  \
+	     filter-perfect-square  count-negatives  cycle-square-62 \
 	     search-61-small search-61 \
 	     search-62-small search-62 \
 	     search-63-small search-63 gen-63-center gen-63-center-small \
@@ -398,6 +398,9 @@ gen_diag_unfilled_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 cycle_square_63_SOURCES = cycle-square-63.c
 cycle_square_63_LDADD = -lm libmagicsquareutil.la -lpthread
+
+cycle_square_62_SOURCES = cycle-square-62.c
+cycle_square_62_LDADD = -lm libmagicsquareutil.la -lpthread
 
 zerocen_SOURCES = zerocen.c
 zerocen_LDADD = -lm -lpthread

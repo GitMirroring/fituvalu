@@ -21,7 +21,7 @@
 #include <unistd.h>
 #include "magicsquareutil.h"
 
-struct fv_app_cycle_square_t
+struct fv_app_cycle_63_square_t
 {
   FILE *infile;
   int numargs;
@@ -34,7 +34,7 @@ struct fv_app_cycle_square_t
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_cycle_square_t *app = (struct fv_app_cycle_square_t *) state->input;
+  struct fv_app_cycle_63_square_t *app = (struct fv_app_cycle_63_square_t *) state->input;
   switch (key)
     {
     case 'i':
@@ -59,7 +59,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 }
 
 static void
-cycle (struct fv_app_cycle_square_t *app, mpz_t (*a)[3][3], mpz_t (*b)[3][3], mpz_t sum)
+cycle (struct fv_app_cycle_63_square_t *app, mpz_t (*a)[3][3], mpz_t (*b)[3][3], mpz_t sum)
 {
   mpz_set ((*b)[0][0], (*a)[0][1]);
   mpz_set ((*b)[1][1], (*a)[1][1]);
@@ -103,7 +103,7 @@ cycle (struct fv_app_cycle_square_t *app, mpz_t (*a)[3][3], mpz_t (*b)[3][3], mp
 }
 
 int
-fituvalu_cycle_square (struct fv_app_cycle_square_t *app)
+fituvalu_cycle_63_square (struct fv_app_cycle_63_square_t *app)
 {
   char *line = NULL;
   size_t len = 0;
@@ -160,7 +160,7 @@ argp =
 int
 main (int argc, char **argv)
 {
-  struct fv_app_cycle_square_t app;
+  struct fv_app_cycle_63_square_t app;
   memset (&app, 0, sizeof (app));
   app.display_square = display_square_record;
   app.read_square =  read_square_from_stream;
@@ -168,5 +168,5 @@ main (int argc, char **argv)
   app.out = stdout;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   is_magic_square_init ();
-  return fituvalu_cycle_square (&app);
+  return fituvalu_cycle_63_square (&app);
 }
