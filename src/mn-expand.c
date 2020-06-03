@@ -288,7 +288,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Permute the records in FILE.  For every record in FILE combine it with every record in FILE, excepting repeats.\vIf FILE is not specified or it is `-' read the records from the standard input.  Each record is two numbers per row separated by a comma and terminated by a newline.  The `mn-seq' program provides the input for FILE.",
+  "For every record in FILE combine it with every record in FILE, excepting repeats.\vIf FILE is not specified or it is `-' read the records from the standard input.  Each record is two numbers per row separated by a comma and terminated by a newline.  The `mn-seq' and `pr-seq' programs provide suitable input for FILE.",
   0
 };
 
