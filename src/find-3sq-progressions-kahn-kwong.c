@@ -145,7 +145,8 @@ fituvalu_find_3sq_progression_kk (struct fv_app_find_3sq_progressions_kk_t *app,
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_find_3sq_progressions_kk_t *app = (struct fv_app_find_3sq_progressions_kk_t *) state->input;
+  struct fv_app_find_3sq_progressions_kk_t *app =
+    (struct fv_app_find_3sq_progressions_kk_t *) state->input;
   switch (key)
     {
     case 'h':
@@ -188,6 +189,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_INIT:
       mpz_inits (app->n1, app->n2, app->n3, app->max, NULL);
+      mpz_set_ui (app->max, 1);
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
@@ -232,7 +234,6 @@ main (int argc, char **argv)
   app.showroot = 1;
   app.display_record = display_three_record_with_root;
   app.read_tuple = read_three_numbers_from_stream;
-  mpz_set_ui (app.max, 1);
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_find_3sq_progression_kk (&app, stdin, stdout);
 }
