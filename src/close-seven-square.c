@@ -30,7 +30,7 @@ struct fv_app_close_seven_t
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int fraction_histogram;
-  int histogram[10];
+  int histogram[100];
   int just_negative;
 };
 
@@ -145,26 +145,14 @@ calculate_histogram (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
               mpf_floor (n, r[count]);
               mpf_sub (r[count], r[count], n);
 
-              if (mpf_cmp_d (r[count], 0.1) <= 0)
-                app->histogram[0]++;
-              else if (mpf_cmp_d (r[count], 0.2) <= 0)
-                app->histogram[1]++;
-              else if (mpf_cmp_d (r[count], 0.3) <= 0)
-                app->histogram[2]++;
-              else if (mpf_cmp_d (r[count], 0.4) <= 0)
-                app->histogram[3]++;
-              else if (mpf_cmp_d (r[count], 0.5) <= 0)
-                app->histogram[4]++;
-              else if (mpf_cmp_d (r[count], 0.6) <= 0)
-                app->histogram[5]++;
-              else if (mpf_cmp_d (r[count], 0.7) <= 0)
-                app->histogram[6]++;
-              else if (mpf_cmp_d (r[count], 0.8) <= 0)
-                app->histogram[7]++;
-              else if (mpf_cmp_d (r[count], 0.9) <= 0)
-                app->histogram[8]++;
-              else
-                app->histogram[9]++;
+              mpf_t dd;
+              mpf_init (dd);
+              mpf_mul_ui (dd, r[count], 100);
+              long idx = mpf_get_si (dd);
+              if (idx >= 100)
+                idx = 99;
+              app->histogram[idx]++;
+              mpf_clear (dd);
 
               count++;
             }
@@ -179,9 +167,9 @@ calculate_histogram (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
 static void
 show_histogram (struct fv_app_close_seven_t *app)
 {
-  double p = 0.1;
-  for (int i = 0; i < 10; i++, p +=0.1)
-    fprintf (app->out, "%2.1f, %d\n", p, app->histogram[i]);
+  double p = 0.01;
+  for (int i = 0; i < 100; i++, p +=0.01)
+    fprintf (app->out, "%3.2f, %d\n", p, app->histogram[i]);
 }
 
 int
