@@ -32,6 +32,7 @@ struct fv_app_close_seven_t
   int fraction_histogram;
   int histogram[100];
   int just_negative;
+  int histogram_tenths;
 };
 
 static void
@@ -167,9 +168,22 @@ calculate_histogram (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
 static void
 show_histogram (struct fv_app_close_seven_t *app)
 {
-  double p = 0.01;
-  for (int i = 0; i < 100; i++, p +=0.01)
-    fprintf (app->out, "%3.2f, %d\n", p, app->histogram[i]);
+  if (app->histogram_tenths)
+    {
+      int histogram[10];
+      memset (histogram, 0, sizeof (histogram));
+      for (int i = 0; i < 100; i++)
+        histogram[i/10] += app->histogram[i];
+      double p = 0.1;
+      for (int i = 0; i < 10; i++, p +=0.1)
+        fprintf (app->out, "%2.1f, %d\n", p, histogram[i]);
+    }
+  else
+    {
+      double p = 0.01;
+      for (int i = 0; i < 100; i++, p +=0.01)
+        fprintf (app->out, "%3.2f, %d\n", p, app->histogram[i]);
+    }
 }
 
 int
@@ -220,6 +234,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'h':
       app->fraction_histogram = 1;
       break;
+    case 'H':
+      app->fraction_histogram = 1;
+      app->histogram_tenths = 1;
+      break;
     case 'n':
       app->negative = 1;
       break;
@@ -248,6 +266,7 @@ options[] =
   { "just-negative", 'N', 0, OPTION_HIDDEN, "Disregard all positive numbers"},
   { "fraction", 'f', 0, 0, "Show the remainder"},
   { "fraction-histogram", 'h', 0, 0, "Show a histogram of the fractions"},
+  { "histogram-tenths", 'H', 0, OPTION_HIDDEN, "Show a histogram of the fractions"},
   { 0 },
 };
 
