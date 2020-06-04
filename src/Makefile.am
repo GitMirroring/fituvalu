@@ -43,6 +43,7 @@ bin_PROGRAMS = \
 	     find-3sq-progressions-dist \
 	     find-3sq-progressions-conrad \
 	     find-3sq-progressions-kahn-kwong \
+	     find-3sq-progressions-wesolowski \
 	     reduce-3sq-progression \
 	     reduce-2sq-progression filter-coprime-pair \
 	     nine-search 3sq-pair-search 3sq-pair-search-61 \
@@ -86,7 +87,7 @@ bin_PROGRAMS = \
 	     filter-prime \
 	     search-progressions-small search-progressions \
 	     wesolowski-62-square wesolowski-613-square hurban-square pr-seq \
-	     hurban-square-small
+	     hurban-square-small wesolowski-65-square
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -217,6 +218,9 @@ mine_pairs_LDADD = -lm libmagicsquareutil.la -lpthread
 
 find_3sq_progressions_mn_SOURCES = find-3sq-progressions-mn.c
 find_3sq_progressions_mn_LDADD = -lm libmagicsquareutil.la -lpthread
+
+find_3sq_progressions_wesolowski_SOURCES = find-3sq-progressions-wesolowski.c
+find_3sq_progressions_wesolowski_LDADD = -lm libmagicsquareutil.la -lpthread
 
 find_3sq_near_progressions_SOURCES = find-3sq-near-progressions.c
 find_3sq_near_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -529,6 +533,9 @@ wesolowski_62_square_LDADD =  -lm libmagicsquareutil.la -lpthread
 
 wesolowski_613_square_SOURCES  = wesolowski-613-square.c
 wesolowski_613_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+
+wesolowski_65_square_SOURCES  = wesolowski-65-square.c
+wesolowski_65_square_LDADD =  -lm libmagicsquareutil.la -lpthread
 
 hurban_square_SOURCES  = hurban-square.c
 hurban_square_LDADD =  -lm libmagicsquareutil.la -lpthread

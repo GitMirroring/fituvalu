@@ -236,6 +236,8 @@ int get_last_three_digits (mpz_t n);
 double mpz_divide (mpz_t numerator, mpz_t denominator);
 int read_3sq_from_stream (FILE *stream, mpz_t *lo, mpz_t *c, mpz_t *hi, char **line, size_t *len);
 int binary_read_3sq_from_stream (FILE *stream, mpz_t *lo, mpz_t *c, mpz_t *hi, char **line, size_t *len);
+void mpf_mpz_divide (mpf_t r, mpz_t numerator, mpz_t denominator);
+void mpf_mpz_multiply (mpz_t rop, mpz_t op, mpf_t c);
 
 #define mpz_decr(X) (mpz_sub_ui (X, X, 1))
 #define mpz_incr(X) (mpz_add_ui (X, X, 1))

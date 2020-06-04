@@ -4339,6 +4339,29 @@ mpz_divide (mpz_t numerator, mpz_t denominator)
   return retval;
 }
 
+void
+mpf_mpz_divide (mpf_t r, mpz_t numerator, mpz_t denominator)
+{
+  mpf_t n, d;
+  mpf_inits (n, d, NULL);
+  mpf_set_z (n, numerator);
+  mpf_set_z (d, denominator);
+  mpf_div (r, n, d);
+  mpf_clears (n, d, NULL);
+}
+
+void
+mpf_mpz_multiply (mpz_t rop, mpz_t op, mpf_t c)
+{
+  mpf_t r, n, m;
+  mpf_inits (r, n, m, NULL);
+  mpf_set_z (n, op);
+  mpf_mul (r, n, c);
+  mpf_ceil (r, r);
+  mpz_set_f (rop, r);
+  mpf_clears (r, n, m, NULL);
+}
+
 int
 binary_read_3sq_from_stream (FILE *stream, mpz_t *lo, mpz_t *c, mpz_t *hi, char **line, size_t *len)
 {
