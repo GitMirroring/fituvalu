@@ -1,0 +1,37 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+9409, 12769, 16129, 
+2116, 5476, 8836, 
+515524, 643204, 770884, 
+253009, 380689, 508369, 
+7447441, 8814961, 10182481, 
+4674244, 6041764, 7409284, 
+55145476, 63138916, 71132356, 
+39025009, 47018449, 55011889, 
+273472369, 306145009, 338817649, 
+207763396, 240436036, 273108676, 
+EOF
+
+
+#generating our results
+
+$bindir/find-3sq-progressions-wesolowski 1 | head -n10
+
+#0186.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0186.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval

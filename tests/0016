@@ -16,7 +16,7 @@ cat << EOF >$expected
 EOF
 
 #generating our results
-echo -e "1, 2,\n3, 5" | $bindir/mn-expand
+echo -e "1, 2,\n3, 5" | $bindir/combine-pairs
 
 #0016.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0016.log
