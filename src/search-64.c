@@ -35,7 +35,7 @@ struct fv_app_search_64_t
   int chance_of_seven;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
-  int quick;
+  int quick_def;
 };
 
 struct thread_data_t
@@ -212,7 +212,7 @@ generate_64_type_1 (struct fv_app_search_64_t *app, struct mpz_outer_worker_t *w
 static void
 handle_progression (struct fv_app_search_64_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  if (app->quick)
+  if (app->quick_def)
     quick_generate_64_type_1 (app, w, q, s);
   else
     generate_64_type_1 (app, w, q, s);
@@ -403,7 +403,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
   switch (key)
     {
     case 'q':
-      app->quick = 1;
+      app->quick_def = 1;
       break;
     case '3':
       app->threesq = 1;
@@ -448,7 +448,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "allow-three-negatives", 'N', 0, OPTION_HIDDEN, "Allow squares with three negative numbers"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-def", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

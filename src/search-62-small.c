@@ -37,6 +37,7 @@ struct fv_app_search_62_t
   double percent;
   int mult;
   int threesq;
+  int quick_abc;
 };
 
 struct thread_data_t
@@ -191,6 +192,45 @@ generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, lon
   return;
 }
 
+static void
+quick_generate_progressions (struct fv_app_search_62_t *app, unsigned long long n, long long (*s)[3][3])
+{
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
+
+  limit = n / 2;
+  i = 4;
+  iroot = 2;
+  while (1)
+    {
+      if (i > limit)
+        break;
+
+      diff = n - i;
+
+      if (small_is_square (diff))
+        {
+          nn = sqrtl (diff);
+          mn = iroot * nn;
+          twomn = mn * 2;
+          lo = n - twomn;
+          hi = n + twomn;
+      
+          if (twomn > 0)
+            handle_progression (app, lo, hi, twomn, s);
+        }
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+    }
+  return;
+}
+
+
 static void*
 process_threesq_record (void *arg)
 {
@@ -299,7 +339,10 @@ process_record (void *arg)
       //now we work on n
         {
           s[0][2] = n;
-          generate_progressions (app, n, &s);
+          if (app->quick_abc)
+            quick_generate_progressions (app, n, &s);
+          else
+            generate_progressions (app, n, &s);
         }
     }
 
@@ -325,6 +368,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'Q':
+      app->quick_abc = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -368,6 +414,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

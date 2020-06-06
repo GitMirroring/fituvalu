@@ -34,7 +34,7 @@ struct fv_app_search_65_t
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
-  int quick;
+  int quick_def;
 };
 
 struct thread_data_t
@@ -179,7 +179,7 @@ quick_generate_65_type_1 (struct fv_app_search_65_t *app, struct mpz_outer_worke
 static void
 handle_progression (struct fv_app_search_65_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  if (app->quick)
+  if (app->quick_def)
     quick_generate_65_type_1 (app, w, q, s);
   else
     generate_65_type_1 (app, w, q, s);
@@ -370,7 +370,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
   switch (key)
     {
     case 'q':
-      app->quick = 1;
+      app->quick_def = 1;
       break;
     case '3':
       app->threesq = 1;
@@ -411,7 +411,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-def", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

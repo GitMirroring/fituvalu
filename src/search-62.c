@@ -38,6 +38,7 @@ struct fv_app_search_62_t
   double max;
   int mult;
   int threesq;
+  int quick_abc;
 };
 
 struct thread_data_t
@@ -196,6 +197,43 @@ generate_progressions (struct fv_app_search_62_t *app, struct mpz_outer_worker_t
   return;
 }
 
+static void
+quick_generate_progressions (struct fv_app_search_62_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
+{
+  mpz_cdiv_q_ui (w->limit, (*s)[0][2], 2);
+  mpz_set_ui (w->i, 4);
+  mpz_set_ui (w->iroot, 2);
+  while (1)
+    {
+      if (mpz_cmp (w->i, w->limit) > 0)
+        break;
+
+      mpz_sub (w->diff, (*s)[0][2], w->i);
+
+      if (mpz_perfect_square_p (w->diff))
+        {
+          mpz_sqrt (w->nn, w->diff);
+          mpz_mul (w->mn, w->iroot, w->nn);
+          mpz_mul_ui (w->distance, w->mn, 2);
+          mpz_sub (w->lo, (*s)[0][2], w->distance);
+          mpz_add (w->hi, (*s)[0][2], w->distance);
+      
+          if (mpz_cmp_ui (w->distance, 0) > 0)
+            handle_progression (app, w, q, s);
+        }
+
+      mpz_mul_ui (w->twoiroot, w->iroot, 2);
+      mpz_add (w->i, w->i, w->twoiroot);
+      mpz_incr (w->i);
+      mpz_incr (w->iroot);
+      mpz_mul_ui (w->twoiroot, w->iroot, 2);
+      mpz_add (w->i, w->i, w->twoiroot);
+      mpz_incr (w->i);
+      mpz_incr (w->iroot);
+    }
+  return;
+}
+
 static void*
 process_record (void *arg)
 {
@@ -247,7 +285,12 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       if (mpz_cmp_ui (s[0][2], 1) > 0)
-        generate_progressions (app, &w, &q, &s);
+        {
+          if (app->quick_abc)
+            quick_generate_progressions (app, &w, &q, &s);
+          else
+            generate_progressions (app, &w, &q, &s);
+        }
     }
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
@@ -344,6 +387,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'Q':
+      app->quick_abc = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -393,6 +439,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
+  { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

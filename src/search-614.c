@@ -35,7 +35,7 @@ struct fv_app_search_614_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
   int subtype;
-  int quick;
+  int quick_def;
 };
 
 struct thread_data_t
@@ -218,7 +218,7 @@ quick_generate_614_type_1_and_2 (struct fv_app_search_614_t *app, struct mpz_out
 static void
 handle_progression (struct fv_app_search_614_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  if (app->quick)
+  if (app->quick_def)
     quick_generate_614_type_1_and_2 (app, w, q, s);
   else
     generate_614_type_1_and_2 (app, w, q, s);
@@ -309,7 +309,7 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       if (mpz_cmp_ui (s[1][1], 1) > 0)
-        generate_progressions (app, &w, &q, &s);
+         generate_progressions (app, &w, &q, &s);
     }
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
@@ -406,7 +406,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
   switch (key)
     {
     case 'q':
-      app->quick = 1;
+      app->quick_def = 1;
       break;
     case 's':
       app->subtype = atoi (arg);
@@ -453,7 +453,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-def", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

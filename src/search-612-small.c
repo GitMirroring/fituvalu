@@ -38,7 +38,7 @@ struct fv_app_search_612_t
   int mult;
   int threesq;
   int subtype;
-  int quick;
+  int quick_abc;
 };
 
 struct thread_data_t
@@ -264,12 +264,11 @@ generate_progressions (struct fv_app_search_612_t *app, unsigned long long n, lo
 static void
 quick_generate_progressions (struct fv_app_search_612_t *app, unsigned long long n, long long (*s)[3][3])
 {
-
   unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
 
-  limit = n / 4;
-  i = 1;
-  iroot = 1;
+  limit = n / 2;
+  i = 4;
+  iroot = 2;
   while (1)
     {
       if (i > limit)
@@ -289,6 +288,10 @@ quick_generate_progressions (struct fv_app_search_612_t *app, unsigned long long
             handle_progression (app, lo, hi, twomn, s);
         }
 
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
       twoiroot = iroot * 2;
       i += twoiroot;
       i++;
@@ -406,7 +409,7 @@ process_record (void *arg)
       if (n > 1)
         {
           s[2][2] = n;
-          if (app->quick)
+          if (app->quick_abc)
             quick_generate_progressions (app, n, &s);
           else
             generate_progressions (app, n, &s);
@@ -435,8 +438,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_612_t *app = (struct fv_app_search_612_t *) state->input;
   switch (key)
     {
-    case 'q':
-      app->quick = 1;
+    case 'Q':
+      app->quick_abc = 1;
       break;
     case 's':
       app->subtype = atoi (arg);
@@ -487,7 +490,7 @@ options[] =
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

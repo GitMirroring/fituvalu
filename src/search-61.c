@@ -34,7 +34,8 @@ struct fv_app_search_61_t
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
-  int quick;
+  int quick_abc;
+  int quick_def;
 };
 
 struct thread_data_t
@@ -198,12 +199,11 @@ quick_generate_61_type_1 (struct fv_app_search_61_t *app, struct mpz_outer_worke
 static void
 handle_progression (struct fv_app_search_61_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  if (app->quick == 1)
+  if (app->quick_def)
     quick_generate_61_type_1 (app, w, q, s);
   else
     generate_61_type_1 (app, w, q, s);
 }
-
 
 static void
 generate_progressions (struct fv_app_search_61_t *app, mpz_t (*s)[3][3], struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q)
@@ -211,6 +211,41 @@ generate_progressions (struct fv_app_search_61_t *app, mpz_t (*s)[3][3], struct 
   mpz_mul_ui (w->sum, (*s)[1][1], 3);
   mpz_mul_ui (w->sum_minus_middle, (*s)[1][1], 2);
   mpz_cdiv_q_ui (w->limit, (*s)[1][1], 2);
+  mpz_set_ui (w->i, 1);
+  mpz_set_ui (w->iroot, 1);
+  while (1)
+    {
+      if (mpz_cmp (w->i, w->limit) > 0)
+        break;
+
+      mpz_sub (w->diff, (*s)[1][1], w->i);
+
+      if (mpz_perfect_square_p (w->diff))
+        {
+          mpz_sqrt (w->nn, w->diff);
+          mpz_mul (w->mn, w->iroot, w->nn);
+          mpz_mul_ui (w->distance, w->mn, 2);
+          mpz_sub (w->lo, (*s)[1][1], w->distance);
+          mpz_add (w->hi, (*s)[1][1], w->distance);
+      
+          if (mpz_cmp_ui (w->distance, 0) > 0)
+            handle_progression (app, w, q, s);
+        }
+
+      mpz_mul_ui (w->twoiroot, w->iroot, 2);
+      mpz_add (w->i, w->i, w->twoiroot);
+      mpz_incr (w->i);
+      mpz_incr (w->iroot);
+    }
+  return;
+}
+
+static void
+quick_generate_progressions (struct fv_app_search_61_t *app, mpz_t (*s)[3][3], struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q)
+{
+  mpz_mul_ui (w->sum, (*s)[1][1], 3);
+  mpz_mul_ui (w->sum_minus_middle, (*s)[1][1], 2);
+  mpz_cdiv_q_ui (w->limit, (*s)[1][1], 3);
   mpz_set_ui (w->i, 1);
   mpz_set_ui (w->iroot, 1);
   while (1)
@@ -291,7 +326,12 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       if (mpz_cmp_ui (s[1][1], 1) > 0)
-        generate_progressions (app, &s, &w, &q);
+        {
+          if (app->quick_abc)
+            quick_generate_progressions (app, &s, &w, &q);
+          else
+            generate_progressions (app, &s, &w, &q);
+        }
     }
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
@@ -390,8 +430,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_61_t *app = (struct fv_app_search_61_t *) state->input;
   switch (key)
     {
+    case 'Q':
+      app->quick_abc = 1;
+      break;
     case 'q':
-      app->quick = 1;
+      app->quick_def = 1;
       break;
     case '3':
       app->threesq = 1;
@@ -432,7 +475,8 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-def", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

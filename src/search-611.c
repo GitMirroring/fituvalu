@@ -35,7 +35,6 @@ struct fv_app_search_611_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
   int subtype;
-  int quick;
 };
 
 struct thread_data_t
@@ -233,41 +232,6 @@ generate_progressions (struct fv_app_search_611_t *app, struct mpz_outer_worker_
   return;
 }
 
-static void
-quick_generate_progressions (struct fv_app_search_611_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
-{
-  mpz_mul_ui (w->sum, (*s)[1][1], 3);
-  mpz_mul_ui (w->sum_minus_middle, (*s)[1][1], 2);
-
-  mpz_cdiv_q_ui (w->limit, (*s)[1][1], 4);
-  mpz_set_ui (w->i, 1);
-  mpz_set_ui (w->iroot, 1);
-  while (1)
-    {
-      if (mpz_cmp (w->i, w->limit) > 0)
-        break;
-
-      mpz_sub (w->diff, (*s)[1][1], w->i);
-
-      if (mpz_perfect_square_p (w->diff))
-        {
-          mpz_sqrt (w->nn, w->diff);
-          mpz_mul (w->mn, w->iroot, w->nn);
-          mpz_mul_ui (w->distance, w->mn, 2);
-          mpz_sub (w->lo, (*s)[1][1], w->distance);
-          mpz_add (w->hi, (*s)[1][1], w->distance);
-      
-          if (mpz_cmp_ui (w->distance, 0) > 0)
-            handle_progression (app, w, q, s);
-        }
-      mpz_mul_ui (w->twoiroot, w->iroot, 2);
-      mpz_add (w->i, w->i, w->twoiroot);
-      mpz_incr (w->i);
-      mpz_incr (w->iroot);
-    }
-  return;
-}
-
 static void*
 process_record (void *arg)
 {
@@ -318,12 +282,7 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       if (mpz_cmp_ui (s[1][1], 1) > 0)
-        {
-          if (app->quick)
-            quick_generate_progressions (app, &w, &q, &s);
-          else
-            generate_progressions (app, &w, &q, &s);
-        }
+        generate_progressions (app, &w, &q, &s);
     }
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
@@ -421,9 +380,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_611_t *app = (struct fv_app_search_611_t *) state->input;
   switch (key)
     {
-    case 'q':
-      app->quick = 1;
-      break;
     case 's':
       app->subtype = atoi (arg);
       if (app->subtype <= 0 || app->subtype > 2)
@@ -469,7 +425,6 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

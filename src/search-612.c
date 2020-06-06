@@ -39,7 +39,7 @@ struct fv_app_search_612_t
   int mult;
   int threesq;
   int subtype;
-  int quick;
+  int quick_abc;
 };
 
 struct thread_data_t
@@ -240,9 +240,9 @@ generate_progressions (struct fv_app_search_612_t *app, struct mpz_outer_worker_
 static void
 quick_generate_progressions (struct fv_app_search_612_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  mpz_cdiv_q_ui (w->limit, (*s)[2][2], 4);
-  mpz_set_ui (w->i, 1);
-  mpz_set_ui (w->iroot, 1);
+  mpz_cdiv_q_ui (w->limit, (*s)[2][2], 2);
+  mpz_set_ui (w->i, 4);
+  mpz_set_ui (w->iroot, 2);
 
   while (1)
     {
@@ -262,6 +262,10 @@ quick_generate_progressions (struct fv_app_search_612_t *app, struct mpz_outer_w
             handle_progression (app, w, q, s);
         }
 
+      mpz_mul_ui (w->twoiroot, w->iroot, 2);
+      mpz_add (w->i, w->i, w->twoiroot);
+      mpz_incr (w->i);
+      mpz_incr (w->iroot);
       mpz_mul_ui (w->twoiroot, w->iroot, 2);
       mpz_add (w->i, w->i, w->twoiroot);
       mpz_incr (w->i);
@@ -319,7 +323,7 @@ process_record (void *arg)
 
       if (mpz_cmp_ui (s[2][2], 1) > 0)
         {
-          if (app->quick)
+          if (app->quick_abc)
             quick_generate_progressions (app, &w, &q, &s);
           else
             generate_progressions (app, &w, &q, &s);
@@ -421,8 +425,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_612_t *app = (struct fv_app_search_612_t *) state->input;
   switch (key)
     {
-    case 'q':
-      app->quick = 1;
+    case 'Q':
+      app->quick_abc = 1;
       break;
     case 's':
       app->subtype = atoi (arg);
@@ -477,7 +481,7 @@ options[] =
   { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

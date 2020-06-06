@@ -33,7 +33,8 @@ struct fv_app_search_61_t
   FILE *infile;
   FILE *out;
   int threesq;
-  int quick;
+  int quick_def;
+  int quick_abc;
 };
 
 struct thread_data_t
@@ -202,7 +203,7 @@ quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo,
 static void
 handle_progression (struct fv_app_search_61_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  if (app->quick)
+  if (app->quick_def)
     quick_generate_61_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
   else
     generate_61_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
@@ -244,6 +245,44 @@ generate_progressions (struct fv_app_search_61_t *app, unsigned long long n, lon
     }
   return;
 }
+
+static void
+quick_generate_progressions (struct fv_app_search_61_t *app, unsigned long long n, long long (*s)[3][3])
+{
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot;
+
+  sum = n * 3;
+  sum_minus_middle = sum - n;
+  limit = n / 3;
+  i = 1;
+  iroot = 1;
+  while (1)
+    {
+      if (i > limit)
+        break;
+
+      diff = n - i;
+
+      if (small_is_square (diff))
+        {
+          nn = sqrtl (diff);
+          mn = iroot * nn;
+          twomn = mn * 2;
+          lo = n - twomn;
+          hi = n + twomn;
+      
+          if (twomn > 0)
+            handle_progression (app, lo, hi, twomn, sum, sum_minus_middle, s);
+        }
+
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+    }
+  return;
+}
+
 
 static void*
 process_threesq_record (void *arg)
@@ -356,7 +395,10 @@ process_record (void *arg)
       //now we work on n
         {
           s[1][1] = n;
-          generate_progressions (app, n, &s);
+          if (app->quick_abc)
+            quick_generate_progressions (app, n, &s);
+          else
+            generate_progressions (app, n, &s);
         }
     }
 
@@ -381,8 +423,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_61_t *app = (struct fv_app_search_61_t *) state->input;
   switch (key)
     {
+    case 'Q':
+      app->quick_abc = 1;
+      break;
     case 'q':
-      app->quick = 1;
+      app->quick_def = 1;
       break;
     case '3':
       app->threesq = 1;
@@ -419,7 +464,8 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-def", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 
