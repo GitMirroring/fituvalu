@@ -477,17 +477,17 @@ argp =
   "Find 3x3 magic squares of the type 6:15 given a FILE containing top right values.\vWhen FILE is not provided, it is read from the standard input.  The default value for PERC is 0.0015895998183739555.  Magic squares of type 6:15 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
 "  | X |   | X |   | Z |   | B |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
-"  | X |   | X |   | A |   | F |   upwards, checking for a new square E at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-a below F.\n"
-"  | X | X |   |   | E | C |   |   Z is a square that shakes out.\n"
+"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
+"  | X |   | X |   | C |   | D |   upwards, checking for a new square D at a\n"
+"  +---+---+---+   +---+---+---+   distance of B-A below E.\n"
+"  | X | X |   |   | E | A |   |   Z is a square that shakes out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
 "                  | Z |   | B |\n"
 "                  +---+---+---+  (starts iterating F upwards)\n"
-"                  | C |   | D |\n"
+"                  | A |   | F |\n"
 "                  +---+---+---+\n"
-"                  | E | A |   |\n"
+"                  | E | C |   |\n"
 "                  +---+---+---+\n",
   0
 };

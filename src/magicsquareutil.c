@@ -4242,7 +4242,7 @@ rotate_six (mpz_t (*a)[3][3], int type)
       swap_cells (a, 0,1, 1,0);
     }
   else if (type == 7 || type == 8 || type == 9 || type == 10 || type == 11 ||
-           type == 13 || type == 15 || type == 16)
+           type == 15)
     {
       //nothing to do.
       //there are two types and we can't morph one into the other.
@@ -4251,6 +4251,18 @@ rotate_six (mpz_t (*a)[3][3], int type)
     {
       if (mpz_cmp ((*a)[1][0], (*a)[1][2]) > 0)
         flip_square_horizontally (a);
+    }
+  else if (type == 13 && mpz_cmp ((*a)[2][0], (*a)[0][2]) < 0)
+    {
+      swap_cells (a, 0,2, 2,0);
+      swap_cells (a, 0,1, 1,0);
+      swap_cells (a, 1,2, 2,1);
+    }
+  else if (type == 16 && mpz_cmp ((*a)[2][0], (*a)[0][2]) > 0)
+    {
+      swap_cells (a, 0,2, 2,0);
+      swap_cells (a, 0,1, 1,0);
+      swap_cells (a, 1,2, 2,1);
     }
   else if (type == 14)
     {
