@@ -20,7 +20,7 @@ AC_CONFIG_AUX_DIR([build-aux])
 AM_INIT_AUTOMAKE
 AC_PREREQ(2.60)
 AM_CONFIG_HEADER(config.h:config.in)
-AC_CONFIG_SRCDIR([src/gen-progression.c])
+AC_CONFIG_SRCDIR([src/gen-63-center.c])
 
 # Checks for programs.
 AC_PROG_CC
