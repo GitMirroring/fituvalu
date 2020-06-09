@@ -1,4 +1,4 @@
-dnl Copyright (C) 2016, 2017 Ben Asselstine
+dnl Copyright (C) 2016, 2017, 2020 Ben Asselstine
 dnl 
 dnl This program is free software: you can redistribute it and/or modify
 dnl it under the terms of the GNU General Public License as published by
@@ -15,7 +15,7 @@ dnl along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #                                               -*- Autoconf -*-
 # Process this file with autoconf to produce a configure script.
 
-AC_INIT([fituvalu],[0.0.7],[fituvalu@nym.hush.com])
+AC_INIT([fituvalu],[0.0.8],[fituvalu@nym.hush.com])
 AC_CONFIG_AUX_DIR([build-aux])
 AM_INIT_AUTOMAKE
 AC_PREREQ(2.60)
