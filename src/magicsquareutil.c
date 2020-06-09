@@ -4283,10 +4283,10 @@ square_get_subtype (mpz_t (*r)[3][3], int num_squares, int type)
     return 0;
   switch (type)
     {
-    case 1: case 2: case 3: case 4: case 5: case 6: case 13: case 16:
+    case 1: case 2: case 4: case 5: case 6: case 13: case 16:
       return 1;
       break;
-    case 7: case 8: case 9: case 10: case 11: case 12: case 14: case 15:
+    case 3: case 7: case 8: case 9: case 10: case 11: case 12: case 14: case 15:
         {
           mpz_t s[3][3];
           for (int i = 0; i < 3; i++)
@@ -4295,6 +4295,10 @@ square_get_subtype (mpz_t (*r)[3][3], int num_squares, int type)
           rotate_six (&s, type);
           switch (type)
             {
+            case 3:
+              if (mpz_cmp (s[0][2], s[2][0]) > 0)
+                return 2;
+              break;
             case 7:
               if (mpz_cmp (s[0][2], s[2][0]) > 0)
                 return 2;
