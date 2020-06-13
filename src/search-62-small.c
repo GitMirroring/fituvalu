@@ -412,7 +412,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "multiply", 'm', "PERC", 0, "Find a starting point for D by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
+  { "multiply", 'm', "PERC", 0, "Find a starting point for E by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
