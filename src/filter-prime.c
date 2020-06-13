@@ -31,6 +31,7 @@ struct fv_app_check_prime_t
   int (*read_number) (FILE *, mpz_t *, char **, size_t *);
   void (*dump_func) (mpz_t *, FILE *);
   int negative;
+  int pythag;
 };
 
 static error_t
@@ -39,6 +40,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_check_prime_t *app = (struct fv_app_check_prime_t *) state->input;
   switch (key)
     {
+    case 'p':
+      app->pythag = 1;
+      break;
     case 'a':
       app->negative = 1;
       break;
@@ -123,6 +127,17 @@ fituvalu_filter_prime (struct fv_app_check_prime_t *app,  FILE *in, FILE *out)
   return 0;
 }
 
+static int
+prime_is_fournminusone (mpz_t i)
+{
+  mpz_t j, r;
+  mpz_inits (j, r, NULL);
+  mpz_sub_ui (j, i, 1);
+  int ret = mpz_mod_ui (r, j, 4);
+  mpz_clears (j, r, NULL);
+  return ret == 0;
+}
+
 int
 fituvalu_check_prime (struct fv_app_check_prime_t *app, FILE *in)
 {
@@ -140,6 +155,11 @@ fituvalu_check_prime (struct fv_app_check_prime_t *app, FILE *in)
       if (!app->negative && mpz_cmp_ui (n, 0) < 0)
         continue;
       int is_prime = mpz_probab_prime_p (n, 50);
+      if (app->pythag)
+        {
+          if (!mpz_odd_p (n) || !prime_is_fournminusone (n))
+            is_prime = 0;
+        }
       if ((is_prime && !app->invert) ||
           !is_prime && app->invert)
         app->dump_func (&n, app->out);
@@ -159,6 +179,7 @@ options[] =
   { "invert", 'v', 0, 0, "Show numbers that aren't prime"},
   { "filter", 'f', "NUM", 0, "Accept 3x3 magic squares and only show ones containing NUM"},
   { "allow-negative", 'a', 0, 0, "Allow negative primes"},
+  { "pythagorean", 'p', 0, 0, "Only allow pythagorean primes"},
   { 0 }
 };
 
