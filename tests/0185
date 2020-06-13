@@ -31,7 +31,7 @@ EOF
 
 #generating our results
 
-$bindir/sq-seq 10000 | factor | $bindir/filter-pythagorean-factors
+$bindir/sq-seq 10000 | $bindir/filter-pythagorean-factors
 
 #0185.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0185.log
