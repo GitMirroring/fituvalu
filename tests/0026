@@ -11,16 +11,30 @@ expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
 
 cat << EOF >$expected
-1105
-2665
-3145
-5185
 6409
-7585
+12025
+17425
+18241
+19825
+22321
+27625
+28249
+32929
+35425
+37825
+38425
+42601
+48025
+50881
+51025
+51649
+54961
+56425
+57889
 EOF
 
 #generating our results
-seq 1 2 10000 | $bindir/gen-63-center-small
+seq 1 2 100000 | $bindir/gen-63-center-small | head -n20
 
 
 #0026.log is simultaneously created as this script runs.
