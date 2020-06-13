@@ -147,6 +147,8 @@ process_record (void *arg)
       int imod10 = i % 10;
       if (imod10 == 3 || imod10 == 7)
         continue;
+      else if (imod10 == 5 && i % 25 != 0)
+        continue;
       if (small_is_square (i))
         continue;
       int start = 0;

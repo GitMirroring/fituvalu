@@ -95,6 +95,12 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       mpz_mod_ui (r, i, 10);
       if (mpz_cmp_ui (r, 3) == 0 || mpz_cmp_ui (r, 7) == 0)
         continue;
+      else if (mpz_cmp_ui (r, 5) == 0)
+        {
+          mpz_mod_ui (r, i, 25);
+          if (mpz_cmp_ui (r, 0) != 0)
+            continue;
+        }
       if (mpz_perfect_square_p (i))
         continue;
       mpz_sqrt (limit, i);
