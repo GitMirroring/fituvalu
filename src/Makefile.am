@@ -87,7 +87,8 @@ bin_PROGRAMS = \
 	     filter-prime \
 	     search-progressions-small search-progressions \
 	     wesolowski-62-square wesolowski-613-square hurban-square pr-seq \
-	     hurban-square-small wesolowski-65-square
+	     hurban-square-small wesolowski-65-square \
+	     filter-pythagorean-factors
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -545,5 +546,8 @@ hurban_square_small_LDADD =  -lm libmagicsquareutil.la -lpthread
 
 pr_seq_SOURCES  = pr-seq.c
 pr_seq_LDADD =  -lm libmagicsquareutil.la -lpthread
+
+filter_pythagorean_factors_SOURCES  = filter-pythagorean-factors.c
+filter_pythagorean_factors_LDADD =  -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp
