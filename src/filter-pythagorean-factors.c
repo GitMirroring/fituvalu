@@ -61,6 +61,8 @@ prime_is_fournminusone (mpz_t i)
 void
 mpz_pythag_factor (mpz_t n, unsigned long int a, int *all)
 {
+  if (*all == 0)
+    return;
   mpz_t x, z, y, P;
   mpz_t t, t2;
 
@@ -124,12 +126,18 @@ mpz_pythag_factor (mpz_t n, unsigned long int a, int *all)
       mpz_divexact (n, n, t);   /* divide by t, before t is overwritten */
 
       if (!mpz_probab_prime_p (t, 128))
-        mpz_pythag_factor (t, a + 1, all);
+        {
+          mpz_pythag_factor (t, a + 1, all);
+          if (*all == 0)
+            break;
+        }
       else
         {
           if (!prime_is_fournminusone (t))
-            *all = 0;
-          //break;
+            {
+              *all = 0;
+              break;
+            }
         }
 
       if (mpz_probab_prime_p (n, 128))
@@ -162,11 +170,14 @@ fituvalu_filter_pythag_factor (struct fv_app_filter_pythag_factor_t *app, FILE *
       if (read == -1)
         break;
 
-      mpz_set (m, n);
-      int all = 1;
-      mpz_pythag_factor (n, 1, &all);
-      if (all)
-        app->dump_func (&m, app->out);
+      if (mpz_sgn (n) > 0)
+        {
+          mpz_set (m, n);
+          int all = 1;
+          mpz_pythag_factor (n, 1, &all);
+          if (all)
+            app->dump_func (&m, app->out);
+        }
     }
   mpz_clears (m, n, NULL);
 
