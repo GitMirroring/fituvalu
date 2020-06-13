@@ -495,3 +495,4 @@ main (int argc, char **argv)
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_61 (&app);
 }
+//seq 1000 | ./filter-prime -p | sed -e 's/$/^6/'
