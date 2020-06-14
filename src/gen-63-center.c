@@ -125,6 +125,8 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
               count++;
               if (count >= app->minimum_matching_divisors)
                 break;
+              if (mpz_cmp (k, app->divisors[j]) <= 0)
+                break;
             }
         }
       if (next)
@@ -151,6 +153,8 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
                   mpz_div (k, k, p);
                   count++;
                   if (count >= app->minimum_matching_divisors)
+                    break;
+                  if (mpz_cmp (k, p) <= 0)
                     break;
                 }
               mpz_nextprime (p, p);

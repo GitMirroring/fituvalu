@@ -176,6 +176,8 @@ process_record (void *arg)
               count++;
               if (count >= app->minimum_matching_divisors)
                 break;
+              if (k <= app->divisors[j])
+                break;
             }
         }
       if (next)
