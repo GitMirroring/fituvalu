@@ -101,7 +101,7 @@ process_record (void *arg)
   char *line = NULL;
   size_t len = 0;
   char *end = NULL;
-  unsigned long long int i, limit;
+  unsigned long long int i, k, limit;
   int count = 0;
   int num_lines = 0;
   const int max_num_lines = 10000000;
@@ -158,19 +158,21 @@ process_record (void *arg)
         limit = sqrtl (i);
       count = 0;
       int next = 0;
+      k = i;
       for (int j = start; j < app->num_divisors; j++)
         {
           if (app->quicker && count <= 1 && j > limit) // a way to short-circuit some probably useless checks
             break;
           if (app->divisors[j] > limit)
             break;
-          if (i % app->divisors[j] == 0)
+          if (k % app->divisors[j] == 0)
             {
               if (!prime_is_fournminusone (app->divisors[j]))
                 {
                   next = 1;
                   break;
                 }
+              k /= app->divisors[j];
               count++;
               if (count >= app->minimum_matching_divisors)
                 break;

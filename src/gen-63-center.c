@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -69,8 +69,8 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
   char *orig_line;
   size_t len = 0;
   char *sav;
-  mpz_t i, limit, r;
-  mpz_inits (i, limit, r, NULL);
+  mpz_t i, k, limit, r;
+  mpz_inits (i, k, limit, r, NULL);
   int count = 0;
   while (1)
     {
@@ -106,6 +106,7 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
       mpz_sqrt (limit, i);
       count = 0;
       int next = 0;
+      mpz_set (k, i);
       for (int j = 0; j < app->num_divisors; j++)
         {
           // a way to short-circuit some probably useless checks
@@ -113,13 +114,14 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             break;
           if (mpz_cmp (app->divisors[j], limit) > 0)
             break;
-          if (mpz_divisible_p (i, app->divisors[j]))
+          if (mpz_divisible_p (k, app->divisors[j]))
             {
               if (!prime_is_fournminusone (app->divisors[j]))
                 {
                   next = 1;
                   break;
                 }
+              mpz_div (k, k, app->divisors[j]);
               count++;
               if (count >= app->minimum_matching_divisors)
                 break;
@@ -139,13 +141,14 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
           mpz_set (p, app->divisors[app->num_divisors-1]);
           while (mpz_cmp (p, limit) <= 0)
             {
-              if (mpz_divisible_p (i, p))
+              if (mpz_divisible_p (k, p))
                 {
                   if (!prime_is_fournminusone (p))
                     {
                       next = 1;
                       break;
                     }
+                  mpz_div (k, k, p);
                   count++;
                   if (count >= app->minimum_matching_divisors)
                     break;
@@ -170,7 +173,7 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
             fprintf (out, "%s", line);
         }
     }
-  mpz_clears (i, limit, r, NULL);
+  mpz_clears (i, k, limit, r, NULL);
   if (line)
     free (line);
   return;
