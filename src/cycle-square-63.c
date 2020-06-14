@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -59,7 +59,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 }
 
 static void
-cycle (struct fv_app_cycle_63_square_t *app, mpz_t (*a)[3][3], mpz_t (*b)[3][3], mpz_t sum)
+cycle_63 (struct fv_app_cycle_63_square_t *app, mpz_t (*a)[3][3], mpz_t (*b)[3][3], mpz_t sum)
 {
   mpz_set ((*b)[0][0], (*a)[0][1]);
   mpz_set ((*b)[1][1], (*a)[1][1]);
@@ -123,12 +123,13 @@ fituvalu_cycle_63_square (struct fv_app_cycle_63_square_t *app)
         break;
       if (is_magic_square (a, 1))
         {
+          if (!mpz_perfect_square_p (a[0][1]))
+            rotate_square (&a);
           mpz_add (sum, a[0][0], a[1][1]);
           mpz_add (sum, sum, a[2][2]);
 
-          cycle (app, &a, &b, sum);
-          cycle (app, &b, &a, sum);
-
+          cycle_63 (app, &a, &b, sum);
+          cycle_63 (app, &b, &a, sum);
         }
     }
 
