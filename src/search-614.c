@@ -25,32 +25,24 @@
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
+int max_recs = 1000;
+//int max_recs = 3;
 struct fv_app_search_614_t
 {
   int in_binary;
   int num_args;
   int threads;
+  int from_stdin;
   FILE *infile;
   FILE *out;
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
-  int subtype;
-  int quick_def;
+  int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
 };
 
 struct thread_data_t
 {
   void *data;
-};
-
-struct mpz_outer_worker_t
-{
-  mpz_t i, iroot, diff, limit, nn, mn, distance, lo, hi, sum, sum_minus_middle, twoiroot;
-};
-
-struct mpz_inner_worker_t
-{
-  mpz_t i, iroot, j, twoiroot, limit;
 };
 
 static void
@@ -73,190 +65,228 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
     pthread_join (threads[i], NULL);
 }
 
-static void
-generate_614_type_1 (struct fv_app_search_614_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
+
+struct prec
 {
-  // +---+---+---+
-  // | E |   | A |
-  // +---+---+---+
-  // |   | B | F |
-  // +---+---+---+
-  // | C |   |   |
-  // +---+---+---+
+  mpz_t lo;
+  mpz_t hi;
+};
 
-  mpz_set ((*s)[2][0], w->hi);
-  mpz_set ((*s)[0][2], w->lo);
+//http://www.geeksforgeeks.org/print-all-possible-combinations-of-r-elements-in-a-given-array-of-size-n/
+void combinationUtil (int arr[], int data[], int start, int end,
+                      int index, int r, struct fv_app_search_614_t *app, struct prec *recs, int num_recs, mpz_t sum, mpz_t (*s)[3][3]);
 
-  mpz_set ((*s)[1][2], q->j);
-  mpz_set ((*s)[0][0], q->i);
-  mpz_sub ((*s)[2][1], (*s)[0][0], w->distance);
-
-  mpz_sub ((*s)[1][0], w->sum_minus_middle, (*s)[1][2]);
-  mpz_sub ((*s)[2][2], w->sum_minus_middle, (*s)[0][0]);
-  mpz_sub ((*s)[0][1], w->sum_minus_middle, (*s)[2][1]);
-
-    {
-      int dup = 0;
-      if (mpz_cmp ((*s)[1][1], (*s)[1][2]) == 0 ||
-          mpz_cmp ((*s)[1][1], (*s)[2][2]) == 0)
-        dup = 1;
-      //check for dups
-      if (!dup &&
-          mpz_perfect_square_p ((*s)[2][2]))
-        {
-          pthread_mutex_lock (&display_lock);
-          app->display_square (*s, app->out);
-          fflush (app->out);
-          pthread_mutex_unlock (&display_lock);
-        }
-    }
+void printCombination (int arr[], int n, int r, struct fv_app_search_614_t *app, struct prec *recs, int num_recs, mpz_t sum, mpz_t (*s)[3][3])
+{
+  int data[r];
+  combinationUtil (arr, data, 0, n-1, 0, r, app, recs, num_recs, sum, s);
 }
 
 static void
-generate_614_type_2 (struct fv_app_search_614_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
+handle_progressions (struct fv_app_search_614_t *app, mpz_t n, struct prec *recs, int num_recs, int by, int *arr)
 {
-  // +---+---+---+
-  // | E |   | C |
-  // +---+---+---+
-  // |   | B | D |
-  // +---+---+---+
-  // | A |   |   |
-  // +---+---+---+
-
-  mpz_set ((*s)[2][0], w->lo);
-  mpz_set ((*s)[0][2], w->hi);
-
-  mpz_set ((*s)[0][0], q->j);
-  mpz_set ((*s)[1][2], q->i);
-  mpz_add ((*s)[2][1], (*s)[0][0], w->distance);
-
-  mpz_sub ((*s)[0][1], w->sum_minus_middle, (*s)[2][1]);
-  mpz_sub ((*s)[1][0], w->sum_minus_middle, (*s)[1][2]);
-  mpz_sub ((*s)[2][2], w->sum_minus_middle, (*s)[0][0]);
-
-    {
-      int dup = 0;
-      if (mpz_cmp ((*s)[1][1], (*s)[1][2]) == 0 ||
-          mpz_cmp ((*s)[1][1], (*s)[2][2]) == 0)
-        dup = 1;
-      //check for dups
-      if (!dup &&
-          mpz_perfect_square_p ((*s)[2][2]))
-        {
-          pthread_mutex_lock (&display_lock);
-          app->display_square (*s, app->out);
-          fflush (app->out);
-          pthread_mutex_unlock (&display_lock);
-        }
-    }
+  mpz_t sum, s[3][3];
+  mpz_init (sum);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_init (s[i][j]);
+  mpz_mul_ui (sum, n, 3);
+  mpz_set (s[1][1], n);
+  printCombination (arr, num_recs, by, app, recs, num_recs, sum, &s);
+  for (int i = 0; i < 3; i++)
+    for (int j = 0; j < 3; j++)
+      mpz_clear (s[i][j]);
+  mpz_clear (sum);
 }
 
 static void
-generate_614_type_1_and_2 (struct fv_app_search_614_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
+generate_progressions (struct fv_app_search_614_t *app, mpz_t n, struct prec **recs, int *num_recs)
 {
-  //if E exceeds two times center value it causes [0][0] to go negative
+  mpz_t i, iroot, diff, limit, mm, nn, mn, twomn, twoiroot;
+  mpz_inits (i, iroot, diff, limit, mm, nn, mn, twomn, twoiroot, NULL);
 
-  mpz_mul_ui (q->limit, (*s)[1][1], 2);
-
-  mpz_sqrt (q->iroot, w->distance);
-  mpz_incr (q->iroot);
-  mpz_mul (q->i, q->iroot, q->iroot);
+  mpz_cdiv_q_ui (limit, n, 2);
+  mpz_set_ui (i, 1);
+  mpz_set_ui (iroot, 1);
 
   while (1)
     {
-      mpz_add (q->j, w->distance, q->i);
-
-      if (mpz_perfect_square_p (q->j))
-        {
-          if (app->subtype <= 1)
-            generate_614_type_1 (app, w, q, s);
-          if (app->subtype == 2 || app->subtype == 0)
-            generate_614_type_2 (app, w, q, s);
-        }
-
-      mpz_mul_ui (q->twoiroot, q->iroot, 2);
-      mpz_add (q->i, q->i, q->twoiroot);
-      mpz_incr (q->i);
-      mpz_incr (q->iroot);
-      if (mpz_cmp (q->i, q->limit) > 0)
-        break;
-    }
-}
-
-static void
-quick_generate_614_type_1_and_2 (struct fv_app_search_614_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
-{
-  //if E exceeds two times center value it causes [0][0] to go negative
-
-  mpz_mul_ui (q->limit, (*s)[1][1], 2);
-
-  mpz_cdiv_q_ui (q->i, (*s)[1][1], 10);
-  mpz_sqrt (q->iroot, q->i);
-  mpz_mul (q->i, q->iroot, q->iroot);
-
-  while (1)
-    {
-      mpz_add (q->j, w->distance, q->i);
-
-      if (mpz_perfect_square_p (q->j))
-        {
-          if (app->subtype <= 1)
-            generate_614_type_1 (app, w, q, s);
-          if (app->subtype == 2 || app->subtype == 0)
-            generate_614_type_2 (app, w, q, s);
-        }
-
-      mpz_mul_ui (q->twoiroot, q->iroot, 2);
-      mpz_add (q->i, q->i, q->twoiroot);
-      mpz_incr (q->i);
-      mpz_incr (q->iroot);
-      if (mpz_cmp (q->i, q->limit) > 0)
-        break;
-    }
-}
-
-static void
-handle_progression (struct fv_app_search_614_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
-{
-  if (app->quick_def)
-    quick_generate_614_type_1_and_2 (app, w, q, s);
-  else
-    generate_614_type_1_and_2 (app, w, q, s);
-}
-
-static void
-generate_progressions (struct fv_app_search_614_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
-{
-  mpz_mul_ui (w->sum, (*s)[1][1], 3);
-  mpz_mul_ui (w->sum_minus_middle, (*s)[1][1], 2);
-
-  mpz_cdiv_q_ui (w->limit, (*s)[1][1], 2);
-  mpz_set_ui (w->i, 1);
-  mpz_set_ui (w->iroot, 1);
-  while (1)
-    {
-      if (mpz_cmp (w->i, w->limit) > 0)
+      if (mpz_cmp (i, limit) > 0)
         break;
 
-      mpz_sub (w->diff, (*s)[1][1], w->i);
+      mpz_sub (diff, n, i);
 
-      if (mpz_perfect_square_p (w->diff))
+      if (mpz_perfect_square_p (diff))
         {
-          mpz_sqrt (w->nn, w->diff);
-          mpz_mul (w->mn, w->iroot, w->nn);
-          mpz_mul_ui (w->distance, w->mn, 2);
-          mpz_sub (w->lo, (*s)[1][1], w->distance);
-          mpz_add (w->hi, (*s)[1][1], w->distance);
-      
-          if (mpz_cmp_ui (w->distance, 0) > 0)
-            handle_progression (app, w, q, s);
+          mpz_set (mm, iroot);
+          mpz_sqrt (nn, diff);
+          mpz_mul (mn, mm, nn);
+          mpz_mul_ui (twomn, mn, 2);
+          if (*num_recs >= max_recs)
+            *recs = realloc (*recs, sizeof (struct prec) * ((*num_recs) + 1));
+          mpz_init_set ((*recs)[*num_recs].lo, n);
+          mpz_sub ((*recs)[*num_recs].lo, (*recs)[*num_recs].lo, twomn);
+          mpz_init_set ((*recs)[*num_recs].hi, n);
+          mpz_add ((*recs)[*num_recs].hi, (*recs)[*num_recs].hi, twomn);
+          (*num_recs)++;
         }
-      mpz_mul_ui (w->twoiroot, w->iroot, 2);
-      mpz_add (w->i, w->i, w->twoiroot);
-      mpz_incr (w->i);
-      mpz_incr (w->iroot);
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
     }
+  mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, twoiroot, NULL);
   return;
+}
+
+static void
+generate_614_square_type_a (struct fv_app_search_614_t *app, mpz_t sum, mpz_t (*s)[3][3], struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  mpz_sub ((*s)[1][2], sum, one->lo);
+  mpz_sub ((*s)[1][2], (*s)[1][2], two->hi);
+
+  if (mpz_perfect_square_p ((*s)[1][2]))
+    {
+      mpz_set ((*s)[0][2], one->lo);
+      mpz_set ((*s)[2][0], one->hi);
+      mpz_set ((*s)[0][0], two->lo);
+      mpz_set ((*s)[2][2], two->hi);
+
+      mpz_sub ((*s)[1][0], sum, (*s)[1][1]);
+      mpz_sub ((*s)[1][0], (*s)[1][0], (*s)[1][2]);
+
+      mpz_sub ((*s)[0][1], sum, two->lo);
+      mpz_sub ((*s)[0][1], (*s)[0][1], one->lo);
+
+      mpz_sub ((*s)[2][1], sum, two->hi);
+      mpz_sub ((*s)[2][1], (*s)[2][1], one->hi);
+
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      app->display_square (*s, app->out);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
+    }
+}
+
+static void
+generate_614_square_type_b (struct fv_app_search_614_t *app, mpz_t sum, mpz_t (*s)[3][3], struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  mpz_sub ((*s)[1][2], sum, one->lo);
+  mpz_sub ((*s)[1][2], (*s)[1][2], two->lo);
+
+  if (mpz_perfect_square_p ((*s)[1][2]))
+    {
+      mpz_set ((*s)[0][2], one->lo);
+      mpz_set ((*s)[2][0], one->hi);
+      mpz_set ((*s)[0][0], two->hi);
+      mpz_set ((*s)[2][2], two->lo);
+
+      mpz_sub ((*s)[1][0], sum, (*s)[1][1]);
+      mpz_sub ((*s)[1][0], (*s)[1][0], (*s)[1][2]);
+
+      mpz_sub ((*s)[0][1], sum, two->hi);
+      mpz_sub ((*s)[0][1], (*s)[0][1], one->lo);
+
+      mpz_sub ((*s)[2][1], sum, two->lo);
+      mpz_sub ((*s)[2][1], (*s)[2][1], one->hi);
+
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      app->display_square (*s, app->out);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
+    }
+}
+
+static void
+generate_614_square_type_c (struct fv_app_search_614_t *app, mpz_t sum, mpz_t (*s)[3][3], struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  mpz_sub ((*s)[1][2], sum, one->hi);
+  mpz_sub ((*s)[1][2], (*s)[1][2], two->lo);
+
+  if (mpz_perfect_square_p ((*s)[1][2]))
+    {
+      mpz_set ((*s)[0][2], one->hi);
+      mpz_set ((*s)[2][0], one->lo);
+      mpz_set ((*s)[0][0], two->hi);
+      mpz_set ((*s)[2][2], two->lo);
+
+      mpz_sub ((*s)[1][0], sum, (*s)[1][1]);
+      mpz_sub ((*s)[1][0], (*s)[1][0], (*s)[1][2]);
+
+      mpz_sub ((*s)[0][1], sum, two->hi);
+      mpz_sub ((*s)[0][1], (*s)[0][1], one->hi);
+
+      mpz_sub ((*s)[2][1], sum, two->lo);
+      mpz_sub ((*s)[2][1], (*s)[2][1], one->lo);
+
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      app->display_square (*s, app->out);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
+    }
+}
+
+static void
+generate_614_square_type_d (struct fv_app_search_614_t *app, mpz_t sum, mpz_t (*s)[3][3], struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  mpz_sub ((*s)[1][2], sum, one->hi);
+  mpz_sub ((*s)[1][2], (*s)[1][2], two->hi);
+
+  if (mpz_perfect_square_p ((*s)[1][2]))
+    {
+      mpz_set ((*s)[0][2], one->hi);
+      mpz_set ((*s)[2][0], one->lo);
+      mpz_set ((*s)[0][0], two->lo);
+      mpz_set ((*s)[2][2], two->hi);
+
+      mpz_sub ((*s)[1][0], sum, (*s)[1][1]);
+      mpz_sub ((*s)[1][0], (*s)[1][0], (*s)[1][2]);
+
+      mpz_sub ((*s)[0][1], sum, two->lo);
+      mpz_sub ((*s)[0][1], (*s)[0][1], one->hi);
+
+      mpz_sub ((*s)[2][1], sum, two->hi);
+      mpz_sub ((*s)[2][1], (*s)[2][1], one->lo);
+
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      app->display_square (*s, app->out);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
+    }
+}
+
+static void
+generate_614_square (struct fv_app_search_614_t *app, mpz_t sum, mpz_t (*s)[3][3], struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  generate_614_square_type_a (app, sum, s, one, two, recs, num_recs);
+  generate_614_square_type_b (app, sum, s, one, two, recs, num_recs);
+  generate_614_square_type_c (app, sum, s, one, two, recs, num_recs);
+  generate_614_square_type_d (app, sum, s, one, two, recs, num_recs);
+}
+
+void combinationUtil (int arr[], int data[], int start, int end,
+                      int index, int r, struct fv_app_search_614_t *app, struct prec *recs, int num_recs, mpz_t sum, mpz_t (*s)[3][3])
+{
+  if (index == r)
+    {
+      generate_614_square (app, sum, s, &recs[data[0]], &recs[data[1]], recs, num_recs);
+      return;
+    }
+
+  for (int i = start; i <= end && end - i + 1 >= r - index; i++)
+    {
+      data[index] = arr[i];
+      combinationUtil (arr, data, i + 1, end, index + 1, r, app, recs, num_recs, sum, s);
+    }
 }
 
 static void*
@@ -269,16 +299,12 @@ process_record (void *arg)
   struct fv_app_search_614_t *app =
     (struct fv_app_search_614_t *) param->data;
 
-  mpz_t s[3][3];
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_init (s[i][j]);
+  int *arr = malloc (max_recs * sizeof (int));
+  for (int j = 0; j < max_recs; j++)
+    arr[j] = j;
 
   mpz_inits (n, num, NULL);
-  struct mpz_outer_worker_t w;
-  mpz_inits (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.sum, w.sum_minus_middle, w.twoiroot, NULL);
-  struct mpz_inner_worker_t q;
-  mpz_inits (q.i, q.iroot, q.j, q.twoiroot, q.limit, NULL);
+  struct prec *recs = malloc (sizeof (struct prec) * max_recs);
   while (1)
     {
       //go get the next progression to work on
@@ -287,7 +313,7 @@ process_record (void *arg)
 
       if (app->in_binary)
         {
-          ssize_t read = mpz_inp_raw (s[1][1], app->infile);
+          ssize_t read = mpz_inp_raw (n, app->infile);
           if (!read)
             {
               if (app->threads > 1)
@@ -303,97 +329,118 @@ process_record (void *arg)
                 pthread_mutex_unlock (&read_lock);
               break;
             }
-          mpz_set_str (s[1][1], line, 10);
+          mpz_set_str (num, line, 10);
         }
+      mpz_set (n, num);
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
-      if (mpz_cmp_ui (s[1][1], 1) > 0)
-         generate_progressions (app, &w, &q, &s);
+      //now we work on n
+        {
+          int num_recs = 0;
+          generate_progressions (app, n, &recs, &num_recs);
+          if (num_recs > max_recs)
+            {
+              // we won't be hitting this with max_recs = 1000
+              // but hey, no arbitrary limits.
+              arr = realloc (arr, sizeof (int) * (num_recs));
+              for (int i = max_recs; i < num_recs; i++)
+                arr[i] = i;
+            }
+          if (num_recs >= 2)
+            handle_progressions (app, n, recs, num_recs, 2, arr);
+          for (int i = 0; i < num_recs; i++)
+            mpz_clears (recs[i].lo, recs[i].hi, NULL);
+          num_recs = 0;
+        }
     }
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_clear (s[i][j]);
   mpz_clears (n, num, NULL);
 
-  mpz_clears (q.i, q.iroot, q.j, q.twoiroot, q.limit, NULL);
-  mpz_clears (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.sum, w.sum_minus_middle, w.twoiroot, NULL);
-  if (line)
-    free (line);
-  return NULL;
-}
-
-static void*
-process_threesq_record (void *arg)
-{
-  char *line = NULL, *end = NULL;
-  size_t len = 0;
-  struct thread_data_t *param = (struct thread_data_t *) arg;
-  struct fv_app_search_614_t *app =
-    (struct fv_app_search_614_t *) param->data;
-
-  mpz_t s[3][3];
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_init (s[i][j]);
-
-  struct mpz_outer_worker_t w;
-  mpz_inits (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.sum, w.sum_minus_middle, w.twoiroot, NULL);
-  struct mpz_inner_worker_t q;
-  mpz_inits (q.i, q.iroot, q.j, q.twoiroot, q.limit, NULL);
-  while (1)
-    {
-      //go get the next progression to work on
-      if (app->threads > 1)
-        pthread_mutex_lock (&read_lock);
-
-      if (app->in_binary)
-        {
-          ssize_t read =
-            binary_read_3sq_from_stream (app->infile, &w.lo, &s[1][1], &w.hi, &line, &len);
-          if (read == -1)
-            {
-              if (app->threads > 1)
-                pthread_mutex_unlock (&read_lock);
-            }
-        }
-      else
-        {
-          ssize_t read =
-            read_3sq_from_stream (app->infile, &w.lo, &s[1][1], &w.hi, &line, &len);
-          if (read == -1)
-            {
-              if (app->threads > 1)
-                pthread_mutex_unlock (&read_lock);
-              break;
-            }
-        }
-      if (app->threads > 1)
-        pthread_mutex_unlock (&read_lock);
-
-      mpz_sub (w.distance, s[1][1], w.lo);
-      mpz_mul_ui (w.sum, s[1][1], 3);
-      mpz_mul_ui (w.sum_minus_middle, s[1][1], 2);
-      if (mpz_cmp_ui (w.distance, 0) > 0)
-        handle_progression (app, &w, &q, &s);
-    }
-
-  for (int i = 0; i < 3; i++)
-    for (int j = 0; j < 3; j++)
-      mpz_clear (s[i][j]);
-
-  mpz_clears (q.i, q.iroot, q.j, q.twoiroot, q.limit, NULL);
-  mpz_clears (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.sum, w.sum_minus_middle, w.twoiroot, NULL);
+  free (arr);
+  free (recs);
   if (line)
     free (line);
   return NULL;
 }
 
 int
+process_threesq (struct fv_app_search_614_t *app)
+{
+  //it's not threaded because it doesn't need to be.
+  char *line = NULL;
+  size_t len = 0;
+  ssize_t read;
+  mpz_t a[3];
+  mpz_t n;
+
+  for (int i = 0; i < 3; i++)
+    mpz_init (a[i]);
+  mpz_init (n);
+
+  int *arr = malloc (max_recs * sizeof (int));
+  for (int j = 0; j < max_recs; j++)
+    arr[j] = j;
+
+  struct prec *recs = malloc (sizeof (struct prec) * max_recs);
+  int num_recs = 0;
+  while (1)
+    {
+      read = app->read_tuple (app->infile, a, &line, &len);
+      if (read == -1)
+        break;
+
+      if (mpz_cmp (a[1], n) == 0)
+        {
+          if (num_recs >= max_recs)
+            recs = realloc (recs, sizeof (struct prec) * (num_recs + 1));
+          mpz_init_set (recs[num_recs].lo, a[0]);
+          mpz_init_set (recs[num_recs].hi, a[2]);
+          num_recs++;
+          if (num_recs > max_recs)
+            {
+              // we won't be hitting this with max_recs = 1000
+              // but hey, no arbitrary limits.
+              arr = realloc (arr, sizeof (int) * (num_recs));
+              for (int i = max_recs; i < num_recs; i++)
+                arr[i] = i;
+              max_recs = num_recs;
+            }
+        }
+      else
+        {
+          if (num_recs >= 2)
+            handle_progressions (app, n, recs, num_recs, 2, arr);
+          for (int i = 0; i < num_recs; i++)
+            mpz_clears (recs[i].lo, recs[i].hi, NULL);
+          num_recs = 1;
+          mpz_set (n, a[1]);
+          mpz_init_set (recs[0].lo, a[0]);
+          mpz_init_set (recs[0].hi, a[2]);
+        }
+
+    }
+
+  if (num_recs >= 2)
+    handle_progressions (app, n, recs, num_recs, 2, arr);
+
+  for (int i = 0; i < num_recs; i++)
+    mpz_clears (recs[i].lo, recs[i].hi, NULL);
+
+  for (int i = 0; i < 3; i++)
+    mpz_clear (a[i]);
+
+  mpz_clear (n);
+
+  if (line)
+    free (line);
+  return 0;
+}
+
+int
 fituvalu_search_614 (struct fv_app_search_614_t *app)
 {
   if (app->threesq)
-    run_threads (app, app->threads, process_threesq_record);
+    return process_threesq (app);
   else
     run_threads (app, app->threads, process_record);
   return 0;
@@ -405,19 +452,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_614_t *app = (struct fv_app_search_614_t *) state->input;
   switch (key)
     {
-    case 'q':
-      app->quick_def = 1;
-      break;
-    case 's':
-      app->subtype = atoi (arg);
-      if (app->subtype <= 0 || app->subtype > 2)
-        argp_error (state, "invalid subtype");
-      break;
     case '3':
       app->threesq = 1;
       break;
     case 'i':
       app->in_binary = 1;
+      app->read_tuple = binary_read_three_numbers_from_stream;
       break;
     case 'o':
       app->display_square = display_binary_square_record;
@@ -440,6 +480,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
+      if (app->threesq && app->threads > 1)
+        argp_error (state, "the --3sq option cannot be with --threads");
       break;
     }
   return 0;
@@ -451,9 +493,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
-  { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
-  { "quick-def", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "3sq", '3', 0, OPTION_HIDDEN, "Read in near progressions instead of center values"},
   { 0 }
 };
 
@@ -461,21 +501,22 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:14 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Magic squares of type 6:14 have the following layout of squares vs non-squares:\n"
+  "Find 3x3 magic squares of the type 6:14 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  Magic squares of type 6:14 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  | X |   | X |   | E |   | A |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating E\n"
-"  |   | X | X |   |   | B | F |   upwards, checking for a new square F at a\n"
-"  +---+---+---+   +---+---+---+   distance of B-A above E.\n"
-"  | X |   | X |   | C |   | Z |   Z is a square that shakes out.\n"
+"  |   |   | X |   | C |   | A |\n"
+"  +---+---+---+   +---+---+---+\n"
+"  | X | X | X |   |   | N | Z |  A,N,B and C,N,D are three square\n"
+"  +---+---+---+   +---+---+---+  progressions.  Z is a square that shakes\n"
+"  | X |   | X |   | B |   | D |  out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
-"                  | E |   | C |\n"
-"                  +---+---+---+  (starts iterating E upwards)\n"
-"                  |   | B | D |\n"
+"                  | D |   | A |\n"
 "                  +---+---+---+\n"
-"                  | A |   | Z |\n"
-"                  +---+---+---+\n",
+"                  |   | N | Z |\n"
+"                  +---+---+---+\n"
+"                  | B |   | C |\n"
+"                  +---+---+---+\n"
+"This program checks every combination of 2 three square progressions.",
   0
 };
 
@@ -488,333 +529,7 @@ main (int argc, char **argv)
   app.infile = stdin;
   app.out = stdout;
   app.display_square = display_square_record;
+  app.read_tuple = read_three_numbers_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_614 (&app);
 }
-/*
-
-the point of this is to identify information that can help us get more 6:14s.  we want to be able to predict 'center' values (the B values) for 6:14 magic squares.
-
-  +---+---+---+   +---+---+---+
-  | X |   | X |   | E |   | A |
-  +---+---+---+   +---+---+---+
-  |   | X | X |   |   | B | D |
-  +---+---+---+   +---+---+---+
-  | X |   | X |   | C |   | Z |
-  +---+---+---+   +---+---+---+
-                  +---+---+---+
-                  | E |   | C |
-                  +---+---+---+
-                  |   | B | F |
-                  +---+---+---+
-                  | A |   | Z |
-                  +---+---+---+
-
-we identified which B values lead to magic squares with 6 perfect squares in the 6:14 configuration, and then here we check for patterns that best fit that data.
-
-understanding the results:
-columns are, n1, n2, n3, hits / count = percentage
-
-n1, n2, n3 are a repeating pattern of advancing n1 squares, n2 squares, n3 squares, n1 squares, and represents the value of B in the 6:14 configuration.
-
-hits is how many sixes we hit with this pattern.
-count is how many tries there were, starting counting at 1, and ending at the final magic square in our dataset.
-
-our first run has depth of 3, and breadth is 121 in sq-seq-finder.
-our input data is limited to the first 1224 B values.
-
-121 means that 120 is the maximum and 0 is the minimum.  when a pattern contains a value of 0, it means don't advance at all.
-
-64, 76, 120, 252 / 36429 = 0.006918
-28, 116, 88, 288 / 40824 = 0.007055
-64, 104, 92, 281 / 36433 = 0.007713
-0, 84, 120, 240 / 30959 = 0.007752
-84, 0, 120, 240 / 30959 = 0.007752
-84, 120, 0, 240 / 30959 = 0.007752
-64, 80, 116, 284 / 36433 = 0.007795
-64, 100, 96, 284 / 36430 = 0.007796
-64, 120, 76, 285 / 36429 = 0.007823
-16, 68, 120, 426 / 46428 = 0.009175
-
-well we're almost at a percent which is nice, and again we have the ever-present 16, 68, 120 which is the best.
-
-second run is depth of 2, and breadth of 2000.
-
-1104, 1548, 51 / 2403 = 0.021223
-84, 936, 133 / 6199 = 0.021455
-1104, 1106, 62 / 2885 = 0.021490
-424, 1616, 68 / 3119 = 0.021802
-1884, 1596, 42 / 1834 = 0.022901
-1104, 936, 72 / 3135 = 0.022967
-144, 1596, 85 / 3640 = 0.023352
-424, 1276, 88 / 3741 = 0.023523
-724, 1016, 87 / 3656 = 0.023796
-1884, 1886, 46 / 1699 = 0.027075
-
-hmm the pecentage is about 3 times higher.  down from 426 hits to 46 though.
-there's a frequent sum of 2940.  the best pair seems to be "1884, 1886".
-
-and just for kicks, let's try a depth of 1 and a breadth of 100000.
-
-77448, 2 / 43 = 0.046512
-54456, 3 / 61 = 0.049180
-83904, 2 / 40 = 0.050000
-84256, 2 / 40 = 0.050000
-86730, 2 / 39 = 0.051282
-99984, 2 / 34 = 0.058824
-
-i'm sure we're just in la-la guessing land here.
-but maybe 99984 is worth trying.
-
-let's say the minimum count has to be 10 or higher.
-
-168, 80 / 18795 = 0.004256
-1272, 11 / 2486 = 0.004425
-504, 28 / 6269 = 0.004466
-1068, 14 / 2963 = 0.004725
-1008, 15 / 3138 = 0.004780
-336, 45 / 9400 = 0.004787
-1344, 13 / 2355 = 0.005520
-672, 26 / 4704 = 0.005527
-2136, 10 / 1485 = 0.006734
-2148, 10 / 1476 = 0.006775
-
-2148 is the best i guess.  168 is a standout though.
-
-so that covers our best guess on how to look forward for more sixes.
-this next run is the same as the first but sorted by hits.
-
-4, 8, 0, 1224 / 526064 = 0.002327
-4, 7, 1, 1224 / 789096 = 0.001551
-4, 6, 2, 1224 / 789096 = 0.001551
-4, 5, 3, 1224 / 789096 = 0.001551
-4, 4, 4, 1224 / 789096 = 0.001551
-4, 4, 0, 1224 / 789096 = 0.001551
-4, 3, 5, 1224 / 789096 = 0.001551
-4, 3, 1, 1224 / 1183644 = 0.001034
-4, 2, 6, 1224 / 789096 = 0.001551
-4, 2, 2, 1224 / 1183644 = 0.001034
-4, 2, 0, 1224 / 1052128 = 0.001163
-4, 1, 7, 1224 / 789096 = 0.001551
-4, 1, 3, 1224 / 1183644 = 0.001034
-4, 1, 1, 1224 / 1578192 = 0.000776
-4, 0, 8, 1224 / 526064 = 0.002327
-4, 0, 4, 1224 / 789096 = 0.001551
-4, 0, 2, 1224 / 1052128 = 0.001163
-4, 0, 0, 1224 / 789096 = 0.001551
-3, 1, 8, 1224 / 789096 = 0.001551
-3, 1, 4, 1224 / 1183644 = 0.001034
-3, 1, 2, 1224 / 1578192 = 0.000776
-3, 1, 0, 1224 / 1578192 = 0.000776
-3, 0, 1, 1224 / 1578192 = 0.000776
-2, 2, 8, 1224 / 789096 = 0.001551
-2, 2, 4, 1224 / 1183644 = 0.001034
-2, 2, 2, 1224 / 1578192 = 0.000776
-2, 2, 0, 1224 / 1578192 = 0.000776
-2, 1, 1, 1224 / 2367288 = 0.000517
-2, 0, 2, 1224 / 1578192 = 0.000776
-2, 0, 0, 1224 / 1578192 = 0.000776
-1, 3, 8, 1224 / 789096 = 0.001551
-1, 3, 4, 1224 / 1183644 = 0.001034
-1, 3, 2, 1224 / 1578192 = 0.000776
-1, 3, 0, 1224 / 1578192 = 0.000776
-1, 2, 1, 1224 / 2367288 = 0.000517
-1, 2, 0, 1224 / 2104256 = 0.000582
-1, 1, 2, 1224 / 2367288 = 0.000517
-1, 1, 1, 1224 / 3156384 = 0.000388
-1, 1, 0, 1224 / 3156384 = 0.000388
-1, 0, 3, 1224 / 1578192 = 0.000776
-1, 0, 2, 1224 / 2104256 = 0.000582
-1, 0, 1, 1224 / 3156384 = 0.000388
-1, 0, 0, 1224 / 3156384 = 0.000388
-0, 4, 8, 1224 / 526064 = 0.002327
-0, 4, 4, 1224 / 789096 = 0.001551
-0, 4, 2, 1224 / 1052128 = 0.001163
-0, 4, 0, 1224 / 789096 = 0.001551
-0, 3, 1, 1224 / 1578192 = 0.000776
-0, 2, 2, 1224 / 1578192 = 0.000776
-0, 2, 0, 1224 / 1578192 = 0.000776
-0, 1, 3, 1224 / 1578192 = 0.000776
-0, 1, 2, 1224 / 2104256 = 0.000582
-0, 1, 1, 1224 / 3156384 = 0.000388
-0, 1, 0, 1224 / 3156384 = 0.000388
-0, 0, 4, 1224 / 789096 = 0.001551
-0, 0, 2, 1224 / 1578192 = 0.000776
-0, 0, 1, 1224 / 3156384 = 0.000388
-4, 8, 8, 1001 / 473459 = 0.002114
-
-we can go up by "4, 8" and get them all.
-
-results:
-
-so looking forward for more sixes, pick one of "84256", "86730", or "99984".  Try "2148", and "1884, 1886", and "16, 68, 120".
-
-and we can recalculate them all quicker by using the "4,8" pattern.
-
-but wait, there's more:
-what if we do all this again but start at the first B value instead of 1.
-
-our first run has depth of 3, and breadth is 121, and a start of 625 in sq-seq-finder.
-
-100, 98, 102, 300 / 31580 = 0.009500
-100, 99, 101, 300 / 31580 = 0.009500
-100, 92, 108, 306 / 31581 = 0.009689
-100, 84, 116, 308 / 31581 = 0.009753
-100, 96, 104, 310 / 31581 = 0.009816
-100, 108, 92, 311 / 31579 = 0.009848
-100, 116, 84, 315 / 31578 = 0.009975
-100, 104, 96, 316 / 31580 = 0.010006
-100, 120, 80, 361 / 31583 = 0.011430
-100, 80, 120, 365 / 31585 = 0.011556
-
-well this looks different.  a common column means there's a frequent sum.
-yep, 300.
-"100, 80, 120" is the best of the bunch.
-
-no arithmetic progressions.
-
-we did a little better with a different starting point in terms of percentage.
-
-okay, let's go with depth=2 breadth = 2000 and see how that shakes out.
-
-1600, 1000, 58 / 2459 = 0.023587
-60, 960, 147 / 6204 = 0.023694
-400, 1640, 74 / 3118 = 0.023733
-1080, 960, 78 / 3138 = 0.024857
-1420, 1640, 53 / 2089 = 0.025371
-120, 1620, 94 / 3645 = 0.025789
-1860, 1620, 48 / 1838 = 0.026115
-700, 1040, 96 / 3662 = 0.026215
-1860, 1910, 47 / 1702 = 0.027615
-400, 1300, 105 / 3747 = 0.028022
-
-well 400,1300 seems round.  good hits too.
-we actually did a tiny bit better than earlier too.
-
-okay let's do depth=1, and breadth is 100000
-
-96925, 3 / 36 = 0.083333
-97175, 3 / 36 = 0.083333
-73800, 4 / 47 = 0.085106
-98640, 3 / 35 = 0.085714
-99050, 3 / 35 = 0.085714
-77540, 4 / 45 = 0.088889
-77740, 4 / 45 = 0.088889
-
-9 percent is in the good category.
-does it pan out? probably not.
-
-let's do depth=1, breadth is 100000, min hits of 10
-
-600, 77 / 5285 = 0.014570
-1800, 26 / 1767 = 0.014714
-4400, 11 / 727 = 0.015131
-900, 54 / 3536 = 0.015271
-3300, 17 / 970 = 0.017526
-3600, 16 / 889 = 0.017998
-2100, 29 / 1526 = 0.019004
-6300, 10 / 511 = 0.019569
-4200, 16 / 767 = 0.020860
-6600, 13 / 491 = 0.026477
-
-6600 is a nice round number.  600 is a standout.
-in general there are lots of round numbers here.  strange.
-
-so overall, looking forward for more sixes, pick one of "84256", "86730", or "99984", and then one of "99050", "77540", or "77740".  Try "1884, 1886", "16, 68, 120", "400, 1300", and "100, 80, 120".  and throw in "2148" and "6600".
-
-this one makes me think there's a large round single repeater somewhere.
-
-okay, let's do the first run again but sort on hits to see how it shakes out.
-
-4, 8, 0, 1224 / 526061 = 0.002327
-4, 7, 1, 1224 / 789091 = 0.001551
-4, 6, 2, 1224 / 789091 = 0.001551
-4, 5, 3, 1224 / 789091 = 0.001551
-4, 4, 4, 1224 / 789091 = 0.001551
-4, 4, 0, 1224 / 789091 = 0.001551
-4, 3, 5, 1224 / 789091 = 0.001551
-4, 3, 1, 1224 / 1183636 = 0.001034
-4, 2, 6, 1224 / 789091 = 0.001551
-4, 2, 2, 1224 / 1183636 = 0.001034
-4, 2, 0, 1224 / 1052121 = 0.001163
-4, 1, 7, 1224 / 789091 = 0.001551
-4, 1, 3, 1224 / 1183636 = 0.001034
-4, 1, 1, 1224 / 1578181 = 0.000776
-4, 0, 8, 1224 / 526061 = 0.002327
-4, 0, 4, 1224 / 789091 = 0.001551
-4, 0, 2, 1224 / 1052121 = 0.001163
-4, 0, 0, 1224 / 789091 = 0.001551
-3, 1, 8, 1224 / 789091 = 0.001551
-3, 1, 4, 1224 / 1183636 = 0.001034
-3, 1, 2, 1224 / 1578181 = 0.000776
-3, 1, 0, 1224 / 1578181 = 0.000776
-3, 0, 1, 1224 / 1578181 = 0.000776
-2, 2, 8, 1224 / 789091 = 0.001551
-2, 2, 4, 1224 / 1183636 = 0.001034
-2, 2, 2, 1224 / 1578181 = 0.000776
-2, 2, 0, 1224 / 1578181 = 0.000776
-2, 1, 1, 1224 / 2367271 = 0.000517
-2, 0, 2, 1224 / 1578181 = 0.000776
-2, 0, 0, 1224 / 1578181 = 0.000776
-1, 3, 8, 1224 / 789091 = 0.001551
-1, 3, 4, 1224 / 1183636 = 0.001034
-1, 3, 2, 1224 / 1578181 = 0.000776
-1, 3, 0, 1224 / 1578181 = 0.000776
-1, 2, 1, 1224 / 2367271 = 0.000517
-1, 2, 0, 1224 / 2104241 = 0.000582
-1, 1, 2, 1224 / 2367271 = 0.000517
-1, 1, 1, 1224 / 3156361 = 0.000388
-1, 1, 0, 1224 / 3156361 = 0.000388
-1, 0, 3, 1224 / 1578181 = 0.000776
-1, 0, 2, 1224 / 2104241 = 0.000582
-1, 0, 1, 1224 / 3156361 = 0.000388
-1, 0, 0, 1224 / 3156361 = 0.000388
-0, 4, 8, 1224 / 526061 = 0.002327
-0, 4, 4, 1224 / 789091 = 0.001551
-0, 4, 2, 1224 / 1052121 = 0.001163
-0, 4, 0, 1224 / 789091 = 0.001551
-0, 3, 1, 1224 / 1578181 = 0.000776
-0, 2, 2, 1224 / 1578181 = 0.000776
-0, 2, 0, 1224 / 1578181 = 0.000776
-0, 1, 3, 1224 / 1578181 = 0.000776
-0, 1, 2, 1224 / 2104241 = 0.000582
-0, 1, 1, 1224 / 3156361 = 0.000388
-0, 1, 0, 1224 / 3156361 = 0.000388
-0, 0, 4, 1224 / 789091 = 0.001551
-0, 0, 2, 1224 / 1578181 = 0.000776
-0, 0, 1, 1224 / 3156361 = 0.000388
-8, 8, 4, 1001 / 473456 = 0.002114
-
-no better than before. gotta go up by "4,8" to get them all.
-
-this concludes our analysis of anticipating B values in 6:14 magic squares.
-
-in order to get high value 6:14s we can amalgamate these prospective patterns together.
-put the lower values in one run, and the higher values in another.
-
-or if i really want to find out which pattern is particularly awesome, run them all separately (and then rehit some similar B values)
-
-or do the work to track which B values we've used and then don't recalculate what we already have but that's a pain but saves a lot of time.
-
-it might be interesting to try the values that are common to all of these patterns (if any.)
-
-also we could consider running this test again but including all D values as B values.
-
-we were hoping to find some grand pattern, and it didn't happen here.
-
-try some of the patterns like so:
-
-sq-seq --pattern="84256" 1 10000000000000000000000000000 | ./search-614
-sq-seq --pattern="86730" 1 10000000000000000000000000000 | ./search-614
-sq-seq --pattern="99984" 1 10000000000000000000000000000 | ./search-614
-sq-seq --pattern="1884,1886" 1 10000000000000000000000000000 | ./search-614
-sq-seq --pattern="16,68,120" 1 10000000000000000000000000000 | ./search-614
-sq-seq --pattern="2148" 1 10000000000000000000000000000 | ./search-614
-
-sq-seq --pattern="99050" 625  10000000000000000000000000000 | ./search-614
-sq-seq --pattern="77540" 625  10000000000000000000000000000 | ./search-614
-sq-seq --pattern="77740" 625  10000000000000000000000000000 | ./search-614
-sq-seq --pattern="400,1300" 625  10000000000000000000000000000 | ./search-614
-sq-seq --pattern="100,80,120" 625  10000000000000000000000000000 | ./search-614
-sq-seq --pattern="6600" 625  10000000000000000000000000000 | ./search-614
-*/

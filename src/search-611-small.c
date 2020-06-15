@@ -12,30 +12,29 @@
    
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>. */
-
 #include <stdio.h>
 #include <argp.h>
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
 #include <pthread.h>
-#include <error.h>
 #include "magicsquareutil.h"
 
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
+int max_recs = 1000;
+
 struct fv_app_search_611_t
 {
-  int in_binary;
   int num_args;
   int threads;
   FILE *infile;
   FILE *out;
+  int in_binary;
   int threesq;
-  int subtype;
-  int quick;
 };
+
 
 struct thread_data_t
 {
@@ -62,172 +61,39 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
     pthread_join (threads[i], NULL);
 }
 
-static void
-generate_611_type_1 (struct fv_app_search_611_t *app, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long int (*s)[3][3])
+struct prec
 {
-  // +---+---+---+
-  // |   |   | A |
-  // +---+---+---+
-  // |   | B | D |
-  // +---+---+---+
-  // | C | E |   |
-  // +---+---+---+
-
-  (*s)[2][0] = hi;
-  (*s)[0][2] = lo;
-  (*s)[1][2] = i;
-  (*s)[2][1] = j;
-
-  (*s)[0][0] = (*s)[2][1] + distance;
-
-  (*s)[0][1] = sum - (*s)[0][0];
-  (*s)[0][1] = (*s)[0][1] - (*s)[0][2];
-
-  (*s)[1][0] = sum_minus_middle - (*s)[1][2];
-  (*s)[2][2] = sum_minus_middle - (*s)[0][0];
-
-    {
-      int dup = 0;
-      if ((*s)[1][1] == (*s)[0][0] ||
-          (*s)[1][1] == (*s)[2][2])
-        dup = 1;
-      //check for dups
-      if (!dup &&
-          small_is_square ((*s)[1][0]))
-        {
-          pthread_mutex_lock (&display_lock);
-          fprintf (app->out,
-                   "%llu, %llu, %llu, "
-                   "%llu, %llu, %llu, "
-                   "%llu, %llu, %llu, \n",
-                   (*s)[0][0], (*s)[0][1], (*s)[0][2],
-                   (*s)[1][0], (*s)[1][1], (*s)[1][2],
-                   (*s)[2][0], (*s)[2][1], (*s)[2][2]);
-          fflush (app->out);
-          pthread_mutex_unlock (&display_lock);
-        }
-    }
-}
+  unsigned long long int lo;
+  unsigned long long int hi;
+};
 
 static void
-generate_611_type_2 (struct fv_app_search_611_t *app, unsigned long long lo, unsigned long long hi, unsigned long long i, unsigned long long j, unsigned long long sum, unsigned long long sum_minus_middle, unsigned long long distance, long long int (*s)[3][3])
+generate_progressions (struct fv_app_search_611_t *app, unsigned long long int n, struct prec **recs, int *num_recs)
 {
-  // +---+---+---+
-  // |   |   | C |
-  // +---+---+---+
-  // |   | B | E |
-  // +---+---+---+
-  // | A | D |   |
-  // +---+---+---+
-
-  (*s)[2][0] = lo;
-  (*s)[0][2] = hi;
-  (*s)[1][2] = j;
-  (*s)[2][1] = i;
-
-  (*s)[0][0] = (*s)[2][1] - distance;
-
-  (*s)[0][1] = sum - (*s)[0][0];
-  (*s)[0][1] = (*s)[0][1] - (*s)[0][2];
-
-  (*s)[1][0] = sum_minus_middle - (*s)[1][2];
-  (*s)[2][2] = sum_minus_middle - (*s)[0][0];
-
-    {
-      int dup = 0;
-      if ((*s)[1][1] == (*s)[0][0] ||
-          (*s)[0][2] == (*s)[1][2])
-        dup = 1;
-      //check for dups
-      if (!dup &&
-          small_is_square ((*s)[1][0]))
-        {
-          pthread_mutex_lock (&display_lock);
-          fprintf (app->out,
-                   "%llu, %lld, %llu, "
-                   "%llu, %llu, %llu, "
-                   "%llu, %llu, %lld, \n",
-                   (*s)[0][0], (*s)[0][1], (*s)[0][2],
-                   (*s)[1][0], (*s)[1][1], (*s)[1][2],
-                   (*s)[2][0], (*s)[2][1], (*s)[2][2]);
-          fflush (app->out);
-          pthread_mutex_unlock (&display_lock);
-        }
-    }
-}
-
-static void
-generate_611_type_1_and_2 (struct fv_app_search_611_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
-{
-  unsigned long long i, iroot, j, distance2, limit, twoiroot;
-
-  distance2 = distance * 2;
-
-  limit = (*s)[1][1] * 4;
-
-  iroot = sqrtl (distance2);
-  iroot++;
-  i = iroot * iroot;
-
-  while (1)
-    {
-      j = i - distance2;
-      if (small_is_square (j))
-        {
-          if (app->subtype <= 1)
-            generate_611_type_1 (app, lo, hi, i, j, sum, sum_minus_middle,
-                                 distance, s);
-          if (app->subtype == 2 || app->subtype == 0)
-            generate_611_type_2 (app, lo, hi, i, j, sum, sum_minus_middle,
-                                 distance, s);
-        }
-      twoiroot = iroot * 2;
-      i += twoiroot;
-      i++;
-      iroot++;
-      if (i > limit)
-        break;
-    }
-}
-
-static void
-handle_progression (struct fv_app_search_611_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
-{
-  generate_611_type_1_and_2 (app, lo, hi, distance, sum, sum_minus_middle, s);
-}
-
-static void
-generate_progressions (struct fv_app_search_611_t *app, unsigned long long n, long long (*s)[3][3])
-{
-  //int ld = n % 10;
-  //if (ld != 1 && ld != 5 && ld != 9)
-    //return;
-  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot;
-
-  sum = n * 3;
-  sum_minus_middle = n * 2;
+  unsigned long long int i, iroot = 1, diff, limit, twoiroot;
   limit = n / 2;
   i = 1;
-  iroot = 1;
   while (1)
     {
       if (i > limit)
         break;
 
       diff = n - i;
-
-      if (small_is_square (diff))
+      long double diffroot = sqrtl (diff);
+      if (ceill (diffroot) == diffroot)
+      //if ((long long)diffroot * (long long)diffroot == diff)
         {
-          nn = sqrtl (diff);
-          mn = iroot * nn;
+          unsigned long long int mn, twomn, mm, nn;
+          mm = iroot;
+          nn = (long long) diffroot;
+          mn = mm * nn;
           twomn = mn * 2;
-          lo = n - twomn;
-          hi = n + twomn;
-      
-          if (twomn > 0)
-            handle_progression (app, lo, hi, twomn, sum, sum_minus_middle, s);
+          if (*num_recs >= max_recs)
+            *recs = realloc (*recs, sizeof (struct prec) * ((*num_recs) + 1));
+          (*recs)[*num_recs].lo = n - twomn;
+          (*recs)[*num_recs].hi = n + twomn;
+          (*num_recs)++;
         }
-
       twoiroot = iroot * 2;
       i += twoiroot;
       i++;
@@ -237,107 +103,178 @@ generate_progressions (struct fv_app_search_611_t *app, unsigned long long n, lo
 }
 
 static void
-quick_generate_progressions (struct fv_app_search_611_t *app, unsigned long long n, long long (*s)[3][3])
+generate_611_square_type_a (struct fv_app_search_611_t *app, unsigned long long center, unsigned long long sum, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
 {
-  //int ld = n % 10;
-  //if (ld != 1 && ld != 5 && ld != 9)
-    //return;
-  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, sum, sum_minus_middle, twoiroot;
+  long long int distance = one->lo - two->lo;
+  long long int bc = one->lo + distance;
 
-  sum = n * 3;
-  sum_minus_middle = n * 2;
-  limit = n / 4;
-  i = 1;
-  iroot = 1;
-  while (1)
+  if (small_is_square (bc))
     {
-      if (i > limit)
-        break;
+      long long int tc = sum - center;
+      tc = tc - bc;
 
-      diff = n - i;
+      long long int br = sum - bc;
+      br = br - one->hi;
 
-      if (small_is_square (diff))
-        {
-          nn = sqrtl (diff);
-          mn = iroot * nn;
-          twomn = mn * 2;
-          lo = n - twomn;
-          hi = n + twomn;
-      
-          if (twomn > 0)
-            handle_progression (app, lo, hi, twomn, sum, sum_minus_middle, s);
-        }
+      long long int tl = sum - center;
+      tl = tl - br;
 
-      twoiroot = iroot * 2;
-      i += twoiroot;
-      i++;
-      iroot++;
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      fprintf (app->out,
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, \n",
+               tl, tc, one->lo,
+               two->lo, center, two->hi,
+               one->hi, bc, br);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
     }
-  return;
 }
 
-static void*
-process_threesq_record (void *arg)
+static void
+generate_611_square_type_b (struct fv_app_search_611_t *app, unsigned long long center, unsigned long long sum, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
 {
-  char *line = NULL, *end = NULL;
-  size_t len = 0;
-  struct thread_data_t *param = (struct thread_data_t *) arg;
-  struct fv_app_search_611_t *app =
-    (struct fv_app_search_611_t *) param->data;
+  long long int distance = one->lo - two->hi;
+  long long int bc = one->lo + distance;
 
-  long long int s[3][3];
-
-  unsigned long long int a[3];
-  unsigned long long int b[3];
-
-  unsigned long long distance, sum, sum_minus_middle;
-
-  while (1)
+  if (small_is_square (bc))
     {
-      //go get the next progression to work on
-      if (app->threads > 1)
-        pthread_mutex_lock (&read_lock);
+      long long int tc = sum - center;
+      tc = tc - bc;
 
-      if (app->in_binary)
-        {
-          if (fread (a, sizeof (unsigned long long), 3, app->infile) != 3)
-            {
-              if (app->threads > 1)
-                pthread_mutex_unlock (&read_lock);
-            }
-        }
-      else
-        {
-          size_t read = read_ull_numbers (app->infile, a, 3, &line, &len);
-          if (read == -1)
-            {
-              if (app->threads > 1)
-                pthread_mutex_unlock (&read_lock);
-              break;
-            }
-        }
-      b[0] = a[0];
-      b[1] = a[1];
-      b[2] = a[2];
-      if (app->threads > 1)
-        pthread_mutex_unlock (&read_lock);
+      long long int br = sum - bc;
+      br = br - one->hi;
 
-      //now we work on 3sq
-        {
-          s[1][1] = b[1];
-          distance = b[1] - b[0];
-          sum = b[1] * 3;
-          sum_minus_middle = b[1] * 2;
-          if (b[1] > b[0])
-            handle_progression (app, b[0], b[2],
-                                distance, sum, sum_minus_middle, &s);
-        }
+      long long int tl = sum - center;
+      tl = tl - br;
+
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      fprintf (app->out,
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, \n",
+               tl, tc, one->lo,
+               two->hi, center, two->lo,
+               one->hi, bc, br);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
+    }
+}
+
+static void
+generate_611_square_type_c (struct fv_app_search_611_t *app, unsigned long long center, unsigned long long sum, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  long long int distance = one->hi - two->hi;
+  long long int bc = one->hi + distance;
+
+  if (small_is_square (bc))
+    {
+      long long int tc = sum - center;
+      tc = tc - bc;
+
+      long long int br = sum - bc;
+      br = br - one->lo;
+
+      long long int tl = sum - center;
+      tl = tl - br;
+
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      fprintf (app->out,
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, \n",
+               tl, tc, one->hi,
+               two->hi, center, two->lo,
+               one->lo, bc, br);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
+    }
+}
+
+static void
+generate_611_square_type_d (struct fv_app_search_611_t *app, unsigned long long center, unsigned long long sum, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  long long int distance = one->hi - two->lo;
+  long long int bc = one->hi + distance;
+
+  if (small_is_square (bc))
+    {
+      long long int tc = sum - center;
+      tc = tc - bc;
+
+      long long int br = sum - bc;
+      br = br - one->lo;
+
+      long long int tl = sum - center;
+      tl = tl - br;
+
+      if (app->threads > 1)
+        pthread_mutex_lock (&display_lock);
+      fprintf (app->out,
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, "
+               "%lld, %lld, %lld, \n",
+               tl, tc, one->hi,
+               two->lo, center, two->hi,
+               one->lo, bc, br);
+      fflush (app->out);
+      if (app->threads > 1)
+        pthread_mutex_unlock (&display_lock);
+    }
+}
+
+static void
+generate_611_square (struct fv_app_search_611_t *app, unsigned long long center, unsigned long long sum, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+{
+  generate_611_square_type_a (app, center, sum, one, two, recs, num_recs);
+  generate_611_square_type_b (app, center, sum, one, two, recs, num_recs);
+  generate_611_square_type_c (app, center, sum, one, two, recs, num_recs);
+  generate_611_square_type_d (app, center, sum, one, two, recs, num_recs);
+
+  generate_611_square_type_a (app, center, sum, two, one, recs, num_recs);
+  generate_611_square_type_b (app, center, sum, two, one, recs, num_recs);
+  generate_611_square_type_c (app, center, sum, two, one, recs, num_recs);
+  generate_611_square_type_d (app, center, sum, two, one, recs, num_recs);
+}
+
+//http://www.geeksforgeeks.org/print-all-possible-combinations-of-r-elements-in-a-given-array-of-size-n/
+void combinationUtil (int arr[], int data[], int start, int end,
+                      int index, int r, struct fv_app_search_611_t *app, struct prec *recs, int num_recs, unsigned long long center, unsigned long long sum);
+
+void printCombination (int arr[], int n, int r, struct fv_app_search_611_t *app, struct prec *recs, int num_recs, unsigned long long center, unsigned long long sum)
+{
+  int data[r];
+  combinationUtil (arr, data, 0, n-1, 0, r, app, recs, num_recs, center, sum);
+}
+ 
+void combinationUtil (int arr[], int data[], int start, int end,
+                      int index, int r, struct fv_app_search_611_t *app, struct prec *recs, int num_recs, unsigned long long center, unsigned long long sum)
+{
+  if (index == r)
+    {
+      generate_611_square (app, center, sum, &recs[data[0]], &recs[data[1]], recs, num_recs);
+      return;
     }
 
+  for (int i = start; i <= end && end - i + 1 >= r - index; i++)
+    {
+      data[index] = arr[i];
+      combinationUtil(arr, data, i + 1, end, index + 1, r, app, recs, num_recs, center, sum);
+    }
+}
 
-  if (line)
-    free (line);
-  return NULL;
+static void
+handle_progressions (struct fv_app_search_611_t *app, unsigned long long int n, struct prec *recs, int num_recs, int by, int *arr)
+{
+  //now we try every combination of 2.
+  printCombination (arr, num_recs, by, app, recs, num_recs, n, n * 3);
 }
 
 static void*
@@ -350,8 +287,10 @@ process_record (void *arg)
   struct fv_app_search_611_t *app =
     (struct fv_app_search_611_t *) param->data;
 
-  long long s[3][3];
-
+  int *arr = malloc (sizeof (int) * max_recs);
+  for (int i = 0; i < max_recs; i++)
+    arr[i] = i;
+  struct prec *recs = malloc (sizeof (struct prec) * max_recs);
   while (1)
     {
       //go get the next progression to work on
@@ -360,8 +299,8 @@ process_record (void *arg)
 
       if (app->in_binary)
         {
-          size_t read = fread (&n, sizeof (unsigned long long), 1, app->infile);
-          if (read != 1)
+          size_t r = fread (&num, sizeof (num), 1, app->infile);
+          if (r == 0)
             {
               if (app->threads > 1)
                 pthread_mutex_unlock (&read_lock);
@@ -380,31 +319,103 @@ process_record (void *arg)
           num = strtoull (line, &end, 10);
         }
       n = num;
-
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
-      if (n > 1)
         {
-          s[1][1] = n;
-          if (app->quick)
-            quick_generate_progressions (app, n, &s);
-          else
-            generate_progressions (app, n, &s);
+          int num_recs = 0;
+          generate_progressions (app, n, &recs, &num_recs);
+          if (num_recs > max_recs)
+            {
+              // we won't be hitting this with max_recs = 1000
+              // but hey, no arbitrary limits.
+              arr = realloc (arr, sizeof (int) * (num_recs));
+              for (int i = max_recs; i < num_recs; i++)
+                arr[i] = i;
+            }
+          if (num_recs >= 2)
+            handle_progressions (app, n, recs, num_recs, 2, arr);
         }
     }
 
+  free (arr);
+  free (recs);
   if (line)
     free (line);
   return NULL;
+}
+
+static void
+process_threesq (struct fv_app_search_611_t *app)
+{
+  char *line = NULL, *end = NULL;
+  size_t len = 0;
+  unsigned long long a[3], n = 0;
+
+  int *arr = malloc (sizeof (int) * max_recs);
+  for (int i = 0; i < max_recs; i++)
+    arr[i] = i;
+  int num_recs = 0;
+  struct prec *recs = malloc (sizeof (struct prec) * max_recs);
+  while (1)
+    {
+      //go get the next set of progressions to work on
+
+      if (app->in_binary)
+        {
+          if (fread (a, sizeof (unsigned long long), 3, app->infile) != 3)
+            break;
+        }
+      else
+        {
+          size_t read = read_ull_numbers (app->infile, a, 3, &line, &len);
+          if (read == -1)
+            break;
+        }
+
+      if (n == a[1])
+        {
+          if (num_recs >= max_recs)
+            recs = realloc (recs, sizeof (struct prec) * (num_recs + 1));
+          recs[num_recs].lo = a[0];
+          recs[num_recs].hi = a[2];
+          num_recs++;
+          if (num_recs > max_recs)
+            {
+              // we won't be hitting this with max_recs = 1000
+              // but hey, no arbitrary limits.
+              arr = realloc (arr, sizeof (int) * (num_recs));
+              for (int i = max_recs; i < num_recs; i++)
+                arr[i] = i;
+              max_recs = num_recs;
+            }
+        }
+      else
+        {
+          if (num_recs >= 2)
+            handle_progressions (app, n, recs, num_recs, 2, arr);
+          num_recs = 1;
+          n = a[1];
+          recs[0].lo = a[0];
+          recs[0].hi = a[2];
+        }
+    }
+  if (num_recs >= 2)
+    handle_progressions (app, n, recs, num_recs, 2, arr);
+
+  free (arr);
+  free (recs);
+  if (line)
+    free (line);
+  return;
 }
 
 int
 fituvalu_search_611 (struct fv_app_search_611_t *app)
 {
   if (app->threesq)
-    run_threads (app, app->threads, process_threesq_record);
+    process_threesq (app);
   else
     run_threads (app, app->threads, process_record);
   return 0;
@@ -416,14 +427,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_611_t *app = (struct fv_app_search_611_t *) state->input;
   switch (key)
     {
-    case 'q':
-      app->quick = 1;
-      break;
-    case 's':
-      app->subtype = atoi (arg);
-      if (app->subtype <= 0 || app->subtype > 2)
-        argp_error (state, "invalid subtype");
-      break;
     case '3':
       app->threesq = 1;
       break;
@@ -448,6 +451,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
+      if (app->threesq && app->threads > 1)
+        argp_error (state, "the --3sq option cannot be with --threads");
       break;
     }
   return 0;
@@ -456,11 +461,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
-  { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
-  { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
-  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
+  { "3sq", '3', 0, OPTION_HIDDEN, "Read in sets of three square progressions instead"},
   { 0 }
 };
 
@@ -468,21 +471,22 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:11 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  This program is limited to 64-bit integers.  Magic squares of type 6:11 have the following layout of squares vs non-squares:\n"
+  "Find 3x3 magic squares of the type 6:11 given a FILE containing center values.\vWhen FILE is not provided, it is read from the standard input.  Center values must be perfect squares.  This program is limited to 64-bit integers.  Magic squares of type 6:11 have the following layout of squares vs non-squares:\n"
 "  +---+---+---+   +---+---+---+\n"
-"  |   |   | X |   |   |   | A |   A,B,C is a three square progression where\n"
-"  +---+---+---+   +---+---+---+   B comes from FILE.  Start iterating F\n"
-"  | X | X | X |   | Z | B | F |   upwards, checking for a new square D at a\n"
-"  +---+---+---+   +---+---+---+   distance of 2*(B-A) below F.\n"
-"  | X | X |   |   | C | D |   |   Z is a suare that shakes out.\n"
+"  |   |   | X |   |   |   | A |\n"
+"  +---+---+---+   +---+---+---+\n"
+"  | X | X | X |   | D | N | C |  A,N,B and C,N,D are three square\n"
+"  +---+---+---+   +---+---+---+  progressions.  Z is a square that shakes\n"
+"  | X |   | X |   | B | Z |   |  out.\n"
 "  +---+---+---+   +---+---+---+\n"
 "                  +---+---+---+\n"
-"                  |   |   | C |\n"
-"                  +---+---+---+  (starts iterating F upwards)\n"
-"                  | Z | B | D |\n"
+"                  |   |   | B |\n"
 "                  +---+---+---+\n"
-"                  | A | F |   |\n"
-"                  +---+---+---+\n",
+"                  | C | N | D |\n"
+"                  +---+---+---+\n"
+"                  | A | Z |   |\n"
+"                  +---+---+---+\n"
+"This program checks every combination of 2 three square progressions.",
   0
 };
 

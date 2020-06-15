@@ -72,7 +72,7 @@ struct prec
 static void
 generate_progressions (struct fv_app_search_63_t *app, unsigned long long int n, struct prec **recs, int *num_recs)
 {
-  unsigned long long int i, iroot = 1, diff, limit;
+  unsigned long long int i, iroot = 1, diff, limit, twoiroot;
   limit = n / 2;
   i = 1;
   while (1)
@@ -102,8 +102,8 @@ generate_progressions (struct fv_app_search_63_t *app, unsigned long long int n,
           iroot = 2;
           continue;
         }
-      i += iroot;
-      i += iroot;
+      twoiroot = iroot * 2;
+      i += twoiroot;
       i++;
       iroot++;
     }
@@ -124,9 +124,8 @@ search_square (long long int s, struct prec *recs, int num_recs)
 }
 
 static void
-generate_63_square2 (struct fv_app_search_63_t *app, unsigned long long center, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
+generate_63_square2 (struct fv_app_search_63_t *app, unsigned long long center, unsigned long long sum, struct prec *one, struct prec *two, struct prec *recs, int num_recs)
 {
-  unsigned long long int sum = center * 3;
   long long int top = sum - one->lo;
   top = top - two->hi;
 
@@ -161,7 +160,7 @@ generate_63_square2 (struct fv_app_search_63_t *app, unsigned long long center, 
 }
 
 static void
-generate_63_square (struct fv_app_search_63_t *app, unsigned long long center, struct prec *one, struct prec *two, struct prec *three)
+generate_63_square (struct fv_app_search_63_t *app, unsigned long long center, unsigned long long sum, struct prec *one, struct prec *two, struct prec *three)
 {
   //try to make a 6:3 magic square from three progressions.
   //one->lo, center, one->hi
@@ -176,8 +175,6 @@ generate_63_square (struct fv_app_search_63_t *app, unsigned long long center, s
       row1 = row1 + three->hi;
       if (diag1 == row1)
         {
-          unsigned long long int sum = center * 3;
-
           long long int left = sum - one->lo;
           left = left - three->lo;
 
@@ -200,16 +197,16 @@ generate_63_square (struct fv_app_search_63_t *app, unsigned long long center, s
 
 //http://www.geeksforgeeks.org/print-all-possible-combinations-of-r-elements-in-a-given-array-of-size-n/
 void combinationUtil (int arr[], int data[], int start, int end,
-                      int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center);
+                      int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center, unsigned long long sum);
 
-void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center)
+void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center, unsigned long long sum)
 {
   int data[r];
-  combinationUtil (arr, data, 0, n-1, 0, r, app, recs, num_recs, center);
+  combinationUtil (arr, data, 0, n-1, 0, r, app, recs, num_recs, center, sum);
 }
  
 void combinationUtil (int arr[], int data[], int start, int end,
-                      int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center)
+                      int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center, unsigned long long sum)
 {
   if (bailq)
     return;
@@ -217,16 +214,16 @@ void combinationUtil (int arr[], int data[], int start, int end,
     {
       //work on data here.  there are 2 or 3 elements.
       if (app->twos)
-        generate_63_square2 (app, center, &recs[data[0]], &recs[data[1]], recs, num_recs);
+        generate_63_square2 (app, center, sum, &recs[data[0]], &recs[data[1]], recs, num_recs);
       else
-        generate_63_square (app, center, &recs[data[0]], &recs[data[1]], &recs[data[2]]);
+        generate_63_square (app, center, sum, &recs[data[0]], &recs[data[1]], &recs[data[2]]);
       return;
     }
 
   for (int i = start; i <= end && end - i + 1 >= r - index; i++)
     {
       data[index] = arr[i];
-      combinationUtil(arr, data, i + 1, end, index + 1, r, app, recs, num_recs, center);
+      combinationUtil(arr, data, i + 1, end, index + 1, r, app, recs, num_recs, center, sum);
     }
 }
 
@@ -235,7 +232,7 @@ handle_progressions (struct fv_app_search_63_t *app, unsigned long long int n, s
 {
   bailq = 0;
   //now we try every combination of 2 or 3.
-  printCombination (arr, num_recs, by, app, recs, num_recs, n);
+  printCombination (arr, num_recs, by, app, recs, num_recs, n, n * 3);
 }
 
 static void*
