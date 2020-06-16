@@ -390,3 +390,18 @@ main (int argc, char **argv)
   argp_parse (&argp, argc, argv, 0, 0, &app);
   return fituvalu_search_63 (&app);
 }
+/**
+ * centers need to be pythagorean composites, e.g. numbers consisting solely of factors that are pythagorean primes.
+ * they are necessarily odd numbers.
+ * i checked to see if pythagorean composites become more rare as we traverse the number line, and yes they do.
+ * going up in orders of magnitude the percentages are:
+ * 0.4, 0.2889, 0.24, 0.21133, 0.18998, 0.17391, 0.161402
+ *
+ * the 'keyhole search' is to try pythagorean composites that are also perfect squares.
+ * let n proceed from 2 to a very large number, going up by twos
+ * let the center value be ((4*n)+1)^2
+ * get progressions, and then try to fit them as if they were a 6:3 but with a square in the middle.
+ * but don't worry, it won't ever work.
+ *
+ * also, apparently we need the pythagorean composite to have at least 3 pythagorean primes.  no doubles, no primes.
+ */
