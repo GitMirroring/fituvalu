@@ -1,4 +1,4 @@
-/* Copyright (C) 2019 Ben Asselstine
+/* Copyright (C) 2019, 2020 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -33,6 +33,8 @@ struct fv_app_close_seven_t
   int histogram[100];
   int just_negative;
   int histogram_tenths;
+  int read_one_number;
+  int (*read_number)(FILE *, mpz_t *, char **, size_t *);
 };
 
 static void
@@ -201,16 +203,32 @@ fituvalu_close_seven (struct fv_app_close_seven_t *app)
 
   while (1)
     {
-      read = app->read_square (app->infile, &a, &line, &len);
-      if (read == -1)
-        break;
-
-      if (!is_magic_square (a, 1))
-        continue;
-      if (app->fraction_histogram)
-        calculate_histogram (app, &a);
+      if (app->read_one_number)
+        {
+          for (i = 0; i < 3; i++)
+            for (j = 0; j < 3; j++)
+              mpz_set_ui (a[i][j], 1);
+          read = app->read_number (app->infile, &a[0][0], &line, &len);
+          if (read == -1)
+            break;
+          if (app->fraction_histogram)
+            calculate_histogram (app, &a);
+          else
+            show_closest_to_square (app, &a);
+        }
       else
-        show_closest_to_square (app, &a);
+        {
+          read = app->read_square (app->infile, &a, &line, &len);
+          if (read == -1)
+            break;
+
+          if (!is_magic_square (a, 1))
+            continue;
+          if (app->fraction_histogram)
+            calculate_histogram (app, &a);
+          else
+            show_closest_to_square (app, &a);
+        }
     }
 
   if (app->fraction_histogram)
@@ -231,6 +249,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_close_seven_t *app = (struct fv_app_close_seven_t *) state->input;
   switch (key)
     {
+    case '1':
+      app->read_one_number = 1;
+      break;
     case 'h':
       app->fraction_histogram = 1;
       break;
@@ -250,6 +271,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'i':
       app->read_square = binary_read_square_from_stream;
+      app->read_number = binary_read_one_number_from_stream;
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
@@ -267,6 +289,7 @@ options[] =
   { "fraction", 'f', 0, 0, "Show the remainder"},
   { "fraction-histogram", 'h', 0, 0, "Show a histogram of the fractions"},
   { "histogram-tenths", 'H', 0, OPTION_HIDDEN, "Show a histogram of the fractions"},
+  { "one", '1', 0, 0, "Read in one number instead of a magic square"},
   { 0 },
 };
 
@@ -290,6 +313,7 @@ main (int argc, char **argv)
   app.show_near_square = 1;
   app.negative = 0;
   app.dist = 1;
+  app.read_number = read_one_number_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   is_magic_square_init ();
   return fituvalu_close_seven (&app);
