@@ -22,6 +22,7 @@
 
 struct fv_app_filter_pythag_factor_t
 {
+  int invert;
   FILE *out;
   void (*dump_func) (mpz_t *, FILE *);
   int (*read_number) (FILE *, mpz_t *, char **, size_t *);
@@ -33,6 +34,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_filter_pythag_factor_t *app = (struct fv_app_filter_pythag_factor_t *) state->input;
   switch (key)
     {
+    case 'v':
+      app->invert = 1;
+      break;
     case 'i':
       app->read_number = binary_read_one_number_from_stream;
       break;
@@ -173,9 +177,14 @@ fituvalu_filter_pythag_factor (struct fv_app_filter_pythag_factor_t *app, FILE *
       if (mpz_sgn (n) > 0)
         {
           mpz_set (m, n);
+          int show = 0;
           int all = 1;
           mpz_pythag_factor (n, 1, &all);
           if (all)
+            show = 1;
+          if (app->invert)
+            show = !show;
+          if (show)
             app->dump_func (&m, app->out);
         }
     }
@@ -189,6 +198,7 @@ fituvalu_filter_pythag_factor (struct fv_app_filter_pythag_factor_t *app, FILE *
 static struct argp_option
 options[] =
 {
+  { "invert", 'v', 0, OPTION_HIDDEN, "Invert the result", 1 },
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { 0 }
