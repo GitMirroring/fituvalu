@@ -21,6 +21,7 @@
 #include "magicsquareutil.h"
 struct fv_app_perfect_square_t
 {
+  int fourn1;
   int invert;
   int (*read_number) (FILE *, mpz_t *, char **, size_t *);
   void (*write_number) (mpz_t *i, FILE *out);
@@ -32,6 +33,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_perfect_square_t *app = (struct fv_app_perfect_square_t *) state->input;
   switch (key)
     {
+    case '4':
+      app->fourn1 = 1;
+      break;
     case 'v':
       app->invert = 1;
       break;
@@ -48,6 +52,24 @@ parse_opt (int key, char *arg, struct argp_state *state)
   return 0;
 }
 
+static int
+check_square (struct fv_app_perfect_square_t *app, mpz_t num)
+{
+  if (!mpz_perfect_square_p (num))
+    return 0;
+  if (app->fourn1)
+    {
+      mpz_t r, i;
+      mpz_inits (r, i, NULL);
+      mpz_sqrt (r, num);
+      mpz_sub_ui (i, r, 1);
+      int ret = mpz_mod_ui (r, i, 4);
+      mpz_clears (r, i, NULL);
+      return ret == 0;
+    }
+  return 1;
+}
+
 int
 fituvalu_perfect_square (struct fv_app_perfect_square_t *app,  FILE *in, FILE *out)
 {
@@ -62,9 +84,9 @@ fituvalu_perfect_square (struct fv_app_perfect_square_t *app,  FILE *in, FILE *o
       read = app->read_number (in, &num, &line, &len);
       if (read == -1)
         break;
-      if (app->invert && mpz_perfect_square_p (num) == 0)
+      if (app->invert && check_square (app, num) == 0)
         app->write_number (&num, out);
-      else if (!app->invert && mpz_perfect_square_p (num))
+      else if (!app->invert && check_square (app, num))
         app->write_number (&num, out);
     }
 
@@ -80,6 +102,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "invert", 'v', 0, 0, "Show the numbers that aren't perfect squares"},
+  { "fourn1", '4', 0, 0, "Only show squares that are (4n+1)^2"},
   { 0 }
 };
 

@@ -22,6 +22,7 @@
 
 struct fv_app_count_squares_t
 {
+  int fourn1;
   int only_check;
   int gt;
   int num_columns;
@@ -31,6 +32,24 @@ struct fv_app_count_squares_t
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
   void (*disp_record) (mpz_t *vec, int size, FILE *out);
 };
+
+static int
+check_square (struct fv_app_count_squares_t *app, mpz_t num)
+{
+  if (!mpz_perfect_square_p (num))
+    return 0;
+  if (app->fourn1)
+    {
+      mpz_t r, i;
+      mpz_inits (r, i, NULL);
+      mpz_sqrt (r, num);
+      mpz_sub_ui (i, r, 1);
+      int ret = mpz_mod_ui (r, i, 4);
+      mpz_clears (r, i, NULL);
+      return ret == 0;
+    }
+  return 1;
+}
 
 int
 fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
@@ -58,7 +77,7 @@ fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
               int x = i % 3;
               if (app->check[y][x])
                 {
-                  if (mpz_perfect_square_p (a[i]))
+                  if (check_square (app, a[i]))
                     count++;
                 }
             }
@@ -67,7 +86,7 @@ fituvalu_display_square_count (struct fv_app_count_squares_t *app, FILE *stream)
         {
           for (i = 0; i < app->num_columns; i++)
             {
-              if (mpz_perfect_square_p (a[i]))
+              if (check_square (app, a[i]))
                 count++;
             }
         }
@@ -122,6 +141,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_count_squares_t *app = (struct fv_app_count_squares_t *) state->input;
   switch (key)
     {
+    case '4':
+      app->fourn1 = 1;
+      break;
     case 'c':
         {
           if (app->only_check == 0)
@@ -179,6 +201,7 @@ options[] =
   { "filter", 'f', "NUM-SQUARES", 0, "Instead of showing the count, show the magic square if it has NUM-SQUARES perfect squares"},
   { "num-columns", 'n', "COLS", 0, "Instead of reading in 9 numbers read in this many"},
   { "gt", 'g', 0, 0, "Output magic squares with NUM-SQUARES or more"},
+  { "fourn1", '4', 0, 0, "Only count squares that are (4n+1)^2"},
   { 0 }
 };
 
@@ -186,7 +209,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept 9 numbers from the standard input and count the perfect squares.\vThe nine values must be separated by a comma and terminated by a newline.  Whereas other programs with the \"-squares\" suffix refers to magic squares, in this program it refers to perfect squares.  We are counting the perfect squares.  Option --out-binary is only used with --filter.  Option --check cannot be used with --num-columns.  For argument X,Y a value of 0,0 is the top left corner, and 2,1 is the middle on the bottom row.",
+  "Accept 9 numbers from the standard input and count the perfect squares.\vThe nine values must be separated by a comma and terminated by a newline.  Whereas other programs with the \"-squares\" suffix refers to magic squares, in this program it refers to perfect squares.  We are counting the squared integers.  Option --out-binary is only used with --filter.  Option --check cannot be used with --num-columns.  For argument X,Y a value of 0,0 is the top left corner, and 2,1 is the middle on the bottom row.",
   0
 };
 
