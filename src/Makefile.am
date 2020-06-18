@@ -18,7 +18,7 @@ bin_PROGRAMS = \
 	     rotate-square type-square sort-square number-square \
              check-square progression-type-square display-square sq-seq \
 	     find-2sq-progressions find-2sq-progressions-sq \
-	     lucas-square \
+	     lucas-square filter-number \
 	     convert-binary-gmp-records-to-text \
              \
 	     mn-seq-small mn-seq \
@@ -88,7 +88,7 @@ bin_PROGRAMS = \
 	     search-progressions-small search-progressions \
 	     wesolowski-62-square wesolowski-613-square hurban-square pr-seq \
 	     hurban-square-small wesolowski-65-square \
-	     filter-pythagorean-factors
+	     filter-pythagorean-factors fourn1
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -132,6 +132,9 @@ sort_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 number_square_SOURCES = number-square.c
 number_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
+filter_number_SOURCES = filter-number.c
+filter_number_LDADD = -lm libmagicsquareutil.la -lpthread
 
 check_square_SOURCES = check-square.c
 check_square_LDADD = -lm libmagicsquareutil.la -lpthread
@@ -507,7 +510,6 @@ search_616_small_LDADD = -lm libmagicsquareutil.la -lpthread
 gen_63_center_SOURCES = gen-63-center.c prime-numbers.c known-63-centers.c
 gen_63_center_LDADD = -lm libmagicsquareutil.la -lpthread
 
-
 gen_63_center_small_SOURCES = gen-63-center-small.c prime-numbers.c known-63-centers.c
 gen_63_center_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
@@ -529,25 +531,28 @@ search_progressions_LDADD = -lm libmagicsquareutil.la -lpthread
 search_progressions_small_SOURCES = search-progressions-small.c
 search_progressions_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
-wesolowski_62_square_SOURCES  = wesolowski-62-square.c
-wesolowski_62_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+wesolowski_62_square_SOURCES = wesolowski-62-square.c
+wesolowski_62_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
-wesolowski_613_square_SOURCES  = wesolowski-613-square.c
-wesolowski_613_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+wesolowski_613_square_SOURCES = wesolowski-613-square.c
+wesolowski_613_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
-wesolowski_65_square_SOURCES  = wesolowski-65-square.c
-wesolowski_65_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+wesolowski_65_square_SOURCES = wesolowski-65-square.c
+wesolowski_65_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
-hurban_square_SOURCES  = hurban-square.c
-hurban_square_LDADD =  -lm libmagicsquareutil.la -lpthread
+hurban_square_SOURCES = hurban-square.c
+hurban_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
-hurban_square_small_SOURCES  = hurban-square-small.c
-hurban_square_small_LDADD =  -lm libmagicsquareutil.la -lpthread
+hurban_square_small_SOURCES = hurban-square-small.c
+hurban_square_small_LDADD = -lm libmagicsquareutil.la -lpthread
 
-pr_seq_SOURCES  = pr-seq.c
-pr_seq_LDADD =  -lm libmagicsquareutil.la -lpthread
+pr_seq_SOURCES = pr-seq.c
+pr_seq_LDADD = -lm libmagicsquareutil.la -lpthread
 
 filter_pythagorean_factors_SOURCES  = filter-pythagorean-factors.c
 filter_pythagorean_factors_LDADD =  -lm libmagicsquareutil.la -lpthread
+
+fourn1_SOURCES = fourn1.c
+fourn1_LDADD = -lm libmagicsquareutil.la -lpthread
 
 EXTRA_DIST = auto-transform-square uniq-squares parallel-merge-gmp
