@@ -42,14 +42,77 @@ struct filter
   enum mode mode;
 };
 
+struct histogram_rec_t
+{
+  int magnitude;
+  int count;
+};
+
 struct fv_app_display_magic_square_t
 {
+  int show_histogram;
+  struct histogram_rec_t *histogram_recs;
+  int num_histogram_recs;
   struct filter *filters;
   int num_filters;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int invert;
 };
+
+static void
+calculate_histogram (struct fv_app_display_magic_square_t *app, mpz_t sum)
+{
+  int magnitude = mpz_sizeinbase (sum, 10);
+  int found = 0;
+  for (int i = 0; i < app->num_histogram_recs; i++)
+    {
+      if (app->histogram_recs[i].magnitude == magnitude)
+        {
+          found = 1;
+          app->histogram_recs[i].count++;
+          break;
+        }
+    }
+  if (!found)
+    {
+      app->histogram_recs = realloc (app->histogram_recs, sizeof (struct histogram_rec_t) *
+                                     (app->num_histogram_recs + 1));
+      app->histogram_recs[app->num_histogram_recs].magnitude = magnitude;
+      app->histogram_recs[app->num_histogram_recs].count = 1;
+      app->num_histogram_recs++;
+
+    }
+}
+
+static void
+display_histogram (struct fv_app_display_magic_square_t *app, FILE *out)
+{
+  int max_magnitude = 0;
+  for (int i = 0; i < app->num_histogram_recs; i++)
+    if (app->histogram_recs[i].magnitude > max_magnitude)
+      max_magnitude = app->histogram_recs[i].magnitude;
+  if (max_magnitude == 0)
+    return;
+
+  for (int i = 1; i <= max_magnitude; i++)
+    {
+      int found = 0;
+      int idx = 0;
+      for (int j = 0; j < app->num_histogram_recs; j++)
+        {
+          if (app->histogram_recs[j].magnitude == i)
+            {
+              found = 1;
+              idx = j;
+            }
+        }
+      if (found)
+        fprintf (out, "10^%d, %d\n", i, app->histogram_recs[idx].count);
+      else
+        fprintf (out, "10^%d, %d\n", i, 0);
+    }
+}
 
 int
 fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *stream, FILE *out)
@@ -107,14 +170,25 @@ fituvalu_display_magic_number (struct fv_app_display_magic_square_t *app, FILE *
           if (app->invert)
             show = !show;
           if (show)
-            app->display_square (a, out);
+            {
+              if (app->show_histogram)
+                calculate_histogram (app, sum);
+              else
+                app->display_square (a, out);
+            }
         }
       else
         {
           magic_square_get_magic_number (a, &sum);
-          display_textual_number (&sum, out);
+          if (app->show_histogram)
+            calculate_histogram (app, sum);
+          else
+            display_textual_number (&sum, out);
         }
     }
+
+  if (app->show_histogram)
+    display_histogram (app, out);
 
   for (i = 0; i < 3; i++)
     for (j = 0; j < 3; j++)
@@ -145,6 +219,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_display_magic_square_t *app = (struct fv_app_display_magic_square_t *) state->input;
   switch (key)
     {
+    case 'h':
+      app->show_histogram = 1;
+      break;
     case 'v':
       app->invert = 1;
       break;
@@ -187,6 +264,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "NUM", 0, "Only show squares with magic number NUM"},
+  { "histogram", 'h', 0, 0, "Show a histogram of magic number magnitudes"},
   { 0 },
 };
 
