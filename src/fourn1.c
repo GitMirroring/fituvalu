@@ -123,7 +123,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Read in numbers from FILE and multiply by four, add one, and square it.\vWhen FILE is not specified it is read from the standard input.  This program generates suitable input for the search-6* programs.",
+  "Read in numbers from FILE and multiply by four, add one, and square it.\vWhen FILE is not specified it is read from the standard input.  This program generates suitable center values for the following types: 6:1, 6:6, 6:7, 6:8, 6:10, 6:11, and 6:14.",
   0
 };
 
