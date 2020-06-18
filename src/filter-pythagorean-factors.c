@@ -198,7 +198,7 @@ static struct argp
 argp =
 {
   options, parse_opt, 0,
-  "Accept numbers on the standard input and display the ones whose factors are only pythagorean primes.",
+  "Accept numbers on the standard input and display the ones whose factors are only pythagorean primes.\vThe following types have this kind of number as a centermost value: 6:1, 6:3, 6:6, 6:7, 6:8, 6:9, 6:10, 6:11, 6:12, 6:14, 6:15, and 6:16.",
   0
 };
 
