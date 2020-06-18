@@ -15,7 +15,7 @@ cat << EOF >$expected
 EOF
 
 #generating our results
-echo "2,3,6,1,1,1,1,1,1," | $bindir/filter-prime -f 2
+echo "2,3,6,1,1,1,1,1,1," | $bindir/filter-number --equal 2
 
 #0003.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0003.log
