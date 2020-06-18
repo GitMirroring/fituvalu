@@ -15,7 +15,7 @@ cat << EOF >$expected
 EOF
 
 #generating our results
-echo "2,4,6,1,1,1,1,1,1," | $bindir/filter-perfect-square -f 4
+echo "2,4,6,1,1,1,1,1,1," | $bindir/filter-number --equal 4
 
 #0004.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0004.log
