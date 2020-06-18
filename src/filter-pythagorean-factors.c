@@ -22,6 +22,7 @@
 
 struct fv_app_filter_pythag_factor_t
 {
+  int num_factors;
   int invert;
   FILE *out;
   void (*dump_func) (mpz_t *, FILE *);
@@ -34,6 +35,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_filter_pythag_factor_t *app = (struct fv_app_filter_pythag_factor_t *) state->input;
   switch (key)
     {
+    case 'f':
+      app->num_factors = atoi (arg);
+      if (app->num_factors <= 0)
+        argp_error (state, "invalid argument for --factor");
+      break;
     case 'v':
       app->invert = 1;
       break;
@@ -63,7 +69,7 @@ prime_is_fournminusone (mpz_t i)
 
 //adapted from 'factor' in coreutils
 void
-mpz_pythag_factor (mpz_t n, unsigned long int a, int *all)
+mpz_pythag_factor (mpz_t n, unsigned long int a, int *all, int *total)
 {
   if (*all == 0)
     return;
@@ -131,12 +137,13 @@ mpz_pythag_factor (mpz_t n, unsigned long int a, int *all)
 
       if (!mpz_probab_prime_p (t, 128))
         {
-          mpz_pythag_factor (t, a + 1, all);
+          mpz_pythag_factor (t, a + 1, all, total);
           if (*all == 0)
             break;
         }
       else
         {
+          (*total)++;
           if (!prime_is_fournminusone (t))
             {
               *all = 0;
@@ -146,8 +153,11 @@ mpz_pythag_factor (mpz_t n, unsigned long int a, int *all)
 
       if (mpz_probab_prime_p (n, 128))
         {
+          (*total)++;
           if (!prime_is_fournminusone (n))
-            *all = 0;
+            {
+              *all = 0;
+            }
           break;
         }
 
@@ -179,9 +189,18 @@ fituvalu_filter_pythag_factor (struct fv_app_filter_pythag_factor_t *app, FILE *
           mpz_set (m, n);
           int show = 0;
           int all = 1;
-          mpz_pythag_factor (n, 1, &all);
+          int total = 0;
+          mpz_pythag_factor (n, 1, &all, &total);
           if (all)
-            show = 1;
+            {
+              if (app->num_factors > 0)
+                {
+                  if (total >= app->num_factors)
+                    show = 1;
+                }
+              else
+                show = 1;
+            }
           if (app->invert)
             show = !show;
           if (show)
@@ -201,6 +220,7 @@ options[] =
   { "invert", 'v', 0, OPTION_HIDDEN, "Invert the result", 1 },
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "filter", 'f', "NUM", 0, "Show numbers that have NUM or more factors"},
   { 0 }
 };
 
