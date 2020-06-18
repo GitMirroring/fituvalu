@@ -27,6 +27,7 @@ pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
 struct fv_app_search_68_t
 {
+  int alt;
   int in_binary;
   int num_args;
   int threads;
@@ -213,9 +214,82 @@ generate_68_type_1_and_2 (struct fv_app_search_68_t *app, unsigned long long lo,
 }
 
 static void
+alt_generate_68_type_1_and_2 (struct fv_app_search_68_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, long long (*s)[3][3])
+{
+  /*
+  +---+---+---+
+  | e |   | A |
+  +---+---+---+
+  | ? | B | f |
+  +---+---+---+
+  | C | D | ? |
+  +---+---+---+
+  */
+  unsigned long long int i, iroot, j, limit, twoiroot, sum;
+
+  sum = (*s)[1][1] * 3;
+  limit = hi * app->mult;
+
+  iroot = sqrtl (distance);
+  iroot++;
+  i = iroot * iroot;
+
+  while (1)
+    {
+
+      (*s)[0][0] = i + distance;
+      j = sum;
+      j = j - (*s)[0][0];
+      j = j - hi;
+      if (small_is_square (j))
+        {
+          (*s)[2][2] = sum - i;
+          (*s)[2][2] = (*s)[2][2] - hi;
+          if (small_is_square ((*s)[2][2]))
+            {
+              (*s)[0][2] = lo;
+              (*s)[2][0] = hi;
+              (*s)[1][0] = j;
+              (*s)[2][1] = i;
+              (*s)[1][2] = (*s)[0][0] + distance;
+
+              (*s)[0][1] = sum - (*s)[1][1];
+              (*s)[0][1] = (*s)[0][1] - (*s)[2][1];
+              int dup = 0;
+              if ((*s)[1][1] == (*s)[0][0])
+                dup = 1;
+              if (!dup)
+                {
+                  pthread_mutex_lock (&display_lock);
+                  fprintf (app->out,
+                           "%llu, %llu, %llu, "
+                           "%llu, %llu, %llu, "
+                           "%llu, %llu, %llu, \n",
+                           (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                           (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                           (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+                  fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
+                }
+            }
+        }
+
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+      if (i > limit)
+        break;
+    }
+}
+
+static void
 handle_progression (struct fv_app_search_68_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, long long (*s)[3][3])
 {
-  generate_68_type_1_and_2 (app, lo, hi, distance, s);
+  if (app->alt)
+    alt_generate_68_type_1_and_2 (app, lo, hi, distance, s);
+  else
+    generate_68_type_1_and_2 (app, lo, hi, distance, s);
 }
 
 static void
@@ -300,7 +374,10 @@ process_threesq_record (void *arg)
 
       //now we work on 3sq
         {
-          s[0][2] = b[1];
+          if (app->alt)
+            s[1][1] = b[1];
+          else
+            s[0][2] = b[1];
           distance = b[1] - b[0];
           if (b[1] > b[0])
             handle_progression (app, b[0], b[2],
@@ -361,7 +438,10 @@ process_record (void *arg)
       //now we work on n
       if (n > 1)
         {
-          s[0][2] = n;
+          if (app->alt)
+            s[1][1] = n;
+          else
+            s[0][2] = n;
           generate_progressions (app, n, &s);
         }
     }
@@ -388,6 +468,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'a':
+      app->alt = 1;
+      break;
     case 's':
       app->subtype = atoi (arg);
       if (app->subtype <= 0 || app->subtype > 2)
@@ -437,6 +520,7 @@ options[] =
   { "multiply", 'm', "PERC", 0, "Find a starting point for E by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
+  { "alternate", 'a', 0, OPTION_HIDDEN, "Use an alternate method"},
   { 0 }
 };
 
