@@ -22,6 +22,7 @@
 
 struct fv_app_fourn1_t
 {
+  int invert;
   int num_args;
   FILE *infile;
   FILE *out;
@@ -42,10 +43,30 @@ fituvalu_fourn1 (struct fv_app_fourn1_t *app)
       ssize_t read = app->read_number (app->infile, &a, &line, &len);
       if (read == -1)
         break;
-      mpz_mul_ui (a, a, 4);
-      mpz_add_ui (a, a, 1);
-      mpz_mul (a, a, a);
-      app->write_number (&a, app->out);
+      if (app->invert)
+        {
+          if (mpz_perfect_square_p (a))
+            {
+              mpz_t r, i;
+              mpz_inits (r, i, NULL);
+              mpz_sqrt (r, a);
+              mpz_sub_ui (i, r, 1);
+              int ret = mpz_mod_ui (r, i, 4);
+              if (ret == 0)
+                {
+                  mpz_cdiv_q_ui (r, i, 4);
+                  app->write_number (&r, app->out);
+                }
+              mpz_clears (r, i, NULL);
+            }
+        }
+      else
+        {
+          mpz_mul_ui (a, a, 4);
+          mpz_add_ui (a, a, 1);
+          mpz_mul (a, a, a);
+          app->write_number (&a, app->out);
+        }
     }
 
   mpz_clear (a);
@@ -59,6 +80,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_fourn1_t *app = (struct fv_app_fourn1_t *) state->input;
   switch (key)
     {
+    case 'v':
+      app->invert = 1;
+      break;
     case 'i':
       app->read_number = binary_read_one_number_from_stream;
       break;
@@ -91,6 +115,7 @@ options[] =
 {
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
+  { "invert", 'v', 0, 0, "Show the n in a (4n+1)^2 number"},
   { 0 }
 };
 
