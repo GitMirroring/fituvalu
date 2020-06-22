@@ -434,8 +434,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
-    case ARGP_KEY_FINI:
-      break;
     }
   return 0;
 }

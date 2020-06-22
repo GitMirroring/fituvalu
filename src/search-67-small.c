@@ -346,9 +346,12 @@ process_record (void *arg)
   return NULL;
 }
 
-static void
-process_threesq (struct fv_app_search_67_t *app)
+static void*
+process_threesq_record (void *arg)
 {
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_search_67_t *app =
+    (struct fv_app_search_67_t *) param->data;
   char *line = NULL, *end = NULL;
   size_t len = 0;
   unsigned long long a[3], n = 0;
@@ -364,12 +367,21 @@ process_threesq (struct fv_app_search_67_t *app)
 
       if (app->in_binary)
         {
-          if (fread (a, sizeof (unsigned long long), 3, app->infile) != 3)
+          if (app->threads > 1)
+            pthread_mutex_lock (&read_lock);
+          size_t read = fread (a, sizeof (unsigned long long), 3, app->infile);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&read_lock);
+          if (read != 3)
             break;
         }
       else
         {
+          if (app->threads > 1)
+            pthread_mutex_lock (&read_lock);
           size_t read = read_ull_numbers (app->infile, a, 3, &line, &len);
+          if (app->threads > 1)
+            pthread_mutex_unlock (&read_lock);
           if (read == -1)
             break;
         }
@@ -408,14 +420,14 @@ process_threesq (struct fv_app_search_67_t *app)
   free (recs);
   if (line)
     free (line);
-  return;
+  return NULL;
 }
 
 int
 fituvalu_search_67 (struct fv_app_search_67_t *app)
 {
   if (app->threesq)
-    process_threesq (app);
+    run_threads (app, app->threads, process_threesq_record);
   else
     run_threads (app, app->threads, process_record);
   return 0;
@@ -449,10 +461,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
-      break;
-    case ARGP_KEY_FINI:
-      if (app->threesq && app->threads > 1)
-        argp_error (state, "the --3sq option cannot be with --threads");
       break;
     }
   return 0;
