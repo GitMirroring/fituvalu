@@ -19,6 +19,8 @@
 #include <gmp.h>
 #include <string.h>
 #include "magicsquareutil.h"
+#define OPT_FF -311
+
 struct fv_app_perfect_square_t
 {
   int fourn1;
@@ -33,6 +35,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_perfect_square_t *app = (struct fv_app_perfect_square_t *) state->input;
   switch (key)
     {
+    case OPT_FF:
+      app->fourn1 = 2;
+      break;
     case '4':
       app->fourn1 = 1;
       break;
@@ -65,7 +70,22 @@ check_square (struct fv_app_perfect_square_t *app, mpz_t num)
       mpz_sub_ui (i, r, 1);
       int ret = mpz_mod_ui (r, i, 4);
       mpz_clears (r, i, NULL);
-      return ret == 0;
+      if (ret == 0 && app->fourn1 == 1)
+        return 1;
+
+      if (app->fourn1 > 1)
+        {
+          mpz_inits (r, i, NULL);
+          mpz_sqrt (r, num);
+          mpz_sub_ui (i, r, 1);
+          mpz_cdiv_q_ui (r, i, 4);
+          mpz_sqrt (r, r);
+          mpz_sub_ui (i, r, 1);
+          ret = mpz_mod_ui (r, i, 4);
+          mpz_clears (r, i, NULL);
+          return ret == 0;
+        }
+     return 0;
     }
   return 1;
 }
@@ -103,6 +123,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "invert", 'v', 0, 0, "Show the numbers that aren't perfect squares"},
   { "fourn1", '4', 0, 0, "Only show squares that are (4n+1)^2"},
+  { "fourn1-fourn1", OPT_FF, 0, OPTION_HIDDEN, "Only show squares that are (4n+1)^2 and n is also (4n+1)^2"},
   { 0 }
 };
 
