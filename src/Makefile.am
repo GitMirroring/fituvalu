@@ -44,7 +44,7 @@ bin_PROGRAMS = \
 	     find-3sq-progressions-conrad \
 	     find-3sq-progressions-kahn-kwong \
 	     find-3sq-progressions-wesolowski \
-	     reduce-3sq-progression \
+	     reduce-3sq-progression filter-3sq-progression \
 	     reduce-2sq-progression filter-coprime-pair \
 	     nine-search 3sq-pair-search 3sq-pair-search-61 \
 	     3sq-pair-search-65 3sq-pair-search-69 3sq-pair-search-68 \
@@ -257,6 +257,9 @@ find_3sq_progressions_gutierrez_LDADD = -lm libmagicsquareutil.la -lpthread
 
 reduce_3sq_progression_SOURCES = reduce-3sq-progression.c
 reduce_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
+
+filter_3sq_progression_SOURCES = filter-3sq-progression.c
+filter_3sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
 
 reduce_2sq_progression_SOURCES = reduce-2sq-progression.c
 reduce_2sq_progression_LDADD = -lm libmagicsquareutil.la -lpthread
