@@ -501,7 +501,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "mnpr", 'p', 0, 0, "Show the coprime pair instead of the magic square"},
-  { "threads", 't', "NUM", 0, "With -m, spread the work across NUM threads"},
+  { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "int", OPT_INT, 0, 0, "Use unsigned integers instead of GMP"},
   { 0 }
 };
