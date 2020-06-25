@@ -332,10 +332,73 @@ dump_total (int count[512], FILE *out)
   fprintf (out, " %-llu total\n", tot);
 }
 
+static void
+dump_subtype_total (int count[512][2], FILE *out)
+{
+  int total[10][24][2];
+  memset (total, 0, sizeof (total));
+  for (int i = 0; i < 512; i++)
+    {
+      for (int j = 0; j < 2; j++)
+        {
+          if (count[i][j])
+            {
+              int num_squares = count_set_bits (i);
+              int type = get_type_from_signature (i, num_squares);
+              total[num_squares][type][j] += count[i][j];
+            }
+        }
+    }
+
+  int width = 0;
+  char buf[64];
+  unsigned long long tot = 0;
+  for (int i = 0; i < 9; i++)
+    {
+      for (int j = 0; j < 24; j++)
+        {
+          for (int k = 0; k < 2; k++)
+            {
+              if (total[i][j][k])
+                {
+                  tot += total[i][j][k];
+                  snprintf (buf, sizeof (buf), "%d", total[i][j][k]);
+                  if (strlen (buf) > width)
+                    width = strlen (buf);
+                }
+            }
+        }
+    }
+  if (width <= 0)
+    return;
+
+  snprintf (buf, sizeof (buf), "%llu", tot);
+  if (strlen (buf) > width)
+    width = strlen (buf);
+
+  snprintf (buf, sizeof (buf), " %%%dd", width);
+  for (int i = 0; i < 9; i++)
+    {
+      for (int j = 0; j < 24; j++)
+        {
+          for (int k = 0; k < 2; k++)
+            {
+              if (total[i][j][k])
+                {
+                  fprintf (out, buf, total[i][j][k]);
+                  fprintf (out, " %d:%d:%d\n", i, j, k + 1);
+                }
+            }
+        }
+    }
+  fprintf (out, " %-llu total\n", tot);
+}
+
 static int
 total_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
 {
   int count[512];
+  int subcount[512][2];
   int i, j;
   mpz_t a[3][3];
   ssize_t read;
@@ -344,6 +407,7 @@ total_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
       mpz_init (a[i][j]);
 
   memset (count, 0, sizeof (count));
+  memset (subcount, 0, sizeof (subcount));
   char* line = NULL;
   size_t len = 0;
   while (!feof (in))
@@ -365,6 +429,16 @@ total_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
               }
           }
       count[signature]++;
+      if (app->show_subtype)
+        {
+          int num_squares = 0;
+          int type = square_get_type (&a, &num_squares);
+          if (num_squares == 6)
+            {
+              int subt = square_get_subtype (&a, num_squares, type);
+              subcount[signature][subt-1]++;
+            }
+        }
     }
   for (i = 0; i < 3; i++)
     for (j = 0; j < 3; j++)
@@ -372,7 +446,16 @@ total_type_square (struct fv_app_type_square_t *app,  FILE *in, FILE *out)
   if (line)
     free (line);
 
-  dump_total (count, out);
+  int checker = 0;
+  for (i = 0; i < 512; i++)
+    for (j = 0; j < 2; j++)
+      if (subcount[i][j])
+        checker = 1;
+
+  if (app->show_subtype && checker)
+    dump_subtype_total (subcount, out);
+  else
+    dump_total (count, out);
   return 0;
 }
 
