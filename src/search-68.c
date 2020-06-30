@@ -36,6 +36,8 @@ struct fv_app_search_68_t
   double median;
   double max;
   double percent;
+  int percent_set;
+  int exhaustive;
   int mult;
   int threesq;
   int subtype;
@@ -53,7 +55,9 @@ struct mpz_outer_worker_t
 
 struct mpz_inner_worker_t
 {
-  mpz_t i, iroot, j, limit, twoiroot, sum, sum_minus_middle;
+  mpz_t i, iroot, j, limit, twoiroot, sum, sum_minus_middle, prev_center;
+  mpz_t *ll;
+  int num_ll;
 };
 
 static void
@@ -171,6 +175,117 @@ generate_68_type_2 (struct fv_app_search_68_t *app, struct mpz_outer_worker_t *w
 }
 
 static void
+exhaustive_create_68_square (struct fv_app_search_68_t *app, mpz_t lo, mpz_t hi, mpz_t e, mpz_t sum, mpz_t sum_minus_middle, mpz_t (*s)[3][3])
+{
+  /*
+  +---+---+---+
+  |   |   | A |
+  +---+---+---+
+  |   | N |   |
+  +---+---+---+
+  | C |   | D |
+  +---+---+---+
+  */
+  mpz_set ((*s)[0][2], lo);
+  mpz_set ((*s)[2][0], hi);
+  mpz_set ((*s)[2][2], e);
+  mpz_sub ((*s)[2][1], sum, hi);
+  mpz_sub ((*s)[2][1], (*s)[2][1], e);
+  if (mpz_perfect_square_p ((*s)[2][1]))
+    {
+      mpz_sub ((*s)[0][0], sum_minus_middle, (*s)[2][2]);
+
+      mpz_sub ((*s)[1][0], sum, (*s)[0][0]);
+      mpz_sub ((*s)[1][0], (*s)[1][0], (*s)[2][0]);
+      if (mpz_perfect_square_p ((*s)[1][0]))
+        {
+          mpz_sub ((*s)[0][1], sum_minus_middle, (*s)[2][1]);
+          mpz_sub ((*s)[1][2], sum_minus_middle, (*s)[1][0]);
+          int dup = 0;
+          if (!dup)
+            {
+              pthread_mutex_lock (&display_lock);
+              app->display_square (*s, app->out);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+        }
+    }
+}
+
+static void
+exhaustive_generate_68_type_1_and_2 (struct fv_app_search_68_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
+{
+  if (mpz_cmp (q->prev_center, (*s)[1][1]) != 0)
+    {
+      if (mpz_cmp ((*s)[1][1], q->prev_center) < 0 ||
+          mpz_cmp_ui (q->prev_center, 0) == 0)
+        {
+          mpz_set (q->prev_center, (*s)[1][1]);
+          q->num_ll = 0;
+          free (q->ll);
+          q->ll = NULL;
+
+          mpz_mul_ui (q->limit, (*s)[1][1], 3);
+          //fill ll
+          mpz_set_ui (q->i, 1);
+          mpz_set_ui (q->iroot, 1);
+          while (1)
+            {
+              if (mpz_cmp (q->i, q->limit) >= 0)
+                break;
+
+              q->ll = realloc (q->ll, sizeof (mpz_t) * (q->num_ll + 1));
+              mpz_init_set (q->ll[q->num_ll], q->i);
+              q->num_ll++;
+
+              mpz_mul_ui (q->twoiroot, q->iroot, 2);
+              mpz_add (q->i, q->i, q->twoiroot);
+              mpz_incr (q->i);
+              mpz_incr (q->iroot);
+            }
+        }
+      else
+        {
+          mpz_set (q->prev_center, (*s)[1][1]);
+
+          mpz_mul_ui (q->limit, (*s)[1][1], 3);
+          mpz_set (q->i, q->ll[q->num_ll-1]);
+          mpz_sqrt (q->iroot, q->i);
+
+          mpz_mul_ui (q->twoiroot, q->iroot, 2);
+          mpz_add (q->i, q->i, q->twoiroot);
+          mpz_incr (q->i);
+          mpz_incr (q->iroot);
+          while (1)
+            {
+              if (mpz_cmp (q->i, q->limit) >= 0)
+                break;
+
+              q->ll = realloc (q->ll, sizeof (mpz_t) * (q->num_ll + 1));
+              mpz_init_set (q->ll[q->num_ll], q->i);
+              q->num_ll++;
+
+              mpz_mul_ui (q->twoiroot, q->iroot, 2);
+              mpz_add (q->i, q->i, q->twoiroot);
+              mpz_incr (q->i);
+              mpz_incr (q->iroot);
+            }
+        }
+    }
+  mpz_sub (q->limit, q->sum, w->lo);
+  for (int j = 0; j < q->num_ll; j++)
+    {
+      if (mpz_cmp ((*s)[1][1], q->ll[j]) == 0)
+        continue;
+      if (mpz_cmp (q->ll[j], q->limit) > 0)
+        break;
+      exhaustive_create_68_square (app, w->lo, w->hi, q->ll[j], q->sum, q->sum_minus_middle, s);
+      exhaustive_create_68_square (app, w->hi, w->lo, q->ll[j], q->sum, q->sum_minus_middle, s);
+    }
+}
+
+static void
 generate_68_type_1_and_2 (struct fv_app_search_68_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
   //we start counting down, and checking downwards for squares
@@ -204,7 +319,15 @@ generate_68_type_1_and_2 (struct fv_app_search_68_t *app, struct mpz_outer_worke
 static void
 handle_progression (struct fv_app_search_68_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
 {
-  generate_68_type_1_and_2 (app, w, q, s);
+  if (app->exhaustive)
+    {
+      mpz_set ((*s)[1][1], (*s)[0][2]);
+      mpz_mul_ui (q->sum, (*s)[1][1], 3);
+      mpz_mul_ui (q->sum_minus_middle, (*s)[1][1], 2);
+      exhaustive_generate_68_type_1_and_2 (app, w, q, s);
+    }
+  else
+    generate_68_type_1_and_2 (app, w, q, s);
 }
 
 static void
@@ -240,6 +363,39 @@ generate_progressions (struct fv_app_search_68_t *app, struct mpz_outer_worker_t
   return;
 }
 
+static void
+exhaustive_generate_progressions (struct fv_app_search_68_t *app, struct mpz_outer_worker_t *w, struct mpz_inner_worker_t *q, mpz_t (*s)[3][3])
+{
+  mpz_cdiv_q_ui (w->limit, (*s)[1][1], 2);
+  mpz_set_ui (w->i, 1);
+  mpz_set_ui (w->iroot, 1);
+  while (1)
+    {
+      if (mpz_cmp (w->i, w->limit) > 0)
+        break;
+
+      mpz_sub (w->diff, (*s)[1][1], w->i);
+
+      if (mpz_perfect_square_p (w->diff))
+        {
+          mpz_sqrt (w->nn, w->diff);
+          mpz_mul (w->mn, w->iroot, w->nn);
+          mpz_mul_ui (w->distance, w->mn, 2);
+          mpz_sub (w->lo, (*s)[1][1], w->distance);
+          mpz_add (w->hi, (*s)[1][1], w->distance);
+      
+          if (mpz_cmp_ui (w->distance, 0) > 0)
+            exhaustive_generate_68_type_1_and_2 (app, w, q, s);
+        }
+
+      mpz_mul_ui (w->twoiroot, w->iroot, 2);
+      mpz_add (w->i, w->i, w->twoiroot);
+      mpz_incr (w->i);
+      mpz_incr (w->iroot);
+    }
+  return;
+}
+
 static void*
 process_record (void *arg)
 {
@@ -258,7 +414,9 @@ process_record (void *arg)
   struct mpz_outer_worker_t w;
   mpz_inits (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
   struct mpz_inner_worker_t q;
-  mpz_inits (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, NULL);
+  mpz_inits (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, q.prev_center, NULL);
+  q.num_ll = 0;
+  q.ll = NULL;
   while (1)
     {
       //go get the next progression to work on
@@ -290,12 +448,22 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       if (mpz_cmp_ui (s[0][2], 1) > 0)
-        generate_progressions (app, &w, &q, &s);
+        {
+          if (app->exhaustive)
+            {
+              mpz_set (s[1][1], s[0][2]);
+              mpz_mul_ui (q.sum, s[1][1], 3);
+              mpz_mul_ui (q.sum_minus_middle, s[1][1], 2);
+              exhaustive_generate_progressions (app, &w, &q, &s);
+            }
+          else
+            generate_progressions (app, &w, &q, &s);
+        }
     }
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       mpz_clear (s[i][j]);
-  mpz_clears (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, NULL);
+  mpz_clears (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, q.prev_center, NULL);
   mpz_clears (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
 
   if (line)
@@ -320,7 +488,9 @@ process_threesq_record (void *arg)
   struct mpz_outer_worker_t w;
   mpz_inits (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
   struct mpz_inner_worker_t q;
-  mpz_inits (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, NULL);
+  mpz_inits (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, q.prev_center, NULL);
+  q.num_ll = 0;
+  q.ll = NULL;
 
   while (1)
     {
@@ -353,6 +523,8 @@ process_threesq_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       mpz_sub (w.distance, s[0][2], w.lo);
+      if (app->exhaustive)
+        mpz_set (s[1][1], s[0][2]);
       if (mpz_cmp_ui (w.distance, 0) > 0)
         handle_progression (app, &w, &q, &s);
     }
@@ -361,7 +533,7 @@ process_threesq_record (void *arg)
     for (int j = 0; j < 3; j++)
       mpz_clear (s[i][j]);
 
-  mpz_clears (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, NULL);
+  mpz_clears (q.i, q.iroot, q.j, q.limit, q.twoiroot, q.sum, q.sum_minus_middle, q.prev_center, NULL);
   mpz_clears (w.i, w.iroot, w.diff, w.limit, w.nn, w.mn, w.distance, w.lo, w.hi, w.twoiroot, NULL);
 
   if (line)
@@ -386,6 +558,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'e':
+      app->exhaustive = 1;
+      break;
     case 's':
       app->subtype = atoi (arg);
       if (app->subtype <= 0 || app->subtype > 2)
@@ -399,6 +574,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       if (end == NULL || *end != '\0' || app->percent <= 0)
         argp_error (state, "invalid argument `%s' to option --multiply", arg);
       app->percent /= 100.0;
+      app->percent_set = 1;
       break;
     case 'i':
       app->in_binary = 1;
@@ -425,6 +601,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_FINI:
       app->mult = ceil (app->max * app->percent);
+      if (app->exhaustive && app->percent_set)
+        argp_error (state, "can't use --exhaustive with --multiply");
+      if (app->exhaustive && app->subtype)
+        argp_error (state, "can't use --exhaustive with --subtype");
       break;
     }
   return 0;
@@ -439,6 +619,7 @@ options[] =
   { "multiply", 'm', "PERC", 0, "Find a starting point for E by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
+  { "exhaustive", 'e', 0, 0, "Use an exhaustive method"},
   { 0 }
 };
 

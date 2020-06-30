@@ -27,7 +27,7 @@ pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
 struct fv_app_search_68_t
 {
-  int alt;
+  int exhaustive;
   int in_binary;
   int num_args;
   int threads;
@@ -35,6 +35,7 @@ struct fv_app_search_68_t
   FILE *out;
   double median;
   double percent;
+  int percent_set;
   double max;
   int mult;
   int threesq;
@@ -44,6 +45,11 @@ struct fv_app_search_68_t
 struct thread_data_t
 {
   void *data;
+  unsigned long long int prev_center;
+  unsigned long long int *ll;
+  unsigned long long int sum;
+  unsigned long long int sum_minus_middle;
+  int num_ll;
 };
 
 static void
@@ -55,6 +61,11 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
   for (int i = 0; i < num_threads; i++)
     {
       param[i].data = data;
+      param[i].prev_center = 0;
+      param[i].ll = NULL;
+      param[i].num_ll = 0;
+      param[i].sum = 0;
+      param[i].sum_minus_middle = 0;
       //run process_perfect_square
       if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
         {
@@ -213,87 +224,141 @@ generate_68_type_1_and_2 (struct fv_app_search_68_t *app, unsigned long long lo,
     }
 }
 
-static void
-alt_generate_68_type_1_and_2 (struct fv_app_search_68_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, long long (*s)[3][3])
+static void exhaustive_create_68_square (struct fv_app_search_68_t *app, unsigned long long lo, unsigned long long hi, unsigned long long e, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
   /*
   +---+---+---+
-  | e |   | A |
+  |   |   | A |
   +---+---+---+
-  | ? | B | f |
+  |   | N |   |
   +---+---+---+
-  | C | D | ? |
+  | C |   | D |
   +---+---+---+
   */
-  unsigned long long int i, iroot, j, limit, twoiroot, sum;
-
-  sum = (*s)[1][1] * 3;
-  limit = hi * app->mult;
-
-  iroot = sqrtl (distance);
-  iroot++;
-  i = iroot * iroot;
-
-  while (1)
+  (*s)[0][2] = lo;
+  (*s)[2][0] = hi;
+  (*s)[2][2] = e;
+  (*s)[2][1] = sum - hi;
+  (*s)[2][1] = (*s)[2][1] - e;
+  if (small_is_square ((*s)[2][1]))
     {
+      (*s)[0][0] = sum_minus_middle - (*s)[2][2];
 
-      (*s)[0][0] = i + distance;
-      j = sum;
-      j = j - (*s)[0][0];
-      j = j - hi;
-      if (small_is_square (j))
+      (*s)[1][0] = sum - (*s)[0][0];
+      (*s)[1][0] = (*s)[1][0] - (*s)[2][0];
+      if (small_is_square ((*s)[1][0]))
         {
-          (*s)[2][2] = sum - i;
-          (*s)[2][2] = (*s)[2][2] - hi;
-          if (small_is_square ((*s)[2][2]))
+          (*s)[0][1] = sum_minus_middle - (*s)[2][1];
+          (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+          int dup = 0;
+          if (!dup)
             {
-              (*s)[0][2] = lo;
-              (*s)[2][0] = hi;
-              (*s)[1][0] = j;
-              (*s)[2][1] = i;
-              (*s)[1][2] = (*s)[0][0] + distance;
-
-              (*s)[0][1] = sum - (*s)[1][1];
-              (*s)[0][1] = (*s)[0][1] - (*s)[2][1];
-              int dup = 0;
-              if ((*s)[1][1] == (*s)[0][0])
-                dup = 1;
-              if (!dup)
-                {
-                  pthread_mutex_lock (&display_lock);
-                  fprintf (app->out,
-                           "%llu, %llu, %llu, "
-                           "%llu, %llu, %llu, "
-                           "%llu, %llu, %llu, \n",
-                           (*s)[0][0], (*s)[0][1], (*s)[0][2],
-                           (*s)[1][0], (*s)[1][1], (*s)[1][2],
-                           (*s)[2][0], (*s)[2][1], (*s)[2][2]);
-                  fflush (app->out);
-                  pthread_mutex_unlock (&display_lock);
-                }
+              pthread_mutex_lock (&display_lock);
+              fprintf (app->out,
+                       "%lld, %lld, %llu, "
+                       "%llu, %llu, %lld, "
+                       "%llu, %llu, %llu, \n",
+                       (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                       (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                       (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
             }
         }
-
-      twoiroot = iroot * 2;
-      i += twoiroot;
-      i++;
-      iroot++;
-      if (i > limit)
-        break;
     }
 }
 
 static void
-handle_progression (struct fv_app_search_68_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, long long (*s)[3][3])
+exhaustive_generate_68_type_1_and_2 (struct fv_app_search_68_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, long long (*s)[3][3], struct thread_data_t *t)
 {
-  if (app->alt)
-    alt_generate_68_type_1_and_2 (app, lo, hi, distance, s);
+
+  if (t->prev_center != (*s)[1][1])
+    {
+      if ((*s)[1][1] < t->prev_center || t->prev_center == 0)
+        {
+          unsigned long long int iroot, i, twoiroot, limit;
+          t->prev_center = (*s)[1][1];
+          t->sum = (*s)[1][1] * 3;
+          t->sum_minus_middle = (*s)[1][1] * 2;
+          t->num_ll = 0;
+          free (t->ll);
+          t->ll = NULL;
+
+          //fill ll
+          limit = (*s)[1][1] * 3;
+          i = 1;
+          iroot = 1;
+          while (1)
+            {
+              if (i >= limit)
+                break;
+
+              t->ll = realloc (t->ll, sizeof (unsigned long long int) * (t->num_ll + 1));
+              t->ll[t->num_ll] = i;
+              t->num_ll++;
+
+              twoiroot = iroot * 2;
+              i += twoiroot;
+              i++;
+              iroot++;
+            }
+        }
+      else
+        {
+          unsigned long long int iroot, i, twoiroot, limit;
+          t->prev_center = (*s)[1][1];
+          t->sum = (*s)[1][1] * 3;
+          t->sum_minus_middle = (*s)[1][1] * 2;
+
+          //fill ll
+          limit = (*s)[1][1] * 3;
+          i = t->ll[t->num_ll-1];
+          iroot = sqrtl (i);
+
+          twoiroot = iroot * 2;
+          i += twoiroot;
+          i++;
+          iroot++;
+
+          while (1)
+            {
+              if (i >= limit)
+                break;
+
+              t->ll = realloc (t->ll, sizeof (unsigned long long int) * (t->num_ll + 1));
+              t->ll[t->num_ll] = i;
+              t->num_ll++;
+
+              twoiroot = iroot * 2;
+              i += twoiroot;
+              i++;
+              iroot++;
+            }
+        }
+    }
+  unsigned long long int limit = t->sum - lo;
+  for (int i = 0; i < t->num_ll; i++)
+    {
+      if ((*s)[1][1] == t->ll[i])
+        continue;
+      if (t->ll[i] > limit)
+        break;
+      exhaustive_create_68_square (app, lo, hi, t->ll[i], t->sum, t->sum_minus_middle, s);
+      exhaustive_create_68_square (app, hi, lo, t->ll[i], t->sum, t->sum_minus_middle, s);
+    }
+}
+
+static void
+handle_progression (struct fv_app_search_68_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, long long (*s)[3][3], struct thread_data_t *t)
+{
+  if (app->exhaustive)
+    exhaustive_generate_68_type_1_and_2 (app, lo, hi, distance, s, t);
   else
     generate_68_type_1_and_2 (app, lo, hi, distance, s);
 }
 
 static void
-generate_progressions (struct fv_app_search_68_t *app, unsigned long long n, long long (*s)[3][3])
+generate_progressions (struct fv_app_search_68_t *app, unsigned long long n, long long (*s)[3][3], struct thread_data_t *t)
 {
   unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
 
@@ -316,7 +381,7 @@ generate_progressions (struct fv_app_search_68_t *app, unsigned long long n, lon
           hi = n + twomn;
       
           if (twomn > 0)
-            handle_progression (app, lo, hi, twomn, s);
+            handle_progression (app, lo, hi, twomn, s, t);
         }
       twoiroot = iroot * 2;
       i += twoiroot;
@@ -374,14 +439,14 @@ process_threesq_record (void *arg)
 
       //now we work on 3sq
         {
-          if (app->alt)
+          if (app->exhaustive)
             s[1][1] = b[1];
           else
             s[0][2] = b[1];
           distance = b[1] - b[0];
           if (b[1] > b[0])
             handle_progression (app, b[0], b[2],
-                                distance, &s);
+                                distance, &s, param);
         }
     }
 
@@ -438,11 +503,11 @@ process_record (void *arg)
       //now we work on n
       if (n > 1)
         {
-          if (app->alt)
+          if (app->exhaustive)
             s[1][1] = n;
           else
             s[0][2] = n;
-          generate_progressions (app, n, &s);
+          generate_progressions (app, n, &s, param);
         }
     }
 
@@ -468,8 +533,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
-    case 'a':
-      app->alt = 1;
+    case 'e':
+      app->exhaustive = 1;
       break;
     case 's':
       app->subtype = atoi (arg);
@@ -484,6 +549,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       if (end == NULL || *end != '\0' || app->percent <= 0)
         argp_error (state, "invalid argument `%s' to option --multiply", arg);
       app->percent /= 100.0;
+      app->percent_set = 1;
       break;
     case 'i':
       app->in_binary = 1;
@@ -507,6 +573,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case ARGP_KEY_FINI:
       app->mult = ceil (app->max * app->percent);
+      if (app->exhaustive && app->percent_set)
+        argp_error (state, "can't use --exhaustive with --multiply");
+      if (app->exhaustive && app->subtype)
+        argp_error (state, "can't use --exhaustive with --subtype");
       break;
     }
   return 0;
@@ -520,7 +590,7 @@ options[] =
   { "multiply", 'm', "PERC", 0, "Find a starting point for E by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
   { "subtype", 's', "NUM", 0, "Only produce subtype 1 or 2 instead of both"},
-  { "alternate", 'a', 0, OPTION_HIDDEN, "Use an alternate method"},
+  { "exhaustive", 'e', 0, 0, "Use an exhaustive method"},
   { 0 }
 };
 
