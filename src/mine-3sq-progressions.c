@@ -27,6 +27,8 @@ struct fv_app_mine_3sq_progressions_t
   int show_root;
   int (*read_numbers)(FILE *, mpz_t *, int size, char **, size_t *);
   FILE *out;
+  int major;
+  int minor;
 };
 
 int
@@ -238,6 +240,54 @@ mine_progression (mpz_t vec[], int size, struct fv_app_mine_3sq_progressions_t *
   return;
 }
 
+static void
+check_3sq (struct fv_app_mine_3sq_progressions_t *app, mpz_t lo, mpz_t n, mpz_t hi)
+{
+  mpz_t diff[2];
+  mpz_inits (diff[0], diff[1], NULL);
+  mpz_sub (diff[0], n, lo);
+  mpz_sub (diff[1], hi, n);
+  int ret = mpz_cmp (diff[0], diff[1]);
+  mpz_clears (diff[0], diff[1], NULL);
+  if (ret != 0)
+    return;
+  if (!mpz_perfect_square_p (lo))
+    return;
+  if (!mpz_perfect_square_p (n))
+    return;
+  if (!mpz_perfect_square_p (hi))
+    return;
+  if ((mpz_cmp (lo, n) > 0 && mpz_cmp (n, hi) > 0) ||
+      (mpz_cmp (lo, n) < 0 && mpz_cmp (n, hi) < 0))
+    {
+      if (app->show_diff)
+        {
+          mpz_t d;
+          mpz_init (d);
+          mpz_sub (d, lo, n);
+          mpz_abs (d, d);
+          display_textual_number_no_newline (d, app->out);
+          fprintf (app->out, ", ");
+          mpz_clear (d);
+        }
+      if (app->show_sum)
+        {
+          mpz_t sum;
+          mpz_init (sum);
+          mpz_add (sum, sum, lo);
+          mpz_add (sum, sum, n);
+          mpz_add (sum, sum, hi);
+          display_textual_number_no_newline (sum, app->out);
+          fprintf (app->out, ", ");
+          mpz_clear (sum);
+        }
+      if (mpz_cmp (lo, n) > 0 && mpz_cmp (n, hi) > 0)
+        display_threesq (hi, n, lo, app->out);
+      else if (mpz_cmp (lo, n) < 0 && mpz_cmp (n, hi) < 0)
+        display_threesq (lo, n, hi, app->out);
+    }
+}
+
 static int
 mine_3sq_progressions (struct fv_app_mine_3sq_progressions_t *app, FILE *in)
 {
@@ -254,7 +304,15 @@ mine_3sq_progressions (struct fv_app_mine_3sq_progressions_t *app, FILE *in)
       read = app->read_numbers (in, vec, SIZE, &line, &len);
       if (read == -1)
         break;
-      mine_progression (vec, SIZE, app);
+      if (app->minor || app->major)
+        {
+          if (app->minor)
+            check_3sq (app, vec[2], vec[4], vec[6]);
+          if (app->major)
+            check_3sq (app, vec[0], vec[4], vec[8]);
+        }
+      else
+        mine_progression (vec, SIZE, app);
     }
 
   for (int i = 0; i < SIZE; i++)
@@ -315,6 +373,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_mine_3sq_progressions_t *app = (struct fv_app_mine_3sq_progressions_t *) state->input;
   switch (key)
     {
+    case 'M':
+      app->minor = 1;
+      break;
+    case 'm':
+      app->major = 1;
+      break;
     case 'S':
       app->squares = 1;
       break;
@@ -351,6 +415,8 @@ options[] =
   { "show-diff", 'd', 0, 0, "Also show the diff"},
   { "show-root", 'r', 0, 0, "Also show the root"},
   { "squares", 'S', 0, 0, "Instead of reading in 3x3 squares, read in perfect squares." },
+  { "major", 'm', 0, 0, "Show only the major diagonal (top left to bottom right)" },
+  { "minor", 'M', 0, 0, "Show only the minor diagonal" },
   { 0 }
 };
 
