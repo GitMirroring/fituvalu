@@ -25,8 +25,6 @@
 pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
-int bailq;
-
 int max_recs = 1000;
 //int max_recs = 3;
 struct fv_app_search_63_t
@@ -92,7 +90,6 @@ handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs,
 {
   if (app->debug)
     error (0, 0, "Checking %d progressions", num_recs);
-  bailq = 0;
   printCombination (arr, num_recs, by, app, recs, num_recs, n);
 }
 
@@ -219,8 +216,6 @@ generate_63_square2 (struct fv_app_search_63_t *app, mpz_t center, struct prec *
           for (int i = 0; i < 3; i++)
             for (int j = 0; j < 3; j++)
               mpz_clear (s[i][j]);
-          //we bail early.  use --3sq to see it without the shortcut.
-          bailq = 1;
         }
       mpz_clear (bottom);
     }
@@ -290,8 +285,6 @@ generate_63_square (struct fv_app_search_63_t *app, mpz_t center, struct prec *o
 void combinationUtil (int arr[], int data[], int start, int end,
                       int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, mpz_t center)
 {
-  if (bailq && !app->threesq)
-    return;
   if (index == r)
     {
       //work on data here.  there are either 2 or 3 elements.

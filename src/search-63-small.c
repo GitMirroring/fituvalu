@@ -24,7 +24,6 @@ pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
 
 int max_recs = 1000;
-int bailq = 0;
 
 struct fv_app_search_63_t
 {
@@ -153,8 +152,6 @@ generate_63_square2 (struct fv_app_search_63_t *app, unsigned long long center, 
                    two->hi, right, one->hi);
           fflush (app->out);
           pthread_mutex_unlock (&display_lock);
-
-          bailq = 1;
         }
     }
 }
@@ -208,8 +205,6 @@ void printCombination (int arr[], int n, int r, struct fv_app_search_63_t *app, 
 void combinationUtil (int arr[], int data[], int start, int end,
                       int index, int r, struct fv_app_search_63_t *app, struct prec *recs, int num_recs, unsigned long long center, unsigned long long sum)
 {
-  if (bailq)
-    return;
   if (index == r)
     {
       //work on data here.  there are 2 or 3 elements.
@@ -230,7 +225,6 @@ void combinationUtil (int arr[], int data[], int start, int end,
 static void
 handle_progressions (struct fv_app_search_63_t *app, unsigned long long int n, struct prec *recs, int num_recs, int by, int *arr)
 {
-  bailq = 0;
   //now we try every combination of 2 or 3.
   printCombination (arr, num_recs, by, app, recs, num_recs, n, n * 3);
 }
