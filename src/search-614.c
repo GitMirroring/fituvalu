@@ -38,6 +38,7 @@ struct fv_app_search_614_t
   void (*display_square) (mpz_t s[3][3], FILE *out);
   int threesq;
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
+  int quick;
 };
 
 struct thread_data_t
@@ -289,9 +290,103 @@ void combinationUtil (int arr[], int data[], int start, int end,
     }
 }
 
+static void
+quick_handle_progression (struct fv_app_search_614_t *app, mpz_t lo, mpz_t hi, mpz_t dist, mpz_t (*s)[3][3])
+{
+  mpz_t i, iroot, twoiroot, limit, sum, sum_minus_middle;
+  mpz_inits (i, iroot, twoiroot, limit, sum, sum_minus_middle, NULL);
+
+  mpz_set ((*s)[0][0], lo);
+  mpz_set ((*s)[2][2], hi);
+
+  mpz_mul_ui (sum, (*s)[1][1], 3);
+  mpz_mul_ui (sum_minus_middle, (*s)[1][1], 2);
+  mpz_set (limit, sum_minus_middle);
+
+  mpz_set (i, (*s)[1][1]);
+  mpz_sqrt (iroot, i);
+
+  mpz_mul_ui (twoiroot, iroot, 2);
+  mpz_add (i, i, twoiroot);
+  mpz_incr (i);
+  mpz_incr (iroot);
+
+  while (1)
+    {
+      mpz_set ((*s)[0][2], i);
+      mpz_sub ((*s)[1][2], sum, hi);
+      mpz_sub ((*s)[1][2], (*s)[1][2], i);
+      if (mpz_perfect_square_p ((*s)[1][2]) && mpz_cmp ((*s)[1][1], i) != 0)
+        {
+          mpz_add ((*s)[2][0], (*s)[1][2], dist);
+          if (mpz_perfect_square_p ((*s)[2][0]))
+            {
+              mpz_add ((*s)[0][1], (*s)[2][0], dist);
+
+              mpz_sub ((*s)[1][0], sum_minus_middle, (*s)[1][2]);
+              mpz_sub ((*s)[2][1], sum_minus_middle, (*s)[0][1]);
+                {
+                  if (app->threads > 1)
+                    pthread_mutex_lock (&display_lock);
+                  app->display_square (*s, app->out);
+                  fflush (app->out);
+                  if (app->threads > 1)
+                    pthread_mutex_unlock (&display_lock);
+                }
+            }
+        }
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
+      if (mpz_cmp (i, limit) > 0)
+        break;
+    }
+  mpz_clears (i, iroot, twoiroot, limit, sum, sum_minus_middle, NULL);
+}
+
+static void
+quick_generate_progressions (struct fv_app_search_614_t *app, mpz_t n, mpz_t (*s)[3][3])
+{
+  mpz_t limit, i, iroot, twoiroot, twomn, mn, nn, diff, lo, hi;
+  mpz_inits (limit, i, iroot, twoiroot, twomn, mn, nn, diff, lo, hi, NULL);
+  mpz_cdiv_q_ui (limit, n, 100);
+  mpz_mul_ui (limit, limit, 93);
+
+  mpz_cdiv_q_ui (i, n, 100);
+  mpz_mul_ui (i, i, 87);
+  mpz_sqrt (iroot, i);
+  mpz_mul (i, iroot, iroot);
+  while (1)
+    {
+      if (mpz_cmp (i, limit) > 0)
+        break;
+      mpz_sub (diff, n, i);
+
+
+      if (mpz_perfect_square_p (diff))
+        {
+          mpz_sqrt (nn, diff);
+          mpz_mul (mn, iroot, nn);
+          mpz_mul_ui (twomn, mn, 2);
+          mpz_sub (lo, n, twomn);
+          mpz_add (hi, n, twomn);
+          if (mpz_cmp_ui (twomn, 0) > 0)
+            quick_handle_progression (app, lo, hi, twomn, s);
+        }
+
+      mpz_mul_ui (twoiroot, iroot, 2);
+      mpz_add (i, i, twoiroot);
+      mpz_incr (i);
+      mpz_incr (iroot);
+    }
+  mpz_clears (limit, i, iroot, twoiroot, twomn, mn, nn, diff, lo, hi, NULL);
+  return;
+}
 static void*
 process_record (void *arg)
 {
+  mpz_t s[3][3];
   char *line = NULL, *end = NULL;
   size_t len = 0;
   mpz_t n, num;
@@ -304,6 +399,7 @@ process_record (void *arg)
     arr[j] = j;
 
   mpz_inits (n, num, NULL);
+  mpz_inits (s[0][0], s[0][1], s[0][2], s[1][0], s[1][1], s[1][2], s[2][0], s[2][1], s[2][2], NULL);
   struct prec *recs = malloc (sizeof (struct prec) * max_recs);
   while (1)
     {
@@ -336,6 +432,12 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
+      if (app->quick)
+        {
+          mpz_set (s[1][1], n);
+          quick_generate_progressions (app, n, &s);
+        }
+      else
         {
           int num_recs = 0;
           generate_progressions (app, n, &recs, &num_recs);
@@ -355,6 +457,7 @@ process_record (void *arg)
         }
     }
   mpz_clears (n, num, NULL);
+  mpz_clears (s[0][0], s[0][1], s[0][2], s[1][0], s[1][1], s[1][2], s[2][0], s[2][1], s[2][2], NULL);
 
   free (arr);
   free (recs);
@@ -415,8 +518,23 @@ process_threesq_record (void *arg)
         }
       else
         {
-          if (num_recs >= 2)
-            handle_progressions (app, n, recs, num_recs, 2, arr);
+          if (app->quick)
+            {
+              mpz_t dist, s[3][3];
+              mpz_inits (dist, s[0][0], s[0][1], s[0][2], s[1][0], s[1][1], s[1][2], s[2][0], s[2][1], s[2][2], NULL);
+              mpz_set (s[1][1], n);
+              for (int q = 0; q < num_recs; q++)
+                {
+                  mpz_sub (dist, n, recs[q].lo);
+                  quick_handle_progression (app, recs[q].lo, recs[q].hi, dist, &s);
+                }
+              mpz_clears (dist, s[0][0], s[0][1], s[0][2], s[1][0], s[1][1], s[1][2], s[2][0], s[2][1], s[2][2], NULL);
+            }
+          else
+            {
+              if (num_recs >= 2)
+                handle_progressions (app, n, recs, num_recs, 2, arr);
+            }
           for (int i = 0; i < num_recs; i++)
             mpz_clears (recs[i].lo, recs[i].hi, NULL);
           num_recs = 1;
@@ -427,8 +545,23 @@ process_threesq_record (void *arg)
 
     }
 
-  if (num_recs >= 2)
-    handle_progressions (app, n, recs, num_recs, 2, arr);
+  if (app->quick)
+    {
+      mpz_t dist, s[3][3];
+      mpz_inits (dist, s[0][0], s[0][1], s[0][2], s[1][0], s[1][1], s[1][2], s[2][0], s[2][1], s[2][2], NULL);
+      mpz_set (s[1][1], n);
+      for (int q = 0; q < num_recs; q++)
+        {
+          mpz_sub (dist, n, recs[q].lo);
+          quick_handle_progression (app, recs[q].lo, recs[q].hi, dist, &s);
+        }
+      mpz_clears (dist, s[0][0], s[0][1], s[0][2], s[1][0], s[1][1], s[1][2], s[2][0], s[2][1], s[2][2], NULL);
+    }
+  else
+    {
+      if (num_recs >= 2)
+        handle_progressions (app, n, recs, num_recs, 2, arr);
+    }
 
   for (int i = 0; i < num_recs; i++)
     mpz_clears (recs[i].lo, recs[i].hi, NULL);
@@ -459,6 +592,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_614_t *app = (struct fv_app_search_614_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -487,7 +623,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
-      if (app->threesq)
+      if (app->threesq && !app->quick)
         app->threads = 1;
       break;
     }
@@ -501,6 +637,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in near progressions instead of center values"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

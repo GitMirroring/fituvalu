@@ -33,6 +33,7 @@ struct fv_app_search_614_t
   FILE *out;
   int in_binary;
   int threesq;
+  int quick;
 };
 
 
@@ -272,6 +273,104 @@ handle_progressions (struct fv_app_search_614_t *app, unsigned long long int n, 
   printCombination (arr, num_recs, by, app, recs, num_recs, n, n * 3);
 }
 
+static void
+quick_handle_progression (struct fv_app_search_614_t *app, unsigned long long lo, unsigned long long hi, unsigned long long dist, long long (*s)[3][3])
+{
+  (*s)[0][0] = lo;
+  (*s)[2][2] = hi;
+
+  unsigned long long int i, iroot, j, twoiroot, limit, sum, sum_minus_middle;
+
+  sum = (*s)[1][1] * 3;
+  sum_minus_middle = (*s)[1][1] * 2;
+
+  limit = sum_minus_middle;
+
+  i = (*s)[1][1];
+  iroot = sqrtl (i);
+
+  twoiroot = iroot * 2;
+  i += twoiroot;
+  i++;
+  iroot++;
+
+  while (1)
+    {
+      (*s)[0][2] = i;
+      (*s)[1][2] = sum - hi;
+      (*s)[1][2] = (*s)[1][2] - i;
+      if (small_is_square ((*s)[1][2]) && (*s)[1][1] != i)
+        {
+          (*s)[2][0] = (*s)[1][2] + dist;
+          if (small_is_square ((*s)[2][0]))
+            {
+              (*s)[0][1] = (*s)[2][0] + dist;
+
+              (*s)[1][0] = sum_minus_middle - (*s)[1][2];
+              (*s)[2][1] = sum_minus_middle - (*s)[0][1];
+                {
+                  if (app->threads > 1)
+                    pthread_mutex_lock (&display_lock);
+                  fprintf (app->out,
+                           "%lld, %lld, %lld, "
+                           "%lld, %lld, %lld, "
+                           "%lld, %lld, %lld, \n",
+                           (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                           (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                           (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+                  fflush (app->out);
+                  if (app->threads > 1)
+                    pthread_mutex_unlock (&display_lock);
+                }
+            }
+        }
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+      if (i > limit)
+        break;
+    }
+}
+
+static void
+quick_generate_progressions (struct fv_app_search_614_t *app, unsigned long long n, long long (*s)[3][3])
+{
+  unsigned long long i, iroot, diff, limit, nn, mn, twomn, lo, hi, twoiroot;
+
+  //we want twomn to be between 33% and 50% of n
+  limit = n / 100;
+  limit *= 93;
+  i = n / 100;
+  i *= 87;
+  iroot = sqrtl (i);
+  i = iroot * iroot;
+  while (1)
+    {
+      if (i > limit)
+        break;
+
+      diff = n - i;
+
+      if (small_is_square (diff))
+        {
+          nn = sqrtl (diff);
+          mn = iroot * nn;
+          twomn = mn * 2;
+          lo = n - twomn;
+          hi = n + twomn;
+      
+          if (twomn > 0)
+            quick_handle_progression (app, lo, hi, twomn, s);
+        }
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+    }
+  return;
+}
+
 static void*
 process_record (void *arg)
 {
@@ -318,6 +417,13 @@ process_record (void *arg)
         pthread_mutex_unlock (&read_lock);
 
       //now we work on n
+      if (app->quick)
+        {
+          long long int s[3][3];
+          s[1][1] = n;
+          quick_generate_progressions (app, n, &s);
+        }
+      else
         {
           int num_recs = 0;
           generate_progressions (app, n, &recs, &num_recs);
@@ -401,16 +507,44 @@ process_threesq_record (void *arg)
         }
       else
         {
-          if (num_recs >= 2)
-            handle_progressions (app, n, recs, num_recs, 2, arr);
+          if (app->quick)
+            {
+              unsigned long long dist;
+              long long int s[3][3];
+              s[1][1] = n;
+              for (int q = 0; q < num_recs; q++)
+                {
+                  dist = n - recs[q].lo;
+                  quick_handle_progression (app, recs[q].lo, recs[q].hi, dist, &s);
+                }
+            }
+          else
+            {
+              if (num_recs >= 2)
+                handle_progressions (app, n, recs, num_recs, 2, arr);
+            }
           num_recs = 1;
           n = a[1];
           recs[0].lo = a[0];
           recs[0].hi = a[2];
         }
     }
-  if (num_recs >= 2)
-    handle_progressions (app, n, recs, num_recs, 2, arr);
+  if (app->quick)
+    {
+      unsigned long long dist;
+      long long int s[3][3];
+      s[1][1] = n;
+      for (int q = 0; q < num_recs; q++)
+        {
+          dist = n - recs[q].lo;
+          quick_handle_progression (app, recs[q].lo, recs[q].hi, dist, &s);
+        }
+    }
+  else
+    {
+      if (num_recs >= 2)
+        handle_progressions (app, n, recs, num_recs, 2, arr);
+    }
 
   free (arr);
   free (recs);
@@ -435,6 +569,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_614_t *app = (struct fv_app_search_614_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -459,7 +596,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
     case ARGP_KEY_FINI:
-      if (app->threesq)
+      if (app->threesq && !app->quick)
         app->threads = 1;
       break;
     }
@@ -472,6 +609,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in sets of three square progressions instead"},
+  { "quick", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
   { 0 }
 };
 

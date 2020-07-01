@@ -1,0 +1,36 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+1274641, 5134801, 4661281, 7076881, 3690241, 303601, 2719201, 2245681, 6105841, 
+5098564, 20539204, 18645124, 28307524, 14760964, 1214404, 10876804, 8982724, 24423364, 
+11471769, 46213209, 41951529, 63691929, 33212169, 2732409, 24472809, 20211129, 54952569, 
+16459249, 53317201, 59521225, 86161201, 43099225, 37249, 26677225, 32881249, 69739201, 
+21464689, 70745689, 58721569, 87567529, 50310649, 13053769, 41899729, 29875609, 79156609, 
+23804641, 78818809, 69973225, 103700809, 57532225, 11363641, 45091225, 36245641, 91259809, 
+20394256, 82156816, 74580496, 113230096, 59043856, 4857616, 43507216, 35930896, 97693456, 
+30525625, 79142449, 88378801, 123868801, 66015625, 8162449, 43652449, 52888801, 101505625, 
+31866025, 128370025, 116532025, 176922025, 92256025, 7590025, 67980025, 56142025, 152646025, 
+EOF
+
+
+#generating our results
+
+$bindir/sq-seq 100000000 | $bindir/search-614-small -q
+
+#0191.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0191.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval
