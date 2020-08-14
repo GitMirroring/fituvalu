@@ -56,7 +56,7 @@ bin_PROGRAMS = \
 	     \
 	     siamese-square gutierrez-square check-divisors \
 	     hillyer-square multiply-3sq-progression scissor-square \
-	     seq-mul unique-squares mod-square \
+	     seq-mul unique-squares mod-square msd-square \
 	     combination-square \
 	     split-gmp sort-gmp merge-gmp \
 	     walk-3sq-progression \
@@ -374,6 +374,9 @@ merge_gmp_LDADD = -lm libmagicsquareutil.la -lpthread
 
 mod_square_SOURCES = mod-square.c
 mod_square_LDADD = -lm libmagicsquareutil.la -lpthread
+
+msd_square_SOURCES = msd-square.c
+msd_square_LDADD = -lm libmagicsquareutil.la -lpthread
 
 combination_square_SOURCES = combination-square.c
 combination_square_LDADD = -lm libmagicsquareutil.la -lpthread
