@@ -35,6 +35,7 @@ no_filter (mpz_t a[3][3], int num)
 
 struct fv_app_morgenstern_search_t
 {
+  int alt;
   int active[8];
   int (*order[8]) (struct fv_app_morgenstern_search_t *,
                    struct morgenstern_per_thread_data_t *);
@@ -67,7 +68,10 @@ static int
 morgenstern_type_1 (struct fv_app_morgenstern_search_t *app,
                     struct morgenstern_per_thread_data_t *pt)
 {
-  morgenstern_type_1_calc_step_1 (pt);
+  if (app->alt)
+    morgenstern_type_1_calc_step_1b (pt);
+  else
+    morgenstern_type_1_calc_step_1 (pt);
   morgenstern_type_1_calc_step_2 (pt);
   return app->filter_square1 (pt->a, app->filter_num_squares);
 }
@@ -419,6 +423,7 @@ fituvalu_morgenstern_search (struct fv_app_morgenstern_search_t *app, FILE *in)
 static struct argp_option
 options[] =
 {
+  { "alt", 'a', 0, OPTION_HIDDEN, "Calculate alternate type 1" },
   { "filter", 'f', "NUM", 0, "Only show magic squares with at least NUM perfect squares" },
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
@@ -534,6 +539,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_morgenstern_search_t *app = (struct fv_app_morgenstern_search_t *) state->input;
   switch (key)
     {
+    case 'a':
+      app->alt = 1;
+      break;
     case OPT_INT:
       app->ul = 1;
       break;
@@ -614,8 +622,12 @@ parse_opt (int key, char *arg, struct argp_state *state)
           else if (access (arg, R_OK) == 0)
             {
               app->infile = fopen (arg, "r");
+              if (!app->infile)
+                argp_error (state, "couldn't open `%s' for reading (%m)", arg);
               app->num_args++;
             }
+          else
+            argp_error (state, "couldn't open `%s' for reading (%m)", arg);
         }
       break;
     case ARGP_KEY_NO_ARGS:

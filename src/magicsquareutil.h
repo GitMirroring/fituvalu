@@ -164,6 +164,7 @@ void * morgenstern_per_thread_init();
 void morgenstern_per_thread_destroy (void *p);
 void morgenstern_precalc (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, struct morgenstern_per_thread_data_t *pt);
 void morgenstern_precalc_int (unsigned long m1, unsigned long n1, unsigned long m2, unsigned long n2, struct morgenstern_per_thread_data_t *pt);
+void morgenstern_type_1_calc_step_1b (struct morgenstern_per_thread_data_t *pt);
 void morgenstern_type_1_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
 void morgenstern_type_1_calc_step_2 (struct morgenstern_per_thread_data_t *pt);
 void morgenstern_type_2_calc_step_1 (struct morgenstern_per_thread_data_t *pt);
