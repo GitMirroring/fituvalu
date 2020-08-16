@@ -133,6 +133,46 @@ morgenstern_precalc (mpz_t m1, mpz_t n1, mpz_t m2, mpz_t n2, struct morgenstern_
 }
 
 void
+morgenstern_type_1_calc_step_1b (struct morgenstern_per_thread_data_t *pt)
+{
+/*
+    -----------
+    I^2  -  C^2
+     -  E^2  - 
+    G^2  -  A^2
+    -----------
+         1     
+*/
+  //I = Z2*(Y1-X1), E = Z2*Z1, A = Z2*(Y1+X1)
+    {
+      mpz_mul (pt->a[2][2], pt->z2, pt->yx1dif);
+      mpz_mul (pt->a[2][2], pt->a[2][2], pt->a[2][2]);
+    }
+
+    {
+      mpz_mul (pt->a[1][1], pt->z2, pt->z1);
+      mpz_mul (pt->a[1][1], pt->a[1][1], pt->a[1][1]);
+    }
+
+    {
+      mpz_mul (pt->a[0][0], pt->z2, pt->yx1sum);
+      mpz_mul (pt->a[0][0], pt->a[0][0], pt->a[0][0]);
+    }
+
+
+  //G = (Y2-X2)*Z1, E = Z2*Z1, C = (Y2+X2)*Z1.
+    {
+      mpz_mul (pt->a[0][2], pt->z1, pt->yx2dif);
+      mpz_mul (pt->a[0][2], pt->a[0][2], pt->a[0][2]);
+    }
+
+    {
+      mpz_mul (pt->a[2][0], pt->z1, pt->yx2sum);
+      mpz_mul (pt->a[2][0], pt->a[2][0], pt->a[2][0]);
+    }
+
+}
+void
 morgenstern_type_1_calc_step_1 (struct morgenstern_per_thread_data_t *pt)
 {
 /*
