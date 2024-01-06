@@ -156,6 +156,11 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream)
                       if (count >= app->minimum_matching_divisors)
                         break;
                     }
+                  else // a non pythagorean prime, all bets are OFF kimosabe
+                    {
+                      count = 0;
+                      break;
+                    }
                 }
 
               size_t mlen = strlen (s1);
