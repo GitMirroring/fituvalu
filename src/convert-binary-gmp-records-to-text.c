@@ -212,6 +212,7 @@ options[] =
 {
   { "num-columns", 'n', "NUM", 0, "A record has NUM columns (default 9)"},
   { "inverse", 'i', 0, 0, "Convert to binary instead"},
+  { "invert", 'i', 0, OPTION_HIDDEN | OPTION_ALIAS, "Convert to binary instead"},
   { "ull", 'l', 0, 0, "Instead of GMP numbers use unsigned long longs"},
   { "delimiter", 'd', "DELIM", 0, "Numbers are separated by DELIM rather than comma." },
   { 0 }

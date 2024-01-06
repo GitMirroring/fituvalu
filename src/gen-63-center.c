@@ -19,7 +19,18 @@
 #include <math.h>
 #include <argp.h>
 #include <gmp.h>
+#include <time.h>
+#include <pthread.h>
+#include <unistd.h>
 #include "magicsquareutil.h"
+
+pthread_mutex_t read_lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t display_lock = PTHREAD_MUTEX_INITIALIZER;
+
+struct thread_data_t
+{
+  void *data;
+};
 
 struct fv_app_gen_63_center_t
 {
@@ -34,6 +45,10 @@ struct fv_app_gen_63_center_t
   int minimum_matching_divisors;
   int check_known_multiples;
   int quicker;
+  int threads;
+  FILE *out;
+  int progress;
+  int all;
 };
 
 static int
@@ -61,9 +76,22 @@ prime_is_fournminusone (mpz_t i)
   return ret == 0;
 }
 
-static void
-gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+/*
+void
+dump_num_to_stream (mpz_t *i, FILE *out)
 {
+  char *buf = malloc (mpz_sizeinbase (*i, 10) + 2);
+  mpz_get_str (buf, 10, *i);
+  fprintf (out, "%s", buf);
+  free (buf);
+}
+*/
+static void*
+process_record (void *arg)
+{
+  struct thread_data_t *param = (struct thread_data_t *) arg;
+  struct fv_app_gen_63_center_t *app =
+    (struct fv_app_gen_63_center_t *) param->data;
   ssize_t read;
   char *line = NULL;
   char *orig_line;
@@ -72,21 +100,48 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
   mpz_t i, k, limit, r;
   mpz_inits (i, k, limit, r, NULL);
   int count = 0;
+  int num_lines = 0;
+  const int max_num_lines = 10000000;
+  char fname[32];
+  snprintf (fname, sizeof (fname), "/tmp/%s.%d",
+            "gen-63-center", getpid ());
   while (1)
     {
+      int stop = 0;
+      if (app->threads > 1)
+        pthread_mutex_lock (&read_lock);
       if (app->in_binary)
         {
           read = mpz_inp_raw (i, app->infile);
           if (!read)
-            break;
+            stop = 1;
         }
       else
         {
           read = fv_getline (&line, &len, app->infile);
           if (read == -1)
-            break;
-          mpz_set_str (i, line, 10);
+            stop = 1;
+          else
+            mpz_set_str (i, line, 10);
         }
+      if (app->progress)
+        {
+          num_lines++;
+          if (num_lines == max_num_lines)
+            {
+              FILE *fp = fopen (fname, "a");
+              if (fp)
+                {
+                  fprintf (fp, "%lu, %s", time (NULL), line);
+                  fclose (fp);
+                }
+              num_lines = 0;
+            }
+        }
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+      if (stop)
+        break;
       mpz_mod_ui (r, i, 24);
       if (mpz_cmp_ui (r, 1) != 0)
         continue;
@@ -103,14 +158,17 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
         }
       if (mpz_perfect_square_p (i))
         continue;
-      mpz_sqrt (limit, i);
+      if (app->all)
+        mpz_cdiv_q_ui (limit, i, 2);
+      else
+        mpz_sqrt (limit, i);
       count = 0;
       int next = 0;
       mpz_set (k, i);
       for (int j = 0; j < app->num_divisors; j++)
         {
           // a way to short-circuit some probably useless checks
-          if (app->quicker && count <= 1 && mpz_cmp_ui (limit, j) <= 0)
+          if (app->quicker && j > 2247)
             break;
           if (mpz_cmp (app->divisors[j], limit) > 0)
             break;
@@ -141,6 +199,16 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
           mpz_t p;
           mpz_init (p);
           mpz_set (p, app->divisors[app->num_divisors-1]);
+          //mpz_set_ui (p, 3);
+          //printf ("start is %d\n", time (NULL));
+
+         /* 
+              fprintf (stderr,"doing ");
+                dump_num_to_stream (&p, stderr);
+              fprintf (stderr," to ");
+                dump_num_to_stream (&limit, stderr);
+              fprintf (stderr,"\n");
+              */
           while (mpz_cmp (p, limit) <= 0)
             {
               if (mpz_divisible_p (k, p))
@@ -151,14 +219,18 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
                       break;
                     }
                   mpz_div (k, k, p);
-                  count++;
-                  if (count >= app->minimum_matching_divisors)
-                    break;
+                  if (prime_is_fournminusone (p))
+                    {
+                      count++;
+                      if (count >= app->minimum_matching_divisors)
+                        break;
+                    }
                   if (mpz_cmp (k, p) <= 0)
                     break;
                 }
               mpz_nextprime (p, p);
             }
+          //printf ("end is %d\n", time (NULL));
           mpz_clear (p);
           if (next)
             {
@@ -171,16 +243,23 @@ gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
 
       if (!is_known_multiple (app, &i) || !app->check_known_multiples)
         {
+          pthread_mutex_lock (&display_lock);
           if (app->out_binary)
-            display_binary_number (&i, out);
+            display_binary_number (&i, app->out);
           else
-            fprintf (out, "%s", line);
+            {
+              if (app->in_binary)
+                display_binary_number (&i, app->out);
+              else
+                fprintf (app->out, "%s", line);
+            }
+          pthread_mutex_unlock (&display_lock);
         }
     }
   mpz_clears (i, k, limit, r, NULL);
   if (line)
     free (line);
-  return;
+  return NULL;
 }
 
 static error_t
@@ -190,6 +269,15 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'a':
+      app->all = 1;
+      break;
+    case 'p':
+      app->progress = 1;
+      break;
+    case 't':
+      app->threads = atoi (arg);
+      break;
     case 'q':
       app->quicker = 1;
       break;
@@ -265,12 +353,31 @@ load_primes (struct fv_app_gen_63_center_t *app)
   mpz_clear (num);
 }
 
+static void
+run_threads (void *data, int num_threads, void* (*func)(void*))
+{
+  int retval;
+  pthread_t threads[num_threads];
+  struct thread_data_t param[num_threads];
+  for (int i = 0; i < num_threads; i++)
+    {
+      param[i].data = data;
+      //run process_perfect_square
+      if ((retval = pthread_create (&threads[i], NULL, func, &param[i])))
+        {
+          fprintf (stderr, "can't create a thread!\n");
+          return;
+        }
+    }
+  for (int i = 0; i < num_threads; i++)
+    pthread_join (threads[i], NULL);
+}
 int
-fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app, FILE *out)
+fituvalu_gen_63_center (struct fv_app_gen_63_center_t *app)
 {
   load_primes (app);
   load_known_centers (app);
-  gen_63_center (app, out);
+  run_threads (app, app->threads, process_record);
   return 0;
 }
 
@@ -279,8 +386,11 @@ options[] =
 {
   { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
+  { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
+  { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "quicker", 'q', 0, OPTION_HIDDEN, "Short-circuit a bunch of prime division checks"},
+  { "all", 'a', 0, OPTION_HIDDEN, "Search all primes up to i / 2"},
   { 0 }
 };
 
@@ -299,7 +409,8 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.infile = stdin;
   app.minimum_matching_divisors = 3;
+  app.threads = 1;
+  app.out = stdout;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_gen_63_center (&app, stdout);
+  return fituvalu_gen_63_center (&app);
 }
-

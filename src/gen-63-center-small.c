@@ -1,4 +1,4 @@
-/* Copyright (C) 2019, 2020 Ben Asselstine
+/* Copyright (C) 2019, 2020, 2023, 2024 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -44,6 +44,9 @@ struct fv_app_gen_63_center_t
   FILE *out;
   int quicker;
   int all;
+  int in_binary;
+  int factor;
+  int high_prime;
 };
 
 struct thread_data_t
@@ -91,12 +94,116 @@ prime_is_fournminusone (unsigned long long i)
   return (i - 1) % 4 == 0;
 }
 
+static long long
+liner (struct fv_app_gen_63_center_t *app, FILE *stream)
+{
+  ssize_t fnread, nread;
+  char *line = NULL;
+  size_t len = 0;
+  int count = 0;
+  unsigned long long num;
+  int high_prime = 0;
+  unsigned long long root = 0;
+  if (app->threads > 1)
+    pthread_mutex_lock (&read_lock);
+  fnread = getdelim (&line, &len, ':', stream);
+  if (fnread == -1)
+    {
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+      return -1;
+    }
+
+  char *end = NULL;
+  num = strtoull (line, &end, 10);
+  if (end == NULL || *end != ':' || num <= 0)
+    return -1;
+  nread = getline (&line, &len, stream);
+  if (app->threads > 1)
+    pthread_mutex_unlock (&read_lock);
+  if (nread == -1)
+    return -1;
+
+    {
+      if (app->high_prime)
+        root = sqrtl (num);
+      int tw, m24, m3, imod10 = num % 10;
+      tw = imod10 == 5 && num % 25 != 0;
+      if (!tw)
+        m24 = num % 24 != 1;
+      if (!tw && !m24)
+        m3 = num % 3 == 0;
+      if (!tw && !m24 && !m3)
+        {
+          unsigned long long prev = 0;
+          char *s1 = NULL;
+          size_t s1len = 0;
+
+          FILE *fp = fmemopen (line + 1, strlen (line), "r");
+          while ((nread = getdelim (&s1, &s1len, ' ', fp)) != -1) 
+            {
+              unsigned long long p = strtoull (s1, &end, 10);
+              if (prev != p)
+                {
+                  if (prime_is_fournminusone (p))
+                    {
+                      if (app->high_prime)
+                        {
+                          if (p > root || p > app->divisors[app->num_divisors-1])
+                            high_prime = 1;
+                        }
+                      count++;
+                      if (count >= app->minimum_matching_divisors)
+                        break;
+                    }
+                }
+
+              size_t mlen = strlen (s1);
+              if (mlen > 0)
+                {
+                  if (s1[mlen-1] == '\n')
+                    break;
+                }
+              prev = p;
+            }
+          free (s1);
+          fclose (fp);
+        }
+    }
+  free (line);
+
+  if (app->high_prime)
+    return count >= app->minimum_matching_divisors && high_prime ? num : 0;
+  else
+    return count >= app->minimum_matching_divisors ? num : 0;
+}
+
 static void*
 process_record (void *arg)
 {
   struct thread_data_t *param = (struct thread_data_t *) arg;
   struct fv_app_gen_63_center_t *app =
     (struct fv_app_gen_63_center_t *) param->data;
+  if (app->factor)
+    {
+      while (1)
+        {
+          long long retval = liner (app, app->infile);
+          if (retval > 0)
+            {
+              pthread_mutex_lock (&display_lock);
+              if (app->out_binary)
+                fwrite (&retval, sizeof (retval), 1, app->out);
+              else
+                fprintf (app->out, "%llu\n", retval);
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+          else if (retval == -1)
+            break;
+        }
+      return NULL;
+    }
   ssize_t read;
   char *line = NULL;
   size_t len = 0;
@@ -104,7 +211,7 @@ process_record (void *arg)
   unsigned long long int i, k, limit;
   int count = 0;
   int num_lines = 0;
-  const int max_num_lines = 10000000;
+  const int max_num_lines = 1000000;
           
   char fname[32];
   snprintf (fname, sizeof (fname), "/tmp/%s.%d",
@@ -113,7 +220,14 @@ process_record (void *arg)
     {
       if (app->threads > 1)
         pthread_mutex_lock (&read_lock);
-      read = fv_getline (&line, &len, app->infile);
+      if (app->in_binary)
+        {
+          read = fread (&i, sizeof (i), 1, app->infile);
+          if (read == 0)
+            read = -1;
+        }
+      else
+        read = fv_getline (&line, &len, app->infile);
       if (read == -1)
         {
           if (app->threads > 1)
@@ -134,12 +248,19 @@ process_record (void *arg)
               num_lines = 0;
             }
         }
-      unsigned long long int ii = strtoull (line, &end, 10);
-      i = ii;
+      if (!app->in_binary)
+        {
+          end = NULL;
+          unsigned long long int ii = strtoull (line, &end, 10);
+          i = ii;
+        }
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
-      if (end == NULL || *end != '\n')
-        continue;
+      if (!app->in_binary)
+        {
+          if (end == NULL || *end != '\n')
+            continue;
+        }
       if (i % 24 != 1)
         continue;
       if (i % 3 == 0)
@@ -161,7 +282,7 @@ process_record (void *arg)
       k = i;
       for (int j = start; j < app->num_divisors; j++)
         {
-          if (app->quicker && count <= 1 && j > limit) // a way to short-circuit some probably useless checks
+          if (app->quicker && j > 2247) // a way to short-circuit some probably useless checks
             break;
           if (app->divisors[j] > limit)
             break;
@@ -169,6 +290,7 @@ process_record (void *arg)
             {
               if (!prime_is_fournminusone (app->divisors[j]))
                 {
+                  //our center value can only have pythagorean primes
                   next = 1;
                   break;
                 }
@@ -194,7 +316,12 @@ process_record (void *arg)
           if (app->out_binary)
             fwrite (&i, sizeof (i), 1, app->out);
           else
-            fprintf (app->out, "%s", line);
+            {
+              if (app->in_binary)
+                fprintf (app->out, "%llu\n", i);
+              else
+                fprintf (app->out, "%s", line);
+            }
           fflush (app->out);
           pthread_mutex_unlock (&display_lock);
         }
@@ -212,6 +339,13 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'F':
+      app->high_prime = 1;
+      app->factor = 1;
+      break;
+    case 'f':
+      app->factor = 1;
+      break;
     case 'a':
       app->all = 1;
       break;
@@ -220,6 +354,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'q':
       app->quicker = 1;
+      break;
+    case 'i':
+      app->in_binary = 1;
       break;
     case 'o':
       app->out_binary = 1;
@@ -307,12 +444,15 @@ static struct argp_option
 options[] =
 {
   { "out-binary", 'o', 0, 0, "Output raw unsigned long longs instead of text"},
+  { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
   { "quicker", 'q', 0, OPTION_HIDDEN, "Short-circuit a bunch of prime division checks"},
   { "all", 'a', 0, OPTION_HIDDEN, "Search all primes up to i / 2"},
   { "check-known", 'k', 0, OPTION_HIDDEN, "Check for known multiples"},
+  { "factor", 'f', 0, 0, "Input is from GNU factor"},
+  { "factor-high-prime", 'F', 0, OPTION_HIDDEN, "Input is from GNU factor but only show numbers that have a prime over sqrt(n) or 17 mil"},
   { 0 }
 };
 

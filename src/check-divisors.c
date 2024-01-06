@@ -1,4 +1,4 @@
-/* Copyright (C) 2016, 2017 Ben Asselstine
+/* Copyright (C) 2016, 2017, 2023 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -25,7 +25,7 @@ struct fv_app_check_divisors_t
 {
   int in_binary;
   int num_columns;
-  int *divisors;
+  mpz_t *divisors;
   int num_divisors;
   int any;
   int invert;
@@ -51,7 +51,6 @@ int default_divisors[] =
   41,
   37,
   29,
-  0
 };
 
 static int
@@ -59,7 +58,7 @@ check (struct fv_app_check_divisors_t *app, mpz_t *num)
 {
   for (int i = 0; i < app->num_divisors; i++)
     {
-      if (!mpz_divisible_ui_p (*num, app->divisors[i]))
+      if (!mpz_divisible_p (*num, app->divisors[i]))
         return 0;
     }
   return 1;
@@ -88,11 +87,11 @@ binary_check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
             {
               for (int i = 0; i < app->num_divisors; i++)
                 {
-                  if (mpz_divisible_ui_p (vec[j], app->divisors[i]))
+                  if (mpz_divisible_p (vec[j], app->divisors[i]))
                     {
                       mpz_t a;
                       mpz_init (a);
-                      mpz_set_ui (a, app->divisors[i]);
+                      mpz_set (a, app->divisors[i]);
                       display_binary_number (&a, out);
                       mpz_clear (a);
                       disp_record (vec, app->num_columns, out);
@@ -111,6 +110,15 @@ binary_check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
     }
   for (int j = 0; j < app->num_columns; j++)
     mpz_clear (vec[j]);
+}
+
+static void
+dump_num_to_stream (mpz_t *i, FILE *out)
+{
+  char *buf = malloc (mpz_sizeinbase (*i, 10) + 2);
+  mpz_get_str (buf, 10, *i);
+  fprintf (out, "%s", buf);
+  free (buf);
 }
 
 static void
@@ -137,9 +145,10 @@ check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
             {
               for (int j = 0; j < app->num_divisors; j++)
                 {
-                  if (mpz_divisible_ui_p (i, app->divisors[j]))
+                  if (mpz_divisible_p (i, app->divisors[j]))
                     {
-                      fprintf (out, "%llu, ", app->divisors[j]);
+                      dump_num_to_stream  (&app->divisors[j], out);
+                      fprintf (out, ", ");
                       fprintf (out, "%s", orig_line);
                       fflush (out);
                     }
@@ -150,7 +159,7 @@ check_divisors (struct fv_app_check_divisors_t *app, FILE *in, FILE *out)
               int found = 0;
               for (int j = 0; j < app->num_divisors; j++)
                 {
-                  if (mpz_divisible_ui_p (i, app->divisors[j]))
+                  if (mpz_divisible_p (i, app->divisors[j]))
                     {
                       found = 1;
                       break;
@@ -211,8 +220,11 @@ parse_opt (int key, char *arg, struct argp_state *state)
               if (read == -1)
                 break;
               app->divisors = realloc (app->divisors,
-                                       (app->num_divisors + 1) * sizeof (int));
-              app->divisors[app->num_divisors] = strtoul (line, &end, 10);
+                                       (app->num_divisors + 1) * sizeof (mpz_t));
+              char *comma = strchr (line, ',');
+              if (comma)
+                *comma='\0';
+              mpz_init_set_str (app->divisors[app->num_divisors], line, 10);
               app->num_divisors++;
             }
           fclose (fp);
@@ -227,8 +239,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case ARGP_KEY_FINI:
       if (!app->divisors)
         {
-          app->divisors = default_divisors;
-          app->num_divisors = 18;
+          app->num_divisors = sizeof (default_divisors) / sizeof (int);
+          app->divisors = malloc (app->num_divisors * sizeof (mpz_t));
+          for (int i = 0; i < app->num_divisors; i++)
+            mpz_init_set_ui (app->divisors[i], default_divisors[i]);
         }
       if (!app->num_columns && app->in_binary)
         argp_error (state, "when using -i, you must also use -n.");
