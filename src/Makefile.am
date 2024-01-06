@@ -72,7 +72,6 @@ bin_PROGRAMS = \
 	     search-61-small search-61 \
 	     search-62-small search-62 \
 	     search-63-small search-63 gen-63-center gen-63-center-small \
-	     filter-composite-small \
              search-64-small search-64 \
              search-65-small search-65 \
 	     search-66-small search-66 \
@@ -537,9 +536,6 @@ gen_63_center_LDADD = libmagicsquareutil.la -lm -lpthread
 
 gen_63_center_small_SOURCES = gen-63-center-small.c prime-numbers.c known-63-centers.c
 gen_63_center_small_LDADD = libmagicsquareutil.la -lm -lpthread
-
-filter_composite_small_SOURCES = filter-composite-small.c prime-numbers.c
-filter_composite_small_LDADD = libmagicsquareutil.la -lm -lpthread
 
 count_negatives_SOURCES = count-negatives.c
 count_negatives_LDADD = libmagicsquareutil.la -lm -lpthread
