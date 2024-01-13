@@ -47,6 +47,8 @@ struct fv_app_gen_63_center_t
   int in_binary;
   int factor;
   int high_prime;
+  int low_prime;
+  int fast;
 };
 
 struct thread_data_t
@@ -103,7 +105,10 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream)
   int count = 0;
   unsigned long long num;
   int high_prime = 0;
+  int low_prime_exceeded = 0;
   unsigned long long root = 0;
+  int fast_passed = 0;
+  int all_4n1 = 1;
   if (app->threads > 1)
     pthread_mutex_lock (&read_lock);
   fnread = getdelim (&line, &len, ':', stream);
@@ -125,7 +130,7 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream)
     return -1;
 
     {
-      if (app->high_prime)
+      if (app->high_prime || app->low_prime)
         root = sqrtl (num);
       int tw, m24, m3, imod10 = num % 10;
       tw = imod10 == 5 && num % 25 != 0;
@@ -152,12 +157,33 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream)
                           if (p > root || p > app->divisors[app->num_divisors-1])
                             high_prime = 1;
                         }
+                      if (app->low_prime)
+                        {
+                          if (p > root || p > app->divisors[app->num_divisors-1])
+                            {
+                              low_prime_exceeded = 1;
+                            }
+                        }
                       count++;
-                      if (count >= app->minimum_matching_divisors)
-                        break;
+                      if (app->fast)
+                        {
+                          if (count == app->minimum_matching_divisors)
+                            {
+                              if (p <= 1800)
+                                fast_passed = 1;
+                            }
+                        }
+                      /*
+                      else
+                        {
+                          if (count >= app->minimum_matching_divisors)
+                            break;
+                        }
+                        */
                     }
                   else // a non pythagorean prime, all bets are OFF kimosabe
                     {
+                      all_4n1 = 0;
                       count = 0;
                       break;
                     }
@@ -177,10 +203,14 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream)
     }
   free (line);
 
-  if (app->high_prime)
-    return count >= app->minimum_matching_divisors && high_prime ? num : 0;
+  if (app->fast)
+    return count >= app->minimum_matching_divisors && fast_passed && all_4n1 ? num : 0;
+  else if (app->high_prime)
+    return count >= app->minimum_matching_divisors && high_prime && all_4n1 ? num : 0;
+  else if (app->low_prime)
+    return count >= app->minimum_matching_divisors && !low_prime_exceeded && all_4n1 ? num : 0;
   else
-    return count >= app->minimum_matching_divisors ? num : 0;
+    return count >= app->minimum_matching_divisors && all_4n1 ? num : 0;
 }
 
 static void*
@@ -279,7 +309,7 @@ process_record (void *arg)
         continue;
       int start = 0;
       if (app->all)
-        limit = i / 2;
+        limit = i / 5;
       else
         limit = sqrtl (i);
       count = 0;
@@ -345,6 +375,14 @@ parse_opt (int key, char *arg, struct argp_state *state)
   switch (key)
     {
     case 'F':
+      app->fast = 1;
+      app->factor = 1;
+      break;
+    case 'S':
+      app->low_prime = 1;
+      app->factor = 1;
+      break;
+    case 'H':
       app->high_prime = 1;
       app->factor = 1;
       break;
@@ -457,7 +495,9 @@ options[] =
   { "all", 'a', 0, OPTION_HIDDEN, "Search all primes up to i / 2"},
   { "check-known", 'k', 0, OPTION_HIDDEN, "Check for known multiples"},
   { "factor", 'f', 0, 0, "Input is from GNU factor"},
-  { "factor-high-prime", 'F', 0, OPTION_HIDDEN, "Input is from GNU factor but only show numbers that have a prime over sqrt(n) or 17 mil"},
+  { "factor-high-primes", 'H', 0, OPTION_HIDDEN, "Input is from GNU factor but only show numbers that have a prime over sqrt(n) or 17 mil"},
+  { "factor-small-primes", 'S', 0, OPTION_HIDDEN, "Input is from GNU factor but only show numbers that have a prime under sqrt(n) or 17 mil"},
+  { "factor-fast", 'F', 0, OPTION_HIDDEN, "the third factor is less than 156k and the rest are 4n+1"},
   { 0 }
 };
 

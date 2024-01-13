@@ -29,6 +29,8 @@ fituvalu_twelven1 (struct fv_app_twelven1_t *app, long long i, FILE *out)
     {
       i--;
       i /= 12;
+      if (i % 2 == 1)
+        i++;
     }
   else
     {

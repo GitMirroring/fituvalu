@@ -49,6 +49,10 @@ struct fv_app_gen_63_center_t
   FILE *out;
   int progress;
   int all;
+  int factor;
+  int high_prime;
+  int low_prime;
+  int fast;
 };
 
 static int
@@ -76,7 +80,6 @@ prime_is_fournminusone (mpz_t i)
   return ret == 0;
 }
 
-/*
 void
 dump_num_to_stream (mpz_t *i, FILE *out)
 {
@@ -85,13 +88,190 @@ dump_num_to_stream (mpz_t *i, FILE *out)
   fprintf (out, "%s", buf);
   free (buf);
 }
-*/
+
+static void
+liner (struct fv_app_gen_63_center_t *app, FILE *stream, mpz_t *num)
+{
+  ssize_t fnread, nread;
+  char *line = NULL;
+  size_t len = 0;
+  int count = 0;
+  int high_prime = 0;
+  int low_prime_exceeded = 0;
+  int fast_passed = 0;
+  int all_4n1 = 1;
+  mpz_t root, p, prev, r;
+  if (app->threads > 1)
+    pthread_mutex_lock (&read_lock);
+  fnread = getdelim (&line, &len, ':', stream);
+  if (fnread == -1)
+    {
+      if (app->threads > 1)
+        pthread_mutex_unlock (&read_lock);
+      mpz_set_si (*num, -1);
+      return;
+    }
+
+  char *colon = strchr (line, ':');
+  if (colon)
+    *colon = ' ';
+  mpz_set_str (*num, line, 10);
+  nread = getline (&line, &len, stream);
+  if (app->threads > 1)
+    pthread_mutex_unlock (&read_lock);
+  if (nread == -1)
+    {
+      mpz_set_si (*num, -1);
+      return;
+    }
+
+    {
+      mpz_inits (root, p, prev, r, NULL);
+      if (app->high_prime || app->low_prime)
+        mpz_sqrt (root, *num);
+
+      mpz_mod_ui (r, *num, 10);
+      int imod10 = mpz_get_ui (r);
+      mpz_mod_ui (r, *num, 25);
+      int imod25 = mpz_get_ui (r);
+
+      int tw, m24 =0, m3 = 0;
+      tw = imod10 == 5 && imod25 != 0;
+      if (!tw)
+        {
+          int crap = mpz_mod_ui (r, *num, 24);
+          int imod24 = mpz_get_ui (r);
+          m24 = imod24 != 1;
+        }
+      if (!tw && !m24)
+        {
+          mpz_mod_ui (r, *num, 3);
+          int imod3 = mpz_get_ui (r);
+          m3 = imod3 == 0;
+        }
+
+      if (!tw && !m24 && !m3)
+        {
+          char *s1 = NULL;
+          size_t s1len = 0;
+
+          FILE *fp = fmemopen (line + 1, strlen (line), "r");
+          while ((nread = getdelim (&s1, &s1len, ' ', fp)) != -1) 
+            {
+              mpz_set_str (p, s1, 10);
+              if (mpz_cmp (prev, p) != 0)
+                {
+                  if (prime_is_fournminusone (p))
+                    {
+                      if (app->high_prime)
+                        {
+                          if (mpz_cmp (p, root) > 0 ||
+                              mpz_cmp (p, app->divisors[app->num_divisors-1]) > 0)
+                            high_prime = 1;
+                        }
+                      if (app->low_prime)
+                        {
+                          if (mpz_cmp (p, root) > 0 ||
+                              mpz_cmp (p, app->divisors[app->num_divisors-1]) > 0)
+                            {
+                              low_prime_exceeded = 1;
+                            }
+                        }
+                      count++;
+                      if (app->fast)
+                        {
+                          if (count == app->minimum_matching_divisors)
+                            {
+                              if (mpz_cmp_ui (p, 1800) < 0)
+                                fast_passed = 1;
+                            }
+                        }
+                    }
+                  else // a non pythagorean prime, all bets are OFF kimosabe
+                    {
+                      all_4n1 = 0;
+                      count = 0;
+                      break;
+                    }
+                }
+
+              size_t mlen = strlen (s1);
+              if (mlen > 0)
+                {
+                  if (s1[mlen-1] == '\n')
+                    break;
+                }
+              mpz_set (prev, p);
+            }
+          free (s1);
+          fclose (fp);
+        }
+      mpz_clears (root, p, prev, r, NULL);
+    }
+  free (line);
+
+  if (app->fast)
+    {
+      if (count >= app->minimum_matching_divisors && fast_passed && all_4n1)
+        ;
+      else
+        mpz_set_ui (*num, 0);
+    }
+  else if (app->high_prime)
+    {
+      if (count >= app->minimum_matching_divisors && high_prime && all_4n1)
+        ;
+      else
+        mpz_set_ui (*num, 0);
+    }
+  else if (app->low_prime)
+    {
+      if (count >= app->minimum_matching_divisors && !low_prime_exceeded && all_4n1)
+        ;
+      else
+        mpz_set_ui (*num, 0);
+    }
+  else
+    {
+      if (count >= app->minimum_matching_divisors && all_4n1)
+        ;
+      else
+        mpz_set_ui (*num, 0);
+    }
+}
 static void*
 process_record (void *arg)
 {
   struct thread_data_t *param = (struct thread_data_t *) arg;
   struct fv_app_gen_63_center_t *app =
     (struct fv_app_gen_63_center_t *) param->data;
+  if (app->factor)
+    {
+      mpz_t retval;
+      mpz_init (retval);
+      while (1)
+        {
+          liner (app, app->infile, &retval);
+          if (mpz_cmp_ui (retval, 0) > 0)
+            {
+              pthread_mutex_lock (&display_lock);
+
+              if (app->out_binary)
+                display_binary_number (&retval, app->out);
+              else
+                {
+                  dump_num_to_stream (&retval, app->out);
+                  fprintf (app->out, "\n");
+                }
+              fflush (app->out);
+              pthread_mutex_unlock (&display_lock);
+            }
+          else if (mpz_cmp_si (retval, -1) == 0)
+            break;
+        }
+      mpz_clear (retval);
+      return NULL;
+    }
   ssize_t read;
   char *line = NULL;
   char *orig_line;
@@ -159,7 +339,7 @@ process_record (void *arg)
       if (mpz_perfect_square_p (i))
         continue;
       if (app->all)
-        mpz_cdiv_q_ui (limit, i, 2);
+        mpz_cdiv_q_ui (limit, i, 5);
       else
         mpz_sqrt (limit, i);
       count = 0;
@@ -269,6 +449,21 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case 'F':
+      app->fast = 1;
+      app->factor = 1;
+      break;
+    case 'S':
+      app->low_prime = 1;
+      app->factor = 1;
+      break;
+    case 'H':
+      app->high_prime = 1;
+      app->factor = 1;
+      break;
+    case 'f':
+      app->factor = 1;
+      break;
     case 'a':
       app->all = 1;
       break;
@@ -391,6 +586,10 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "quicker", 'q', 0, OPTION_HIDDEN, "Short-circuit a bunch of prime division checks"},
   { "all", 'a', 0, OPTION_HIDDEN, "Search all primes up to i / 2"},
+  { "factor", 'f', 0, 0, "Input is from GNU factor"},
+  { "factor-high-primes", 'H', 0, OPTION_HIDDEN, "Input is from GNU factor but only show numbers that have a prime over sqrt(n) or 17 mil"},
+  { "factor-small-primes", 'S', 0, OPTION_HIDDEN, "Input is from GNU factor but only show numbers that have a prime under sqrt(n) or 17 mil"},
+  { "factor-fast", 'F', 0, OPTION_HIDDEN, "the third factor is less than 156k and the rest are 4n+1"},
   { 0 }
 };
 
