@@ -27,6 +27,7 @@ struct fv_app_filter_pythag_factor_t
   FILE *out;
   void (*dump_func) (mpz_t *, FILE *);
   int (*read_number) (FILE *, mpz_t *, char **, size_t *);
+  int factor;
 };
 
 static error_t
@@ -36,9 +37,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
   switch (key)
     {
     case 'f':
-      app->num_factors = atoi (arg);
-      if (app->num_factors <= 0)
-        argp_error (state, "invalid argument for --factor");
+      app->factor = 1;
       break;
     case 'v':
       app->invert = 1;
@@ -65,6 +64,77 @@ prime_is_fournminusone (mpz_t i)
   int ret = mpz_mod_ui (r, j, 4);
   mpz_clears (j, r, NULL);
   return ret == 0;
+}
+
+static void
+liner (struct fv_app_filter_pythag_factor_t *app, FILE *stream, mpz_t *num)
+{
+  ssize_t fnread, nread;
+  char *line = NULL;
+  size_t len = 0;
+  int count = 0;
+  int all_4n1 = 1;
+  mpz_t root, p, prev, r;
+  fnread = getdelim (&line, &len, ':', stream);
+  if (fnread == -1)
+    {
+      mpz_set_si (*num, -1);
+      return;
+    }
+
+  char *colon = strchr (line, ':');
+  if (colon)
+    *colon = ' ';
+  mpz_set_str (*num, line, 10);
+  nread = getline (&line, &len, stream);
+  if (nread == -1)
+    {
+      mpz_set_si (*num, -1);
+      return;
+    }
+
+    {
+      mpz_inits (root, p, prev, r, NULL);
+
+        {
+          char *s1 = NULL;
+          size_t s1len = 0;
+
+          FILE *fp = fmemopen (line + 1, strlen (line), "r");
+          while ((nread = getdelim (&s1, &s1len, ' ', fp)) != -1) 
+            {
+              mpz_set_str (p, s1, 10);
+              if (mpz_cmp (prev, p) != 0)
+                {
+                  if (prime_is_fournminusone (p))
+                    {
+                      count++;
+                    }
+                  else // a non pythagorean prime, all bets are OFF kimosabe
+                    {
+                      all_4n1 = 0;
+                      count = 0;
+                      break;
+                    }
+                }
+
+              size_t mlen = strlen (s1);
+              if (mlen > 0)
+                {
+                  if (s1[mlen-1] == '\n')
+                    break;
+                }
+              mpz_set (prev, p);
+            }
+          free (s1);
+          fclose (fp);
+        }
+      mpz_clears (root, p, prev, r, NULL);
+    }
+  free (line);
+
+      if (!all_4n1)
+        mpz_set_ui (*num, 0);
 }
 
 //adapted from 'factor' in coreutils
@@ -176,6 +246,24 @@ fituvalu_filter_pythag_factor (struct fv_app_filter_pythag_factor_t *app, FILE *
   size_t len = 0;
   ssize_t read;
 
+  if (app->factor)
+    {
+      mpz_t retval;
+      mpz_init (retval);
+      while (1)
+        {
+          liner (app, in, &retval);
+          if (mpz_cmp_ui (retval, 0) > 0)
+            {
+              (*app->dump_func) (&retval, app->out);
+              fflush (app->out);
+            }
+          else if (mpz_cmp_si (retval, -1) == 0)
+            break;
+        }
+      mpz_clear (retval);
+      return 0;
+    }
   mpz_t m, n;
   mpz_inits (m, n, NULL);
   while (1)
@@ -192,15 +280,7 @@ fituvalu_filter_pythag_factor (struct fv_app_filter_pythag_factor_t *app, FILE *
           int total = 0;
           mpz_pythag_factor (n, 1, &all, &total);
           if (all)
-            {
-              if (app->num_factors > 0)
-                {
-                  if (total >= app->num_factors)
-                    show = 1;
-                }
-              else
-                show = 1;
-            }
+            show = 1;
           if (app->invert)
             show = !show;
           if (show)
@@ -220,7 +300,7 @@ options[] =
   { "invert", 'v', 0, OPTION_HIDDEN, "Invert the result", 1 },
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
-  { "filter", 'f', "NUM", 0, "Show numbers that have NUM or more factors"},
+  { "factor", 'f', 0, 0, "Input is from GNU factor"},
   { 0 }
 };
 
