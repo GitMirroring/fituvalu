@@ -1,0 +1,46 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+6409
+11713
+12025
+15457
+17425
+18241
+19825
+22321
+27625
+28249
+30073
+32929
+33337
+33553
+35113
+35425
+37825
+38233
+38425
+42601
+EOF
+
+#generating our results
+seq 1 2 100000 | factor | $bindir/gen-63-center --factor-small-primes | head -n20
+
+
+#0200.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0200.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval
