@@ -26,6 +26,7 @@ struct fv_app_sq_seq_t
   int num_pattern;
   int *pattern;
   int cur_pattern;
+  int nearby;
 };
 
 static void
@@ -86,7 +87,22 @@ sq_seq (struct fv_app_sq_seq_t *app, mpz_t start, mpz_t finish, mpz_t incr, FILE
               mpz_add_ui (root, root, 1);
             }
         }
-      app->dump_func (&i, out);
+      if (app->nearby)
+        {
+          mpz_t n;
+          mpz_init (n);
+          for (int j = 0; j < app->nearby; j++)
+            {
+              mpz_add_ui (n, i, j + 1);
+              app->dump_func (&n, out);
+              mpz_sub_ui (n, i, j + 1);
+              if (mpz_cmp_ui (n, 0) > 0)
+                app->dump_func (&n, out);
+            }
+          mpz_clear (n);
+        }
+      else
+        app->dump_func (&i, out);
     }
   mpz_clears (i, root, lastroot, NULL);
   return 0;
@@ -98,6 +114,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_sq_seq_t *app = (struct fv_app_sq_seq_t *) state->input;
   switch (key)
     {
+    case 'n':
+      app->nearby = atoi(arg);
+      break;
     case 'p':
         {
           char *sav;
@@ -165,6 +184,7 @@ fituvalu_sq_seq (struct fv_app_sq_seq_t *app, FILE *out)
 static struct argp_option
 options[] =
 {
+  { "nearby", 'n', "NUM", OPTION_HIDDEN, "Show the NUM numbers around square instead"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "pattern", 'p', "NUM[,NUM...]", OPTION_HIDDEN, "Advance squares according to this pattern"},
   { 0 }
