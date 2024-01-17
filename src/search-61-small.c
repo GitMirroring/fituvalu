@@ -494,3 +494,5 @@ main (int argc, char **argv)
   return fituvalu_search_61 (&app);
 }
 //seq 1000 | ./filter-prime -p | sed -e 's/$/^6/'
+//every square found here is 12n+1 and 4n+1
+//which is to say each square is pythagorean
