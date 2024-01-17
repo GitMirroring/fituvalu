@@ -36,17 +36,21 @@ struct fv_app_count_squares_t
 static int
 check_square (struct fv_app_count_squares_t *app, mpz_t num)
 {
-  if (!mpz_perfect_square_p (num))
-    return 0;
   if (app->fourn1)
     {
-      mpz_t r, i;
-      mpz_inits (r, i, NULL);
-      mpz_sqrt (r, num);
-      mpz_sub_ui (i, r, 1);
-      int ret = mpz_mod_ui (r, i, 4);
-      mpz_clears (r, i, NULL);
-      return ret == 0;
+      if (!mpz_perfect_square_p (num))
+        return 0;
+      mpz_t r;
+      mpz_inits (r, NULL);
+      mpz_sub_ui (r, num, 1);
+      int ret = mpz_divisible_ui_p (r, 4);
+      mpz_clears (r, NULL);
+      return ret != 0;
+    }
+  else
+    {
+      if (!mpz_perfect_square_p (num))
+        return 0;
     }
   return 1;
 }
@@ -141,7 +145,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_count_squares_t *app = (struct fv_app_count_squares_t *) state->input;
   switch (key)
     {
-    case '4':
+    case 'p':
       app->fourn1 = 1;
       break;
     case 'c':
@@ -201,7 +205,7 @@ options[] =
   { "filter", 'f', "NUM-SQUARES", 0, "Instead of showing the count, show the magic square if it has NUM-SQUARES perfect squares"},
   { "num-columns", 'n', "COLS", 0, "Instead of reading in 9 numbers read in this many"},
   { "gt", 'g', 0, 0, "Output magic squares with NUM-SQUARES or more"},
-  { "fourn1", '4', 0, 0, "Only count squares that are (4n+1)^2"},
+  { "fourn1", 'p', 0, 0, "Only count squares that are 4n+1 (pythagorean)"},
   { 0 }
 };
 
