@@ -17,8 +17,8 @@ struct fv_app_twelven1_t
   int filter;
   FILE *infile;
   int progress;
-  int threesandsevens;
   unsigned long long stop;
+  int even;
 };
 
 static int
@@ -42,6 +42,8 @@ fituvalu_twelven1 (struct fv_app_twelven1_t *app, long long i, FILE *out)
       else
         i = 2;
     }
+  if (app->even)
+    i++;
   while (1)
     {
       j = (i * 12) + 1;
@@ -110,7 +112,20 @@ fituvalu_twelven1_filter (struct fv_app_twelven1_t *app, FILE *in, FILE *out)
         {
           int digit = i % 10;
           int digitisthreeorseven = digit == 3 || digit == 7;
-          if (!digitisthreeorseven || app->threesandsevens)
+          int even = 0;
+          //if (app->even)
+            {
+              even = (i - 1) / 12 % 2 == 0;
+            }
+          int show = 0;
+          if (app->even && even)
+            show = 1;
+          else if (!app->even && !even)
+            show = 1;
+
+          if (digitisthreeorseven)
+            show = 0;
+          if (show)
             {
               if (app->out_binary)
                 fwrite (&i, sizeof (i), 1, out);
@@ -137,6 +152,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_twelven1_t *app = (struct fv_app_twelven1_t *) state->input;
   switch (key)
     {
+    case 'e':
+      app->even = 1;
+      break;
     case 'S':
         {
           char *end = NULL;
@@ -144,9 +162,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
           if (end == NULL || *end != '\0' || app->stop <= 0)
             argp_error (state, "invalid argument `%s' for --stop", arg);
         }
-      break;
-    case '3':
-      app->threesandsevens = 1;
       break;
     case 'p':
       app->progress = 1;
@@ -182,13 +197,13 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
-  {"threes-and-sevens", '3', 0, OPTION_HIDDEN, "Allow last digit to be 3 or 7 (with -f)"},
   { "out-binary", 'o', 0, 0, "Output raw unsigned long longs instead of text"},
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text (with -f)"},
   { "start", 's', 0, 0, "Use NUM-1/12 as a starting point"},
   { "filter", 'f', 0, 0, "Read in numbers and only show the ones that are 12n+1 and not ending in 3 or 7"},
   { "stop", 'S', "NUM", 0, "When we get to NUM stop"},
   { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
+  { "even", 'e', 0, 0, "Same but the n in 12n+1 is even"},
   { 0 }
 };
 
