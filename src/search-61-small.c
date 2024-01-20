@@ -496,3 +496,6 @@ main (int argc, char **argv)
 //seq 1000 | ./filter-prime -p | sed -e 's/$/^6/'
 //every square found here is 12n+1 and 4n+1
 //which is to say each square is pythagorean
+//
+//center values are numbers congruent to 1 or 5 mod 6 then squared.
+//https://oeis.org/A007310
