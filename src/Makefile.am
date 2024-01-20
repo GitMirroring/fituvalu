@@ -69,7 +69,7 @@ bin_PROGRAMS = \
 	     combine-pairs 2sq-search-63-small close-seven-square \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
 	     filter-perfect-square  count-negatives  cycle-square-62 \
-	     search-61-small search-61 \
+	     search-61-small search-61 gen-61-center-small \
 	     search-62-small search-62 \
 	     search-63-small search-63 gen-63-center gen-63-center-small \
              search-64-small search-64 \
@@ -536,6 +536,9 @@ gen_63_center_LDADD = libmagicsquareutil.la -lm -lpthread
 
 gen_63_center_small_SOURCES = gen-63-center-small.c prime-numbers.c known-63-centers.c
 gen_63_center_small_LDADD = libmagicsquareutil.la -lm -lpthread
+
+gen_61_center_small_SOURCES = gen-61-center-small.c
+gen_61_center_small_LDADD = libmagicsquareutil.la -lm
 
 count_negatives_SOURCES = count-negatives.c
 count_negatives_LDADD = libmagicsquareutil.la -lm -lpthread
