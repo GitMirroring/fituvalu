@@ -23,6 +23,7 @@
 struct fv_app_count_squares_t
 {
   int fourn1;
+  int twelven1;
   int only_check;
   int gt;
   int num_columns;
@@ -44,6 +45,17 @@ check_square (struct fv_app_count_squares_t *app, mpz_t num)
       mpz_inits (r, NULL);
       mpz_sub_ui (r, num, 1);
       int ret = mpz_divisible_ui_p (r, 4);
+      mpz_clears (r, NULL);
+      return ret != 0;
+    }
+  else if (app->twelven1)
+    {
+      if (!mpz_perfect_square_p (num))
+        return 0;
+      mpz_t r;
+      mpz_inits (r, NULL);
+      mpz_sub_ui (r, num, 1);
+      int ret = mpz_divisible_ui_p (r, 12);
       mpz_clears (r, NULL);
       return ret != 0;
     }
@@ -148,6 +160,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'p':
       app->fourn1 = 1;
       break;
+    case 't':
+      app->twelven1 = 1;
+      break;
     case 'c':
         {
           if (app->only_check == 0)
@@ -206,6 +221,7 @@ options[] =
   { "num-columns", 'n', "COLS", 0, "Instead of reading in 9 numbers read in this many"},
   { "gt", 'g', 0, 0, "Output magic squares with NUM-SQUARES or more"},
   { "fourn1", 'p', 0, 0, "Only count squares that are 4n+1 (pythagorean)"},
+  { "twelven1", 't', 0, 0, "Only count squares that are 12n+1"},
   { 0 }
 };
 
