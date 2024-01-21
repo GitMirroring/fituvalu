@@ -19,6 +19,7 @@ struct fv_app_twelven1_t
   int progress;
   unsigned long long stop;
   int even;
+  int odd;
 };
 
 static int
@@ -122,6 +123,8 @@ fituvalu_twelven1_filter (struct fv_app_twelven1_t *app, FILE *in, FILE *out)
             show = 1;
           else if (!app->even && !even)
             show = 1;
+          if (app->odd && !even)
+            show = 1;
 
           if (digitisthreeorseven)
             show = 0;
@@ -154,6 +157,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
     {
     case 'e':
       app->even = 1;
+      break;
+    case 'O':
+      app->odd = 1;
       break;
     case 'S':
         {
@@ -190,6 +196,21 @@ parse_opt (int key, char *arg, struct argp_state *state)
           app->num_args++;
         }
       break;
+    case ARGP_KEY_FINI:
+      if (app->filter)
+        {
+          if (!app->even && !app->odd)
+            {
+              app->even = 1;
+              app->odd = 1;
+            }
+        }
+      else
+        {
+          if (!app->even && !app->odd)
+            app->odd = 1;
+        }
+      break;
     }
   return 0;
 }
@@ -204,6 +225,7 @@ options[] =
   { "stop", 'S', "NUM", 0, "When we get to NUM stop"},
   { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "even", 'e', 0, 0, "Same but the n in 12n+1 is even"},
+  { "odd", 'O', 0, 0, "Same but the n in 12n+1 is odd"},
   { 0 }
 };
 
@@ -211,7 +233,7 @@ static struct argp
 argp =
 {
   options, parse_opt, "NUM",
-  "Count upwards from NUM such that the set of numbers is NUM * 12 + 1, and the numbers don't end in 3 or 7.\vWhen NUM is odd is decremented by one to be made even.  This program creates suitable input for filter-composite-small.",
+  "Count upwards from NUM such that the set of numbers is NUM * 12 + 1, and the numbers don't end in 3 or 7.\vThis program creates suitable input for filter-composite-small.",
   0
 };
 
