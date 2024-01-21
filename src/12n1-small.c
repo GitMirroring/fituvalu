@@ -76,7 +76,7 @@ fituvalu_twelven1_filter (struct fv_app_twelven1_t *app, FILE *in, FILE *out)
           
   char fname[32];
   snprintf (fname, sizeof (fname), "/tmp/%s.%d",
-            "gen-63-center-small", getpid ());
+            "12n1-small", getpid ());
 
   while (1)
     {
