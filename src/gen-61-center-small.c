@@ -42,7 +42,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 's':
         {
           unsigned long long int num = strtoull (arg, &end, 10);
-          if (end == NULL || *end != '\0' || (int)num < 5)
+          if (end == NULL || *end != '\0' || num < 5)
             argp_error (state, "invalid value `%s' for --start option", arg);
           app->start = num;
         }
@@ -50,7 +50,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'S':
         {
           unsigned long long int num = strtoull (arg, &end, 10);
-          if (end == NULL || *end != '\0' || (int)num < 5)
+          if (end == NULL || *end != '\0' || num < 5)
             argp_error (state, "invalid value `%s' for --stop option", arg);
           app->stop = num;
         }
@@ -117,9 +117,9 @@ fituvalu_gen_61_center (struct fv_app_gen_61_center_t *app)
     }
   else
     {
-      start = 25;
-      root = 5;
-      up_by_four = 0;
+      start = 1;
+      root = 1;
+      up_by_four = 1;
     }
 
   unsigned long long int i = start;
