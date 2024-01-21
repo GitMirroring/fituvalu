@@ -33,8 +33,7 @@ struct fv_app_search_61_t
   FILE *infile;
   FILE *out;
   int threesq;
-  int quick_def;
-  int quick_abc;
+  int quick;
 };
 
 struct thread_data_t
@@ -131,6 +130,34 @@ generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo, unsig
     }
 }
 
+static int
+square_is_twelvenminusone (unsigned long long i)
+{
+  return (i - 1) % 12 == 0;
+}
+
+static int
+detect (unsigned long long int num)
+{
+  //we return 1 if the next number in the sequence is 4 squares ahead
+  unsigned long long int root = sqrtl(num);
+
+  unsigned long long int p1root = root + 2;
+  unsigned long long int p2root = root + 4;
+  unsigned long long int p1 = p1root * p1root;
+  unsigned long long int p2 = p2root * p2root;
+
+  int checkp1 = square_is_twelvenminusone (p1);
+  int checkp2 = square_is_twelvenminusone (p2);
+
+  if (checkp1 && !checkp2)
+    return 0;
+  else if (!checkp1 && checkp2)
+    return 1;
+  //can't get here
+  return 0;
+}
+
 static void
 quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, unsigned long long sum, unsigned long long sum_minus_middle, long long int (*s)[3][3])
 {
@@ -140,9 +167,14 @@ quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo,
 
   limit = sum;
 
-  i = (*s)[1][1] * 2;
-  iroot = sqrtl (i);
-  i = iroot * iroot;
+  iroot = sqrtl (distance2);
+  if (iroot % 2 == 0)
+    {
+      iroot++;
+      i = iroot * iroot;
+    }
+  else
+    i = iroot * iroot;
 
 // +---+---+---+
 // |   |   | C |
@@ -191,10 +223,13 @@ quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo,
             }
 
         }
-      twoiroot = iroot * 2;
-      i += twoiroot;
-      i++;
-      iroot++;
+
+      //advance i by 2 squares
+      unsigned long long int fourroot = iroot * 4;
+      i += fourroot;
+      i+=4;
+      iroot+=2;
+
       if (i > limit)
         break;
     }
@@ -203,7 +238,7 @@ quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo,
 static void
 handle_progression (struct fv_app_search_61_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
-  if (app->quick_def)
+  if (app->quick)
     quick_generate_61_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
   else
     generate_61_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
@@ -253,32 +288,50 @@ quick_generate_progressions (struct fv_app_search_61_t *app, unsigned long long 
 
   sum = n * 3;
   sum_minus_middle = sum - n;
-  limit = n / 3;
-  i = 1;
-  iroot = 1;
+  limit = n / 2;
+  i = n;
+  iroot = sqrtl (n);
+  if (iroot % 2 == 0)
+    {
+      iroot++;
+      i = iroot * iroot;
+    }
+  int up_by_four = detect (i);
   while (1)
     {
-      if (i > limit)
+      unsigned long long int distance = i - n;
+      if (distance > n)
         break;
+      unsigned long long int j = n - distance;
 
-      diff = n - i;
-
-      if (small_is_square (diff))
+      if (small_is_square (j))
         {
-          nn = sqrtl (diff);
-          mn = iroot * nn;
-          twomn = mn * 2;
-          lo = n - twomn;
-          hi = n + twomn;
+          lo = j;
+          hi = i;
       
-          if (twomn > 0)
-            handle_progression (app, lo, hi, twomn, sum, sum_minus_middle, s);
+          if (distance > 0)
+            handle_progression (app, lo, hi, distance, sum, sum_minus_middle, s);
         }
 
-      twoiroot = iroot * 2;
-      i += twoiroot;
-      i++;
-      iroot++;
+      if (up_by_four)
+        {
+          //advance i by 4 squares
+          unsigned long long int eightroot = iroot * 8;
+          i += eightroot;
+          i+=16;
+          iroot+=4;
+        }
+      else
+        {
+          //advance i by 2 squares
+          unsigned long long int fourroot = iroot * 4;
+          i += fourroot;
+          i+=4;
+          iroot+=2;
+        }
+
+      up_by_four = !up_by_four;
+
     }
   return;
 }
@@ -395,7 +448,7 @@ process_record (void *arg)
       //now we work on n
         {
           s[1][1] = n;
-          if (app->quick_abc)
+          if (app->quick)
             quick_generate_progressions (app, n, &s);
           else
             generate_progressions (app, n, &s);
@@ -423,11 +476,8 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_61_t *app = (struct fv_app_search_61_t *) state->input;
   switch (key)
     {
-    case 'Q':
-      app->quick_abc = 1;
-      break;
     case 'q':
-      app->quick_def = 1;
+      app->quick = 1;
       break;
     case '3':
       app->threesq = 1;
@@ -462,8 +512,7 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in a three square progression instead"},
-  { "quick-def", 'q', 0, OPTION_HIDDEN, "Do an abridged search"},
-  { "quick-abc", 'Q', 0, OPTION_HIDDEN, "Do an abridged search"},
+  { "quick", 'q', 0, 0, "Skip when A, C, D, or F aren't congruent to 1 or 5 mod 6 then squared"},
   { 0 }
 };
 
