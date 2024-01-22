@@ -33,6 +33,7 @@ struct fv_app_search_63_t
   FILE *out;
   int in_binary;
   int twos;
+  int quick;
 };
 
 
@@ -68,6 +69,90 @@ struct prec
   unsigned long long int hi;
 };
 
+static int
+square_is_twelvenminusone (unsigned long long i)
+{
+  return (i - 1) % 12 == 0;
+}
+
+static int
+detect (unsigned long long int num, int *advance)
+{
+  //we return 1 if the next number in the sequence is 4 squares ahead
+  unsigned long long int root = sqrtl(num);
+
+  unsigned long long int p1root = root + 2;
+  unsigned long long int p2root = root + 4;
+  unsigned long long int p1 = p1root * p1root;
+  unsigned long long int p2 = p2root * p2root;
+
+  int checkp1 = square_is_twelvenminusone (p1);
+  int checkp2 = square_is_twelvenminusone (p2);
+
+  if (checkp1 && !checkp2)
+    return 0;
+  else if (!checkp1 && checkp2)
+    return 1;
+  else if (checkp1 && checkp2)
+    *advance = 1;
+  return 0;
+}
+static void
+quick_generate_progressions (struct fv_app_search_63_t *app, unsigned long long int n, struct prec **recs, int *num_recs)
+{
+  unsigned long long i, iroot;
+
+  iroot = sqrtl (n);
+  iroot++;
+  if (iroot % 2 == 0)
+    iroot++;
+  i = iroot * iroot;
+  int advance = 0;
+  int up_by_four = detect (i, &advance);
+  if (advance)
+    {
+      iroot += 4;
+      i = iroot * iroot;
+      up_by_four = detect (i, &advance);
+    }
+  while (1)
+    {
+      unsigned long long int distance = i - n;
+      if (distance > n)
+        break;
+      unsigned long long int j = n - distance;
+
+      if (small_is_square (j))
+        {
+          if (*num_recs >= max_recs)
+            *recs = realloc (*recs, sizeof (struct prec) * ((*num_recs) + 1));
+          (*recs)[*num_recs].lo = j;
+          (*recs)[*num_recs].hi = i;
+          (*num_recs)++;
+        }
+
+      if (up_by_four)
+        {
+          //advance i by 4 squares
+          unsigned long long int eightroot = iroot * 8;
+          i += eightroot;
+          i+=16;
+          iroot+=4;
+        }
+      else
+        {
+          //advance i by 2 squares
+          unsigned long long int fourroot = iroot * 4;
+          i += fourroot;
+          i+=4;
+          iroot+=2;
+        }
+
+      up_by_four = !up_by_four;
+
+    }
+  return;
+}
 static void
 generate_progressions (struct fv_app_search_63_t *app, unsigned long long int n, struct prec **recs, int *num_recs)
 {
@@ -277,7 +362,10 @@ process_record (void *arg)
       //now we work on n
         {
           int num_recs = 0;
-          generate_progressions (app, n, &recs, &num_recs);
+          if (app->quick)
+            quick_generate_progressions (app, n, &recs, &num_recs);
+          else
+            generate_progressions (app, n, &recs, &num_recs);
           if (num_recs > max_recs)
             {
               // we won't be hitting this with max_recs = 1000
@@ -319,6 +407,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case '2':
       app->twos = 1;
       break;
@@ -352,6 +443,7 @@ options[] =
   { "twos", '2', 0, 0, "Use 2 progressions instead of 3 to make a square"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
+  { "quick", 'q', 0, 0, "All squares have roots that are 1 or 5 mod 6"},
   { 0 }
 };
 
