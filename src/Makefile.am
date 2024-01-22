@@ -91,7 +91,7 @@ bin_PROGRAMS = \
 	     wesolowski-62-square wesolowski-613-square hurban-square pr-seq \
 	     hurban-square-small wesolowski-65-square \
 	     filter-pythagorean-factors fourn1 \
-	     filter-sqfree search-63-line-small 12n1-small
+	     filter-sqfree search-63-line-small 12n1-small mine-sq
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -225,6 +225,9 @@ mine_near_progressions_LDADD = libmagicsquareutil.la -lm -lpthread
 
 mine_2sq_progressions_SOURCES = mine-2sq-progressions.c
 mine_2sq_progressions_LDADD = libmagicsquareutil.la -lm -lpthread
+
+mine_sq_SOURCES = mine-sq.c
+mine_sq_LDADD = libmagicsquareutil.la -lm -lpthread
 
 mine_coprimes_SOURCES = mine-coprimes.c
 mine_coprimes_LDADD = libmagicsquareutil.la -lm -lpthread
