@@ -397,3 +397,4 @@ main (int argc, char **argv)
  *
  * also, apparently we need the pythagorean composite to have at least 3 pythagorean primes.  no doubles, no primes.
  */
+//center values are 12n+1 where n is even
