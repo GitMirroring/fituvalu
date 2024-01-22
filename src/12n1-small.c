@@ -20,6 +20,7 @@ struct fv_app_twelven1_t
   unsigned long long stop;
   int even;
   int odd;
+  int twelve;
 };
 
 static int
@@ -29,7 +30,7 @@ fituvalu_twelven1 (struct fv_app_twelven1_t *app, long long i, FILE *out)
   if (app->start)
     {
       i--;
-      i /= 12;
+      i /= app->twelve;
       if (i % 2 == 1)
         i++;
     }
@@ -43,11 +44,13 @@ fituvalu_twelven1 (struct fv_app_twelven1_t *app, long long i, FILE *out)
       else
         i = 2;
     }
-  if (app->even)
+  if (app->even && i % 2 == 1)
     i++;
+  if (app->odd && i % 2 == 0)
+    i--;
   while (1)
     {
-      j = (i * 12) + 1;
+      j = (i * app->twelve) + 1;
       int mod10 = j % 10;
       if (mod10 != 3 && mod10 != 7)
         {
@@ -109,14 +112,14 @@ fituvalu_twelven1_filter (struct fv_app_twelven1_t *app, FILE *in, FILE *out)
               num_lines = 0;
             }
         }
-      if ((i - 1) % 12 == 0)
+      if ((i - 1) % app->twelve == 0)
         {
           int digit = i % 10;
           int digitisthreeorseven = digit == 3 || digit == 7;
           int even = 0;
           //if (app->even)
             {
-              even = (i - 1) / 12 % 2 == 0;
+              even = (i - 1) / app->twelve % 2 == 0;
             }
           int show = 0;
           if (app->even && even)
@@ -153,8 +156,16 @@ static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
   struct fv_app_twelven1_t *app = (struct fv_app_twelven1_t *) state->input;
+  char *end = NULL;
   switch (key)
     {
+    case 'n':
+        {
+          app->twelve = strtoull (arg, &end, 10);
+          if (end == NULL || *end != '\0' || app->twelve <= 1)
+            argp_error (state, "invalid argument `%s' for -n", arg);
+        }
+      break;
     case 'e':
       app->even = 1;
       break;
@@ -163,7 +174,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
       break;
     case 'S':
         {
-          char *end = NULL;
           app->stop = strtoull (arg, &end, 10);
           if (end == NULL || *end != '\0' || app->stop <= 0)
             argp_error (state, "invalid argument `%s' for --stop", arg);
@@ -208,7 +218,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       else
         {
           if (!app->even && !app->odd)
-            app->odd = 1;
+            app->even = 1;
         }
       break;
     }
@@ -226,6 +236,7 @@ options[] =
   { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "even", 'e', 0, 0, "Same but the n in 12n+1 is even"},
   { "odd", 'O', 0, 0, "Same but the n in 12n+1 is odd"},
+  { NULL, 'n', "NUM", OPTION_HIDDEN, "Use NUM instead of 12"},
   { 0 }
 };
 
@@ -244,6 +255,7 @@ main (int argc, char **argv)
   memset (&app, 0, sizeof (app));
   app.out = stdout;
   app.infile = stdin;
+  app.twelve = 12;
   argp_parse (&argp, argc, argv, 0, 0, &app);
   if (app.filter)
     return fituvalu_twelven1_filter (&app, app.infile, app.out);
