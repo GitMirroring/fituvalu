@@ -21,6 +21,7 @@ struct fv_app_twelven1_t
   int even;
   int odd;
   int twelve;
+  int square;
 };
 
 static int
@@ -54,6 +55,9 @@ fituvalu_twelven1 (struct fv_app_twelven1_t *app, long long i, FILE *out)
       int mod10 = j % 10;
       if (mod10 != 3 && mod10 != 7)
         {
+          int show = 1;
+          if (app->square)
+            show = small_is_square (j);
           if (app->out_binary)
             fwrite (&j, sizeof (j), 1, out);
           else
@@ -128,6 +132,8 @@ fituvalu_twelven1_filter (struct fv_app_twelven1_t *app, FILE *in, FILE *out)
             show = 1;
           if (app->odd && !even)
             show = 1;
+          if (app->square)
+            show = small_is_square (i);
 
           if (digitisthreeorseven)
             show = 0;
@@ -159,6 +165,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   char *end = NULL;
   switch (key)
     {
+    case '2':
+      app->square = 1;
+      break;
     case 'n':
         {
           app->twelve = strtoull (arg, &end, 10);
@@ -236,6 +245,7 @@ options[] =
   { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "even", 'e', 0, 0, "Same but the n in 12n+1 is even"},
   { "odd", 'O', 0, 0, "Same but the n in 12n+1 is odd"},
+  { "square", '2', 0, 0, "Only show numbers that are square"},
   { NULL, 'n', "NUM", OPTION_HIDDEN, "Use NUM instead of 12"},
   { 0 }
 };
