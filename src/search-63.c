@@ -40,6 +40,7 @@ struct fv_app_search_63_t
   int threesq;
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
   int twos;
+  int quick;
 };
 
 
@@ -93,6 +94,101 @@ handle_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec *recs,
   printCombination (arr, num_recs, by, app, recs, num_recs, n);
 }
 
+static int
+square_is_twelvenminusone (mpz_t i)
+{
+  mpz_t n;
+  mpz_init (n);
+  mpz_sub_ui (n, i, 1);
+  int ret = mpz_divisible_ui_p (n, 12);
+  mpz_clear (n);
+  return ret;
+}
+
+static int
+detect (mpz_t num, int *advance)
+{
+  mpz_t root, p1root, p2root, p1, p2;
+  mpz_inits (root, p1root, p2root, p1, p2, NULL);
+  //we return 1 if the next number in the sequence is 4 squares ahead
+  mpz_sqrt (root, num);
+
+  mpz_add_ui (p1root, root, 2);
+  mpz_add_ui (p2root, root, 4);
+  mpz_mul (p1, p1root, p1root);
+  mpz_mul (p2, p2root, p2root);
+
+  int checkp1 = square_is_twelvenminusone (p1);
+  int checkp2 = square_is_twelvenminusone (p2);
+
+  mpz_clears (root, p1root, p2root, p1, p2, NULL);
+  if (checkp1 && !checkp2)
+    return 0;
+  else if (!checkp1 && checkp2)
+    return 1;
+  else if (checkp1 && checkp2)
+    *advance = 1;
+  return 0;
+}
+static void
+quick_generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **recs, int *num_recs)
+{
+  mpz_t i, iroot, distance, j, nroot;
+  mpz_inits (i, iroot, distance, j, nroot, NULL);
+
+  mpz_sqrt (iroot, n);
+  mpz_add_ui (iroot, iroot, 1);
+  if (mpz_even_p (iroot))
+    mpz_add_ui (iroot, iroot, 1);
+  mpz_mul (i, iroot, iroot);
+  int advance = 0;
+  int up_by_four = detect (i, &advance);
+  if (advance)
+    {
+      mpz_add_ui (iroot, iroot, 4);
+      mpz_mul (i, iroot, iroot);
+      up_by_four = detect (i, &advance);
+    }
+  while (1)
+    {
+      mpz_sub (distance, i, n);
+      if (mpz_cmp (distance, n) > 0)
+        break;
+      mpz_sub (j, n, distance);
+
+      if (mpz_perfect_square_p (j))
+        {
+          if (*num_recs >= max_recs)
+            *recs = realloc (*recs, sizeof (struct prec) * ((*num_recs) + 1));
+          mpz_init_set ((*recs)[*num_recs].lo, j);
+          mpz_init_set ((*recs)[*num_recs].hi, i);
+          (*num_recs)++;
+        }
+
+      if (up_by_four)
+        {
+          //advance i by 4 squares
+          mpz_mul_ui (nroot, iroot, 8);
+          mpz_add (i, i, nroot);
+          mpz_add_ui (i, i, 16);
+          mpz_add_ui (iroot, iroot, 4);
+        }
+      else
+        {
+          //advance i by 2 squares
+          mpz_mul_ui (nroot, iroot, 4);
+          mpz_add (i, i, nroot);
+          mpz_add_ui (i, i, 4);
+          mpz_add_ui (iroot, iroot, 2);
+        }
+
+      up_by_four = !up_by_four;
+
+    }
+  mpz_clears (i, iroot, distance, j, nroot, NULL);
+  return;
+}
+
 static void
 generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **recs, int *num_recs)
 {
@@ -102,10 +198,6 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
   mpz_cdiv_q_ui (limit, n, 2);
   mpz_set_ui (i, 1);
   mpz_set_ui (iroot, 1);
-
-  int *arr = malloc (max_recs * sizeof (int));
-  for (int j = 0; j < max_recs; j++)
-    arr[j] = j;
 
   while (1)
     {
@@ -126,24 +218,7 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
           mpz_sub ((*recs)[*num_recs].lo, (*recs)[*num_recs].lo, twomn);
           mpz_init_set ((*recs)[*num_recs].hi, n);
           mpz_add ((*recs)[*num_recs].hi, (*recs)[*num_recs].hi, twomn);
-
-          if (*num_recs >= max_recs)
-            {
-              arr = realloc (arr, sizeof (int) * (*num_recs + 1));
-              arr[*num_recs] = *num_recs;
-            }
-
           (*num_recs)++;
-          if (app->twos)
-            {
-              if (*num_recs >= 2)
-                handle_progressions (app, n, *recs, *num_recs, 2, arr);
-            }
-          else
-            {
-              if (*num_recs >= 3)
-                handle_progressions (app, n, *recs, *num_recs, 3, arr);
-            }
         }
 
       mpz_mul_ui (twoiroot, iroot, 2);
@@ -151,7 +226,6 @@ generate_progressions (struct fv_app_search_63_t *app, mpz_t n, struct prec **re
       mpz_incr (i);
       mpz_incr (iroot);
     }
-  free (arr);
   mpz_clears (i, iroot, diff, limit, mm, nn, mn, twomn, twoiroot, NULL);
   return;
 }
@@ -314,6 +388,9 @@ process_record (void *arg)
 
   mpz_inits (n, num, NULL);
   struct prec *recs = malloc (sizeof (struct prec) * max_recs);
+  int *arr = malloc (max_recs * sizeof (int));
+  for (int j = 0; j < max_recs; j++)
+    arr[j] = j;
   while (1)
     {
       //go get the next progression to work on
@@ -347,12 +424,34 @@ process_record (void *arg)
       //now we work on n
         {
           int num_recs = 0;
-          generate_progressions (app, n, &recs, &num_recs);
+          if (app->quick)
+            quick_generate_progressions (app, n, &recs, &num_recs);
+          else
+            generate_progressions (app, n, &recs, &num_recs);
+
+          if (num_recs >= max_recs)
+            {
+              arr = realloc (arr, sizeof (int) * num_recs);
+              for (int i = max_recs; i < num_recs; i++)
+                arr[i] = i;
+              max_recs = num_recs;
+            }
+          if (app->twos)
+            {
+              if (num_recs >= 2)
+                handle_progressions (app, n, recs, num_recs, 2, arr);
+            }
+          else
+            {
+              if (num_recs >= 3)
+                handle_progressions (app, n, recs, num_recs, 3, arr);
+            }
           for (int i = 0; i < num_recs; i++)
             mpz_clears (recs[i].lo, recs[i].hi, NULL);
         }
     }
   mpz_clears (n, num, NULL);
+  free (arr);
 
   free (recs);
   if (line)
@@ -447,6 +546,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case 'q':
+      app->quick = 1;
+      break;
     case '2':
       app->twos = 1;
       break;
@@ -493,6 +595,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "debug", 'd', 0, OPTION_HIDDEN, "Show extra information while running"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in near progressions instead of center values"},
+  { "quick", 'q', 0, 0, "All squares have roots that are 1 or 5 mod 6"},
   { 0 }
 };
 
