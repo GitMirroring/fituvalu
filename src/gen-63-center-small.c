@@ -121,7 +121,7 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream)
 
   char *end = NULL;
   num = strtoull (line, &end, 10);
-  if (end == NULL || *end != ':' || num <= 0)
+  if (end == NULL || *end != ':')
     return -1;
   nread = getline (&line, &len, stream);
   if (app->threads > 1)
