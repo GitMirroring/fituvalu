@@ -1,0 +1,27 @@
+#!/bin/bash
+# Copyright (C) 2020 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+2148929277351774241, 6443506666569423241, 712315425116571721, 1664969937444053881, 3101583789679256401, 4538197641914458921, 5490852154241941081, -240339087210910439, 4054238302006738561, 
+EOF
+
+#generating our results 
+echo 3101583789679256401 | $bindir/search-63-medium -q
+
+
+#0205.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0205.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval
