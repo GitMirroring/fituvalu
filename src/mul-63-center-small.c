@@ -20,7 +20,7 @@
 #include <limits.h>
 #include "magicsquareutil.h"
 
-struct fv_app_search_line_63_t
+struct fv_app_mul_63_center_t
 {
   int num_args;
   long long int num;
@@ -38,7 +38,7 @@ struct fv_app_search_line_63_t
 };
 
 static long long int
-top (struct fv_app_search_line_63_t *app, long long int num)
+top (struct fv_app_mul_63_center_t *app, long long int num)
 {
   long double p = app->max_perc / 100.0;
   long long int n = (long long int) LONG_MAX * p / 3 / num;
@@ -46,13 +46,12 @@ top (struct fv_app_search_line_63_t *app, long long int num)
 }
 
 static void
-search (struct fv_app_search_line_63_t *app, unsigned long long *rec)
+search (struct fv_app_mul_63_center_t *app, unsigned long long num)
 {
   unsigned long long min_center = app->min / 3;
   if (app->debug)
-    fprintf (stderr, "%lld, %lld, %ld, %lld, %lld, %lld, %lld, %lld, %lld\n",
-             rec[0], rec[1], rec[2], rec[3], rec[4], rec[5], rec[6], rec[7], rec[8]);
-  unsigned long long i = top (app, rec[4]) * rec[4];
+    fprintf (stderr, "%lld\n", num);
+  unsigned long long i = top (app, num) * num;
 
   if (app->max > 0)
     i = app->max;
@@ -160,33 +159,33 @@ search (struct fv_app_search_line_63_t *app, unsigned long long *rec)
         }
       fflush (app->out);
 
-      i -= rec[4];
+      i -= num;
     }
 }
 
 
 int
-fituvalu_search_63_line (struct fv_app_search_line_63_t *app)
+fituvalu_mul_63_center (struct fv_app_mul_63_center_t *app)
 {
   char *line = NULL, *end = NULL;
   size_t len = 0;
-  unsigned long long rec[9];
+  unsigned long long rec[1];
 
   while (1)
     {
       if (app->in_binary)
         {
-          size_t r = fread (rec, sizeof (unsigned long long), 9, app->infile);
+          size_t r = fread (rec, sizeof (unsigned long long), 1, app->infile);
           if (r == 0)
             break;
         }
       else
         {
-          ssize_t read = read_ull_numbers (app->infile, rec, 9, &line, &len);
+          ssize_t read = read_ull_numbers (app->infile, rec, 1, &line, &len);
           if (read == -1)
             break;
         }
-      search (app, rec);
+      search (app, rec[0]);
 
     }
   if (line)
@@ -196,7 +195,7 @@ fituvalu_search_63_line (struct fv_app_search_line_63_t *app)
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
 {
-  struct fv_app_search_line_63_t *app = (struct fv_app_search_line_63_t *) state->input;
+  struct fv_app_mul_63_center_t *app = (struct fv_app_mul_63_center_t *) state->input;
   switch (key)
     {
     case 'i':
@@ -283,22 +282,21 @@ static struct argp
 argp =
 {
   options, parse_opt, "[FILE]",
-  "Find 3x3 magic squares of the type 6:3 given an existing magic square.\n"
+  "Find 3x3 magic squares of the type 6:3 given an existing center value.\n"
     "We multiply it by a square that takes it close 2^63, and then we march "
-    "down the squares to find other potential center values."
-  "\vThe nine values must be separated by a comma and terminated by a newline.",
+    "down the squares to find other potential center values.",
   0
 };
 
 int
 main (int argc, char **argv)
 {
-  struct fv_app_search_line_63_t app;
+  struct fv_app_mul_63_center_t app;
   memset (&app, 0, sizeof (app));
   app.infile = stdin;
   app.out = stdout;
   app.min = 74000000000000L;
   app.max_perc = 100.0;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  return fituvalu_search_63_line (&app);
+  return fituvalu_mul_63_center (&app);
 }

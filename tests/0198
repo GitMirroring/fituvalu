@@ -18,7 +18,7 @@ EOF
 
 #generating our results
 
-echo 73071070869889 | $bindir/search-63-small | $bindir/search-63-line-small --no-nearby | tail -n3
+echo 73071070869889 | $bindir/mul-63-center-small --no-nearby | tail -n3
 
 #0198.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0198.log

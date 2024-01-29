@@ -1,4 +1,4 @@
-# Copyright (C) 2016, 2017 Ben Asselstine
+# Copyright (C) 2016, 2017, 2023, 2024 Ben Asselstine
 # 
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -92,7 +92,7 @@ bin_PROGRAMS = \
 	     wesolowski-62-square wesolowski-613-square hurban-square pr-seq \
 	     hurban-square-small wesolowski-65-square \
 	     filter-pythagorean-factors fourn1 \
-	     filter-sqfree search-63-line-small 12n1-small mine-sq
+	     filter-sqfree mul-63-center-small 12n1-small mine-sq
 
 noinst_LTLIBRARIES = libmagicsquareutil.la liblinecount.la
 
@@ -448,8 +448,8 @@ search_63_small_LDADD = libmagicsquareutil.la -lm -lpthread
 search_63_medium_SOURCES = search-63-medium.c
 search_63_medium_LDADD = libmagicsquareutil.la -lm -lpthread
 
-search_63_line_small_SOURCES = search-63-line-small.c
-search_63_line_small_LDADD = libmagicsquareutil.la -lm -lpthread
+mul_63_center_small_SOURCES = mul-63-center-small.c
+mul_63_center_small_LDADD = libmagicsquareutil.la -lm -lpthread
 
 search_63_SOURCES = search-63.c
 search_63_LDADD =libmagicsquareutil.la -lm -lpthread
