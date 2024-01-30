@@ -56,6 +56,13 @@ struct thread_data_t
   void *data;
 };
 
+//logging
+#define THIRTY_MINS (30 * 60)
+int num_lines = 0;
+const int max_num_lines = 100000;
+char fname[32];
+time_t last_log = 0;
+
 static void
 run_threads (void *data, int num_threads, void* (*func)(void*))
 {
@@ -96,6 +103,36 @@ prime_is_fournminusone (unsigned long long i)
   return (i - 1) % 4 == 0;
 }
 
+static void
+init_log ()
+{
+  snprintf (fname, sizeof (fname), "/tmp/%s.%d",
+            "gen-63-center-sname", getpid ());
+  FILE *fp = fopen (fname, "w");
+  if (fp)
+    fclose (fp);
+}
+
+static void
+update_log (char *line)
+{
+  num_lines++;
+  if (num_lines == max_num_lines || time (NULL) > last_log + THIRTY_MINS)
+    {
+      FILE *fp = fopen (fname, "a");
+      if (fp)
+        {
+          last_log = time (NULL);
+          fprintf (fp, "%lu, %s", last_log, line);
+          int len = strlen (line);
+          if (line[len-1] != '\n')
+            fprintf (fp, "\n");
+          fclose (fp);
+        }
+      num_lines = 0;
+    }
+}
+
 static long long
 liner (struct fv_app_gen_63_center_t *app, FILE *stream)
 {
@@ -118,6 +155,8 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream)
         pthread_mutex_unlock (&read_lock);
       return -1;
     }
+  if (app->progress)
+    update_log (line);
 
   char *end = NULL;
   num = strtoull (line, &end, 10);
@@ -219,6 +258,8 @@ process_record (void *arg)
   struct thread_data_t *param = (struct thread_data_t *) arg;
   struct fv_app_gen_63_center_t *app =
     (struct fv_app_gen_63_center_t *) param->data;
+  snprintf (fname, sizeof (fname), "/tmp/%s.%d",
+            "gen-63-center-small", getpid ());
   if (app->factor)
     {
       while (1)
@@ -245,12 +286,6 @@ process_record (void *arg)
   char *end = NULL;
   unsigned long long int i, k, limit;
   int count = 0;
-  int num_lines = 0;
-  const int max_num_lines = 1000000;
-          
-  char fname[32];
-  snprintf (fname, sizeof (fname), "/tmp/%s.%d",
-            "gen-63-center-small", getpid ());
   while (1)
     {
       if (app->threads > 1)
@@ -270,19 +305,7 @@ process_record (void *arg)
           break;
         }
       if (app->progress)
-        {
-          num_lines++;
-          if (num_lines == max_num_lines)
-            {
-              FILE *fp = fopen (fname, "a");
-              if (fp)
-                {
-                  fprintf (fp, "%lu, %s", time (NULL), line);
-                  fclose (fp);
-                }
-              num_lines = 0;
-            }
-        }
+        update_log (line);
       if (!app->in_binary)
         {
           end = NULL;
@@ -519,6 +542,8 @@ main (int argc, char **argv)
   app.out = stdout;
   app.minimum_matching_divisors = 3;
   argp_parse (&argp, argc, argv, 0, 0, &app);
+  if (app.progress)
+    init_log ();
   return fituvalu_gen_63_center (&app);
 }
 
