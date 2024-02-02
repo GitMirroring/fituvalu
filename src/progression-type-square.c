@@ -23,6 +23,7 @@ struct fv_app_find_progression_type_t
 {
   int show_def;
   int dump_progression;
+  int dump_cells;
   int num_filters;
   int *filter_types;
   int (*read_numbers)(FILE *, mpz_t *, int, char **, size_t *);
@@ -88,6 +89,23 @@ get_progression_type (struct fv_app_find_progression_type_t *app, mpz_t vec[], i
         mpz_clears (progression[i], diffs[i], NULL);
       return -1;
     }
+  if (app->dump_cells)
+    {
+      for (int i = 0; i < size; i++)
+        {
+          for (int j = 0; j < size; j++)
+            {
+              if (mpz_cmp (progression[i], vec[j]) == 0)
+                {
+                  printf ("%d, %d\n", j/3, j % 3);
+                }
+            }
+        }
+      for (int i = 0; i < size; i++)
+        mpz_clears (progression[i], diffs[i], NULL);
+      return -1;
+    }
+
 
   for (int i = 1; i < size; i++)
     mpz_sub (diffs[i-1], progression[i], progression[i-1]);
@@ -144,7 +162,7 @@ fituvalu_find_progression_type (struct fv_app_find_progression_type_t *app, FILE
       if (read == -1)
         break;
       int progression_type = get_progression_type (app, vec, SIZE, out);
-      if (app->dump_progression || app->show_def)
+      if (app->dump_progression || app->show_def || app->dump_cells)
         continue;
       if (app->num_filters)
         {
@@ -191,7 +209,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->filter_types[app->num_filters] = atoi (arg);
       app->num_filters++;
       break;
-
+    case 'c':
+      app->dump_cells = 1;
+      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
@@ -206,6 +226,7 @@ options[] =
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "TYPE", 0, "Only show magic squares that have this progression type"},
   { "dump-progression", 'd', 0, OPTION_HIDDEN, "Just display the progression"},
+  { "dump-cells", 'c', 0, OPTION_HIDDEN, "Just display the progression by x,y"},
   { "show-def", 's', 0, 0, "show the D1, E1 (and F1) values"},
   { 0 }
 };
