@@ -97,10 +97,11 @@ get_progression_type (struct fv_app_find_progression_type_t *app, mpz_t vec[], i
             {
               if (mpz_cmp (progression[i], vec[j]) == 0)
                 {
-                  printf ("%d, %d\n", j/3, j % 3);
+                  printf ("[%d][%d], ", j/3, j % 3);
                 }
             }
         }
+      printf ("\n");
       for (int i = 0; i < size; i++)
         mpz_clears (progression[i], diffs[i], NULL);
       return -1;
