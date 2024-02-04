@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include <math.h>
 #include <pthread.h>
+#include <sys/time.h>
 #include "magicsquareutil.h"
 
 mpz_t row1;
@@ -4428,4 +4429,78 @@ read_3sq_from_stream (FILE *stream, mpz_t *lo, mpz_t *c, mpz_t *hi, char **line,
         i--; /* probably takes us to EOF */
     }
   return read;
+}
+
+void
+fv_init_log (struct fv_app_log_t *log, char *name)
+{
+  memset (log, 0, sizeof (struct fv_app_log_t));
+  log->max_num_lines = 1000000;
+  log->timeout = 30 * 60;
+  snprintf (log->fname, sizeof (log->fname), "/tmp/%s.%d",
+            name, getpid ());
+  FILE *fp = fopen (log->fname, "w");
+  if (fp)
+    fclose (fp);
+}
+
+static int
+fv_log_check (struct fv_app_log_t *log)
+{
+  log->num_lines++;
+  int ret = log->num_lines == log->max_num_lines || 
+      time (NULL) > log->last_log + log->timeout;
+  if (ret)
+    {
+      log->num_lines = 0;
+      log->last_log = time (NULL);
+    }
+  return ret;
+}
+
+void
+fv_update_log (struct fv_app_log_t *log, char *line)
+{
+  if (fv_log_check (log))
+    {
+      FILE *fp = fopen (log->fname, "a");
+      if (fp)
+        {
+          fprintf (fp, "%lu, %s", log->last_log, line);
+          int len = strlen (line);
+          if (line[len-1] != '\n')
+            fprintf (fp, "\n");
+          fclose (fp);
+        }
+    }
+}
+
+void
+fv_update_log_ull (struct fv_app_log_t *log, unsigned long long int num)
+{
+  if (fv_log_check (log))
+    {
+      FILE *fp = fopen (log->fname, "a");
+      if (fp)
+        {
+          fprintf (fp, "%lu, %llu\n", log->last_log, num);
+          fclose (fp);
+        }
+      log->num_lines = 0;
+    }
+}
+
+void
+fv_update_log_mpz (struct fv_app_log_t *log, mpz_t *num)
+{
+  if (fv_log_check (log))
+    {
+      FILE *fp = fopen (log->fname, "a");
+      if (fp)
+        {
+          fprintf (fp, "%lu, ", log->last_log);
+          display_textual_number (num, fp);
+          fclose (fp);
+        }
+    }
 }

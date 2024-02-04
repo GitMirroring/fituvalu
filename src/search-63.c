@@ -41,8 +41,10 @@ struct fv_app_search_63_t
   int (*read_tuple) (FILE *, mpz_t *, char **, size_t *);
   int twos;
   int quick;
+  int progress;
 };
 
+struct fv_app_log_t lg;
 
 struct thread_data_t
 {
@@ -418,6 +420,8 @@ process_record (void *arg)
           mpz_set_str (num, line, 10);
         }
       mpz_set (n, num);
+      if (app->progress)
+        fv_update_log_mpz (&lg, &num);
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
@@ -546,6 +550,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case 'p':
+      app->progress = 1;
+      break;
     case 'q':
       app->quick = 1;
       break;
@@ -596,6 +603,7 @@ options[] =
   { "debug", 'd', 0, OPTION_HIDDEN, "Show extra information while running"},
   { "3sq", '3', 0, OPTION_HIDDEN, "Read in near progressions instead of center values"},
   { "quick", 'q', 0, 0, "All squares have roots that are 1 or 5 mod 6"},
+  { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { 0 }
 };
 
@@ -626,6 +634,8 @@ main (int argc, char **argv)
   app.display_square = display_square_record;
   app.read_tuple = read_three_numbers_from_stream;
   argp_parse (&argp, argc, argv, 0, 0, &app);
+  if (app.progress)
+    fv_init_log (&lg, "search-63");
   return fituvalu_search_63 (&app);
 }
 /*

@@ -243,4 +243,16 @@ void mpf_mpz_multiply (mpz_t rop, mpz_t op, mpf_t c);
 #define mpz_decr(X) (mpz_sub_ui (X, X, 1))
 #define mpz_incr(X) (mpz_add_ui (X, X, 1))
 
+struct fv_app_log_t
+{
+  char fname[256];
+  int num_lines;
+  int max_num_lines;
+  time_t last_log;
+  int timeout;
+};
+void fv_init_log (struct fv_app_log_t *log, char *name);
+void fv_update_log (struct fv_app_log_t *log, char *line);
+void fv_update_log_ull (struct fv_app_log_t *log, unsigned long long int num);
+void fv_update_log_mpz (struct fv_app_log_t *log, mpz_t *num);
 #endif

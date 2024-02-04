@@ -47,20 +47,12 @@ struct fv_app_gen_63_center_t
   int quicker;
   int threads;
   FILE *out;
-  int progress;
   int all;
   int factor;
   int high_prime;
   int low_prime;
   int fast;
 };
-
-//logging
-#define THIRTY_MINS (30 * 60)
-int num_lines = 0;
-const int max_num_lines = 100000;
-char fname[32];
-time_t last_log = 0;
 
 static int
 is_known_multiple (struct fv_app_gen_63_center_t *app, mpz_t *num)
@@ -97,36 +89,6 @@ dump_num_to_stream (mpz_t *i, FILE *out)
 }
 
 static void
-init_log ()
-{
-  snprintf (fname, sizeof (fname), "/tmp/%s.%d",
-            "gen-63-center", getpid ());
-  FILE *fp = fopen (fname, "w");
-  if (fp)
-    fclose (fp);
-}
-
-static void
-update_log (char *line)
-{
-  num_lines++;
-  if (num_lines == max_num_lines || time (NULL) > last_log + THIRTY_MINS)
-    {
-      FILE *fp = fopen (fname, "a");
-      if (fp)
-        {
-          last_log = time (NULL);
-          fprintf (fp, "%lu, %s", last_log, line);
-          int len = strlen (line);
-          if (line[len-1] != '\n')
-            fprintf (fp, "\n");
-          fclose (fp);
-        }
-      num_lines = 0;
-    }
-}
-
-static void
 liner (struct fv_app_gen_63_center_t *app, FILE *stream, mpz_t *num)
 {
   ssize_t fnread, nread;
@@ -152,8 +114,6 @@ liner (struct fv_app_gen_63_center_t *app, FILE *stream, mpz_t *num)
   char *colon = strchr (line, ':');
   if (colon)
     *colon = ' ';
-  if (app->progress)
-    update_log (line);
   mpz_set_str (*num, line, 10);
   nread = getline (&line, &len, stream);
   if (app->threads > 1)
@@ -338,8 +298,6 @@ process_record (void *arg)
           else
             mpz_set_str (i, line, 10);
         }
-      if (app->progress)
-        update_log (line);
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
       if (stop)
@@ -489,9 +447,6 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'a':
       app->all = 1;
       break;
-    case 'p':
-      app->progress = 1;
-      break;
     case 't':
       app->threads = atoi (arg);
       break;
@@ -604,7 +559,6 @@ options[] =
   { "match", 'm', "NUM", 0, "Candidate must have NUM divisors (Default 3)"},
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
-  { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "quicker", 'q', 0, OPTION_HIDDEN, "Short-circuit a bunch of prime division checks"},
   { "all", 'a', 0, OPTION_HIDDEN, "Search all primes up to i / 2"},
@@ -633,7 +587,5 @@ main (int argc, char **argv)
   app.threads = 1;
   app.out = stdout;
   argp_parse (&argp, argc, argv, 0, 0, &app);
-  if (app.progress)
-    init_log ();
   return fituvalu_gen_63_center (&app);
 }

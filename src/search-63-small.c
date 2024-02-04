@@ -34,8 +34,10 @@ struct fv_app_search_63_t
   int in_binary;
   int twos;
   int quick;
+  int progress;
 };
 
+struct fv_app_log_t lg;
 
 struct thread_data_t
 {
@@ -356,6 +358,8 @@ process_record (void *arg)
           num = strtoull (line, &end, 10);
         }
       n = num;
+      if (app->progress)
+        fv_update_log_ull (&lg, num);
       if (app->threads > 1)
         pthread_mutex_unlock (&read_lock);
 
@@ -407,6 +411,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_63_t *app = (struct fv_app_search_63_t *) state->input;
   switch (key)
     {
+    case 'p':
+      app->progress = 1;
+      break;
     case 'q':
       app->quick = 1;
       break;
@@ -444,6 +451,7 @@ options[] =
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "quick", 'q', 0, 0, "All squares have roots that are 1 or 5 mod 6"},
+  { "progress", 'p', 0, OPTION_HIDDEN, "Show progress information in /tmp"},
   { 0 }
 };
 
@@ -472,6 +480,8 @@ main (int argc, char **argv)
   app.infile = stdin;
   app.out = stdout;
   argp_parse (&argp, argc, argv, 0, 0, &app);
+  if (app.progress)
+    fv_init_log (&lg, "search-63-small");
   return fituvalu_search_63 (&app);
 }
 /**
