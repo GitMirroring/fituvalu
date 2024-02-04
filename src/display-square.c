@@ -29,6 +29,7 @@ struct fv_app_display_square_t
   int cr_no_lf;
   int (*read_square) (FILE *, mpz_t (*)[3][3], char **, size_t *);
   int hat;
+  int side;
 };
 
 static int
@@ -426,6 +427,26 @@ fituvalu_display_square (struct fv_app_display_square_t *app, FILE *stream)
         display_number_line (app, a, stdout);
       else if (app->csvthree)
         display_csv_three_rows (a, stdout);
+      else if (is_magic_square (a, 1) && app->side)
+        {
+          FILE *fp = fopen ("/tmp/w1", "w");
+          if (fp)
+            {
+              app->hat = 1;
+              display (app, a, fp);
+              fclose (fp);
+              fp = fopen ("/tmp/w2", "w");
+              if (fp)
+                {
+                  app->hat = 0;
+                  display (app, a, fp);
+                  fclose (fp);
+                  system ("paste /tmp/w1 /tmp/w2");
+                  remove ("/tmp/w1");
+                  remove ("/tmp/w2");
+                }
+            }
+        }
       else if (is_magic_square (a, 1) && !app->show_sums)
         display (app, a, stdout);
       else
@@ -471,8 +492,15 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case 'n':
       app->number_line = 1;
       break;
+    case 'S':
+      app->side = 1;
+      break;
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
+      break;
+    case ARGP_KEY_FINI:
+      if (app->side)
+        app->magic_number = 0;
       break;
     }
   return 0;
@@ -489,6 +517,7 @@ options[] =
   { "cr-no-lf", 'c', 0, 0, "With -n, redraw on the same line"},
   { "csv-three", '3', 0, 0, "Dump the square in csv format, 3 numbers per row"},
   { "no-hat-2", 'h', 0, 0, "Don't show squares as ^2"},
+  { "side-by-side", 'S', 0, 0, "Show magic squares side by side with and without squares"},
   { 0 }
 };
 
