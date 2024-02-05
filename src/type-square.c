@@ -144,8 +144,37 @@ parse_type (struct argp_state *state, char *arg, int accept_subtype, int *square
     argp_error (state, "number of squares must be between 1 and 9.");
   else if (*type < 1 || *type > 23)
     argp_error (state, "type must be between 1 and 23.");
-  if (got_subtype && (*subtype < 1 || *subtype > 2))
-    argp_error (state, "subtype must be be either 1 or 2.");
+  if (got_subtype)
+    {
+      switch (*type)
+        {
+        case 1:
+        case 2:
+        case 4:
+        case 5:
+        case 6:
+        case 12:
+        case 13:
+        case 14:
+        case 16:
+          if (*subtype < 1 || *subtype > 8)
+            argp_error (state, "sub type must be between 1 and 8.");
+          break;
+        case 3:
+          if (*subtype < 1 || *subtype > 4)
+            argp_error (state, "sub type must be between 1 and 4.");
+          break;
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 15:
+          if (*subtype < 1 || *subtype > 16)
+            argp_error (state, "sub type must be between 1 and 16.");
+          break;
+        }
+    }
   return 1;
 }
 
