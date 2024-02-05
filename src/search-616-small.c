@@ -37,6 +37,7 @@ struct fv_app_search_616_t
   double percent;
   int mult;
   int threesq;
+  int exhaustive;
 };
 
 struct thread_data_t
@@ -64,6 +65,86 @@ run_threads (void *data, int num_threads, void* (*func)(void*))
     pthread_join (threads[i], NULL);
 }
 
+static void
+exhaustive_generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
+{
+  unsigned long long i, iroot, j, distance2, sum_minus_middle, twoiroot;
+  unsigned long long int previ = 0;
+
+  distance2 = distance * 2;
+
+  iroot = sqrtl (distance2);
+  iroot++;
+  i = iroot * iroot;
+
+  (*s)[1][0] = hi;
+  (*s)[0][1] = lo;
+
+  //+---+---+---+
+  //|   | A | D |
+  //+---+---+---+
+  //| C |   |   |
+  //+---+---+---+
+  //| E |   | B |
+  //+---+---+---+
+
+  //the idea here is we keep going until the distance between D and E is less than the
+  //distance we're looking for.
+  //it is much slower and doesn't find anything we don't find with other starting values.
+
+  while (1)
+    {
+      (*s)[0][2] = i;
+
+      j = i - distance2;
+
+      if (previ)
+        {
+          unsigned long long int diff = i - previ;
+          if (diff > distance2)
+            break;
+        }
+
+      if (small_is_square (j))
+        {
+          (*s)[2][0] = j;
+          (*s)[1][1] = (*s)[2][0] + distance;
+          sum_minus_middle = (*s)[1][1] * 2;
+
+          (*s)[0][0] = sum_minus_middle - (*s)[2][2];
+          (*s)[1][2] = sum_minus_middle - (*s)[1][0];
+          (*s)[2][1] = sum_minus_middle - (*s)[0][1];
+
+          //check for dups
+          int dup = 0;
+          if ((*s)[1][1] == (*s)[0][2] ||
+              (*s)[1][1] == (*s)[0][0])
+            dup = 1;
+          if (!dup)
+            {
+              if (small_is_square ((*s)[0][0]))
+                {
+                  pthread_mutex_lock (&display_lock);
+                  fprintf (app->out,
+                           "%llu, %llu, %llu, "
+                           "%llu, %llu, %lld, "
+                           "%llu, %llu, %llu, \n",
+                           (*s)[0][0], (*s)[0][1], (*s)[0][2],
+                           (*s)[1][0], (*s)[1][1], (*s)[1][2],
+                           (*s)[2][0], (*s)[2][1], (*s)[2][2]);
+                  fflush (app->out);
+                  pthread_mutex_unlock (&display_lock);
+                }
+            }
+        }
+
+      previ = i;
+      twoiroot = iroot * 2;
+      i += twoiroot;
+      i++;
+      iroot++;
+    }
+}
 static void
 generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
@@ -139,7 +220,10 @@ generate_616_type_1 (struct fv_app_search_616_t *app, unsigned long long lo, uns
 static void
 handle_progression (struct fv_app_search_616_t *app, unsigned long long lo, unsigned long long hi, unsigned long long distance, long long (*s)[3][3])
 {
-  generate_616_type_1 (app, lo, hi, distance, s);
+  if (app->exhaustive)
+    exhaustive_generate_616_type_1 (app, lo, hi, distance, s);
+  else
+    generate_616_type_1 (app, lo, hi, distance, s);
 }
 
 static void
@@ -313,6 +397,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_search_616_t *app = (struct fv_app_search_616_t *) state->input;
   switch (key)
     {
+    case 'e':
+      app->exhaustive = 1;
+      break;
     case '3':
       app->threesq = 1;
       break;
@@ -352,6 +439,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
 static struct argp_option
 options[] =
 {
+  { "exhaustive", 'e', 0, 0, "Do an exhaustive search"},
   { "in-binary", 'i', 0, 0, "Input raw unsigned long longs instead of text"},
   { "threads", 't', "NUM", 0, "Spread the work across NUM threads"},
   { "multiply", 'm', "PERC", 0, "Find a starting point for F by multiplying C by a value between 1 and 9755.2353 expressed as a percent (1-100)"},
