@@ -9,14 +9,14 @@
 #here is what we expect
 expected=`mktemp $builddir/fituvalu.XXXXXX`
 bindir=$builddir/../src
-$bindir/mn-seq-small 100 | $bindir/small-morgenstern-search-type-2 100 -f 6 | $bindir/check-square | $bindir/progression-type-square --dump | sort -n | uniq >$expected
+$bindir/mn-seq-small 100 | $bindir/small-morgenstern-search-type-2 100 -f 6 | $bindir/check-square | $bindir/progression-type-square -d | sort -n | uniq >$expected
 
 #generating our results
 datafile=`mktemp $builddir/fituvalu.XXXXXX`
 $bindir/mn-seq 100 > $datafile
 numlines=`cat $datafile | wc -l`
 #numlines=`expr $numlines - 1`
-seq $numlines | $bindir/morgenstern-search -2 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump | sort -n | uniq
+seq $numlines | $bindir/morgenstern-search -2 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square -d | sort -n | uniq
 rm $datafile
 #0035.log is simultaneously created as this script runs.
 diff -uNrd $expected $builddir/0035.log

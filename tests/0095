@@ -14,10 +14,10 @@ $bindir/mn-seq 100 > $datafile
 numlines=`cat $datafile | wc -l`
 
 
-seq $numlines | $bindir/morgenstern-search -1 -2 -3 -4 -5 -6 -7 -8 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump | sort -n | uniq > $expected
+seq $numlines | $bindir/morgenstern-search -1 -2 -3 -4 -5 -6 -7 -8 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square -d | sort -n | uniq > $expected
 
 #generating our results
-seq $numlines | $bindir/morgenstern-search -8 -7 -6 -5 -4 -3 -2 -1 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square --dump | sort -n | uniq
+seq $numlines | $bindir/morgenstern-search -8 -7 -6 -5 -4 -3 -2 -1 $datafile -m -f 6 | $bindir/check-square | $bindir/progression-type-square -d | sort -n | uniq
 rm $datafile
 
 #0095.log is simultaneously created as this script runs.
