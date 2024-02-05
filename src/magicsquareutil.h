@@ -255,4 +255,6 @@ void fv_init_log (struct fv_app_log_t *log, char *name);
 void fv_update_log (struct fv_app_log_t *log, char *line);
 void fv_update_log_ull (struct fv_app_log_t *log, unsigned long long int num);
 void fv_update_log_mpz (struct fv_app_log_t *log, mpz_t *num);
+typedef int SubTypeArrayType[9][2];
+SubTypeArrayType* get_subtypes (int type, int *num_subtypes);
 #endif

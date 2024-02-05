@@ -102,16 +102,16 @@ show_type (int num_squares, int type, FILE *out)
               if (j % 3 == 2)
                 row++;
             }
-          printf("  +---+---+---+\n");
-          printf("  | %c | %c | %c |\n", s[0][0] ? 'X' : ' ',
-                 s[0][1] ? 'X' : ' ', s[0][2] ? 'X' : ' ');
-          printf("  +---+---+---+\n");
-          printf("  | %c | %c | %c |\n", s[1][0] ? 'X' : ' ',
-                 s[1][1] ? 'X' : ' ', s[1][2] ? 'X' : ' ');
-          printf("  +---+---+---+\n");
-          printf("  | %c | %c | %c |\n", s[2][0] ? 'X' : ' ',
-                 s[2][1] ? 'X' : ' ', s[2][2] ? 'X' : ' ');
-          printf("  +---+---+---+\n");
+          fprintf (out, "  +---+---+---+\n");
+          fprintf (out, "  | %c | %c | %c |\n", s[0][0] ? 'X' : ' ',
+                   s[0][1] ? 'X' : ' ', s[0][2] ? 'X' : ' ');
+          fprintf (out, "  +---+---+---+\n");
+          fprintf (out, "  | %c | %c | %c |\n", s[1][0] ? 'X' : ' ',
+                   s[1][1] ? 'X' : ' ', s[1][2] ? 'X' : ' ');
+          fprintf (out, "  +---+---+---+\n");
+          fprintf (out, "  | %c | %c | %c |\n", s[2][0] ? 'X' : ' ',
+                   s[2][1] ? 'X' : ' ', s[2][2] ? 'X' : ' ');
+          fprintf (out, "  +---+---+---+\n");
 
           break;
         }
@@ -119,26 +119,18 @@ show_type (int num_squares, int type, FILE *out)
 }
 
 static int
-parse_type (struct argp_state *state, char *arg, int accept_subtype, int *squares, int *type, int *subtype)
+parse_type (struct argp_state *state, char *arg, int *squares, int *type, int *subtype)
 {
   int got_subtype = 0;
   int retval = sscanf (arg, "%d:%d:%d", squares, type, subtype);
   if (retval == 3)
     {
-      if (!accept_subtype)
-        argp_error (state, "bad format in -f. expecting \"NUM_SQUARES:TYPE\".");
       if (*squares != 6)
         argp_error (state, "subtype only makes sense when NUM_SQUARES is 6.");
       got_subtype = 1;
     }
   else if (retval != 2)
-    {
-      if (accept_subtype)
-        argp_error (state, "bad format in -f. expecting \"NUM_SQUARES:TYPE\" or "
-                    "\"NUM_SQUARES:TYPE:SUBTYPE\".");
-      else
-        argp_error (state, "bad format in -f. expecting \"NUM_SQUARES:TYPE\".");
-    }
+    argp_error (state, "bad format in -f. expecting \"NUM_SQUARES:TYPE\".");
 
   if (*squares < 1 || *squares > 9)
     argp_error (state, "number of squares must be between 1 and 9.");
@@ -178,6 +170,35 @@ parse_type (struct argp_state *state, char *arg, int accept_subtype, int *square
   return 1;
 }
 
+static void
+display_subtype (int type, int subtype, FILE *out)
+{
+  int num = 0;
+  SubTypeArrayType* lookup = get_subtypes (type, &num);
+  if (!lookup)
+    return;
+  int cfg[9][2];
+  memcpy (cfg, lookup[subtype - 1], sizeof (cfg));
+  int idx[9];
+  memset (idx, 0, sizeof (idx));
+  int count = 1;
+  for (int i = 0; i < 9; i++)
+    {
+      int row = cfg[i][0];
+      int col = cfg[i][1];
+
+      idx[(row*3) + col] = count;
+      count++;
+    }
+
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %d | %d | %d |\n", idx[0], idx[1], idx[2]);
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %d | %d | %d |\n", idx[3], idx[4], idx[5]);
+  fprintf (out, "  +---+---+---+\n");
+  fprintf (out, "  | %d | %d | %d |\n", idx[6], idx[7], idx[8]);
+  fprintf (out, "  +---+---+---+\n");
+}
 
 static error_t
 parse_opt (int key, char *arg, struct argp_state *state)
@@ -193,9 +214,28 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->mode = MODE_TOTAL;
       break;
     case 288:
-      if (parse_type (state, arg, 0, &square, &type, &subtype))
+      if (parse_type (state, arg, &square, &type, &subtype))
           {
-            show_type (square, type, stdout);
+            if (subtype)
+              {
+                FILE *fp = fopen ("/tmp/w1", "w");
+                if (fp)
+                  {
+                    show_type (square, type, fp);
+                    fclose (fp);
+                  }
+                fp = fopen ("/tmp/w2", "w");
+                if (fp)
+                  {
+                    display_subtype (type, subtype, fp);
+                    fclose (fp);
+                  }
+                system ("paste /tmp/w1 /tmp/w2");
+                remove ("/tmp/w1");
+                remove ("/tmp/w2");
+              }
+            else
+              show_type (square, type, stdout);
             exit (1);
           }
       break;
@@ -206,7 +246,7 @@ parse_opt (int key, char *arg, struct argp_state *state)
       app->display_square = display_binary_square_record;
       break;
     case 'f':
-      if (parse_type (state, arg, 1, &square, &type, &subtype))
+      if (parse_type (state, arg, &square, &type, &subtype))
         {
           app->mode = MODE_FILTER;
           app->filter =
