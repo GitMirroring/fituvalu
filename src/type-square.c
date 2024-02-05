@@ -157,13 +157,13 @@ parse_opt (int key, char *arg, struct argp_state *state)
   int square = 0, type = 0, subtype = 0;
   switch (key)
     {
-    case 'S':
+    case 's':
       app->show_subtype = 1;
       break;
     case 't':
       app->mode = MODE_TOTAL;
       break;
-    case 's':
+    case 288:
       if (parse_type (state, arg, 0, &square, &type, &subtype))
           {
             show_type (square, type, stdout);
@@ -480,9 +480,9 @@ options[] =
   { "in-binary", 'i', 0, 0, "Input raw GMP numbers instead of text"},
   { "out-binary", 'o', 0, 0, "Output raw GMP numbers instead of text"},
   { "filter", 'f', "NUM_SQUARES:TYPE", 0, "Show the magic squares that have this number of perfect squares, and type"},
-  { "show", 's', "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a picture of TYPE"},
+  { "show", 288, "NUM_SQUARES:TYPE", 0, "Don't process anything, just show a picture of TYPE"},
   { "total", 't', 0, 0, "Produce a grand total"},
-  { "subtype", 'S', 0, OPTION_HIDDEN, "Also show the subtype"},
+  { "subtype", 's', 0, 0, "Also show the subtype"},
   { 0 }
 };
 
