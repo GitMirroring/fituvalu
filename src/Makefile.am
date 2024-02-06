@@ -16,7 +16,7 @@ bin_PROGRAMS = \
 	     permute-square transform-square count-squares reduce-square \
 	     expand-square count-primes count-coprimes \
 	     rotate-square type-square sort-square number-square \
-             check-square progression-type-square display-square sq-seq \
+             check-square progression-type-square display-square sq-seq sq-mid \
 	     find-2sq-progressions find-2sq-progressions-sq \
 	     lucas-square filter-number \
 	     convert-binary-gmp-records-to-text \
@@ -167,8 +167,8 @@ combine_pairs_LDADD = libmagicsquareutil.la -lm -lpthread
 display_square_SOURCES = display-square.c
 display_square_LDADD = libmagicsquareutil.la -lm -lpthread
 
-sq_seq_SOURCES = sq-seq.c
-sq_seq_LDADD = -lm
+sq_mid_SOURCES = sq-mid.c
+sq_mid_LDADD = -lm
 
 find_2sq_progressions_SOURCES = find-2sq-progressions.c
 find_2sq_progressions_LDADD = -lm

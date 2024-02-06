@@ -1,0 +1,36 @@
+#!/bin/bash
+# Copyright (C) 2024 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+9
+15
+23
+33
+45
+59
+75
+93
+113
+135
+EOF
+
+#generating our results 
+$bindir/sq-mid 100 --num-squares 3 | head
+
+
+#0208.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0208.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval
