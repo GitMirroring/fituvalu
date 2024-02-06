@@ -1,0 +1,27 @@
+#!/bin/bash
+# Copyright (C) 2024 Ben Asselstine
+# 
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+#here is what we expect
+expected=`mktemp $builddir/fituvalu.XXXXXX`
+bindir=$builddir/../src
+
+cat << EOF >$expected
+207025, 445681, 582169, 786769, 411625, 36481, 241081, 377569, 616225, 
+EOF
+
+#generating our results 
+echo 786769 | $bindir/search-631-small
+
+
+#0209.log is simultaneously created as this script runs.
+diff -uNrd $expected $builddir/0209.log
+retval=$?
+
+#cleanup
+rm $expected
+exit $retval
