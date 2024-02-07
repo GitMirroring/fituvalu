@@ -15,7 +15,7 @@ cat << EOF >$expected
 EOF
 
 #generating our results 
-echo 786769 | $bindir/search-631-small
+echo 786769 | $bindir/search-63s1-small
 
 
 #0209.log is simultaneously created as this script runs.
