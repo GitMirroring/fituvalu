@@ -100,8 +100,8 @@ detect (unsigned long long int num, int *advance)
 static void
 search_631 (struct fv_app_search_631_t *app, unsigned long long int n)
 {
-  //we get 9 for free, then we find 7 and then 4.
-  //then we search all squares between 7 and 9 to find 8.
+  //we get 9 for free, then we find 8 and then 6.
+  //then we search all squares between 6 and 8 to find 7.
   unsigned long long int diff;
   unsigned long long int s[3][3];
   memset (s, 0, sizeof (s));
@@ -130,13 +130,20 @@ search_631 (struct fv_app_search_631_t *app, unsigned long long int n)
 
   while (iroot < nroot)
     {
-      s[0][2] = i;
+      s[2][2] = i;
 
       diff = n - i;
-      s[2][1] = i - diff;
+      s[0][1] = i - diff;
 
-      jroot = iroot;
-      j = i;
+      j = n / 3;
+      j *= 2;
+      jroot = sqrtl(j);
+      j = jroot * jroot;
+      while (!square_is_twelvenminusone (j))
+        {
+          j += (jroot * 2) + 1;
+          jroot++;
+        }
 
       advance = 0;
       int jup_by_four = detect (j, &advance);
@@ -146,16 +153,16 @@ search_631 (struct fv_app_search_631_t *app, unsigned long long int n)
           j = jroot * jroot;
           jup_by_four = detect (j, &advance);
         }
-      while (jroot < nroot)
+      while (j < s[2][2])
         {
-          s[2][2] = j;
+          s[0][2] = j;
           s[1][1] = j - diff;
-          s[0][0] = s[1][1] - diff;
-          if (small_is_square (s[0][0]))
+          s[2][0] = s[1][1] - diff;
+          if (small_is_square (s[2][0]))
             {
               unsigned long long int sum = s[1][1] * 3; 
-              s[2][0] = sum - s[1][0] - s[0][0];
-              if (small_is_square (s[2][0]))
+              s[0][0] = sum - s[1][0] - s[2][0];
+              if (small_is_square (s[0][0]))
                 {
                   s[1][2] = sum - s[0][2] - s[2][2];
                   if (small_is_square (s[1][2]))
