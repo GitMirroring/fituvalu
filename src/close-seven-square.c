@@ -1,4 +1,4 @@
-/* Copyright (C) 2019, 2020 Ben Asselstine
+/* Copyright (C) 2019, 2020, 2024 Ben Asselstine
    
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -35,15 +35,18 @@ struct fv_app_close_seven_t
   int histogram_tenths;
   int read_one_number;
   int (*read_number)(FILE *, mpz_t *, char **, size_t *);
+  int nocenter;
 };
 
 static void
-get_list_of_non_squares (mpz_t (*s)[3][3], mpz_t **list, int *num, int just_negative)
+get_list_of_non_squares (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3], mpz_t **list, int *num)
 {
   for (int i = 0; i < 3; i++)
     for (int j = 0; j < 3; j++)
       {
-        if (mpz_sgn ((*s)[i][j]) > 0 && just_negative)
+        if (app->nocenter && i == 1 && j == 1)
+          continue;
+        if (mpz_sgn ((*s)[i][j]) > 0 && app->just_negative)
           continue;
         if (!mpz_perfect_square_p ((*s)[i][j]))
           {
@@ -75,8 +78,7 @@ show_closest_to_square (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
 {
   int num_non_squares = 0;
   mpz_t *non_squares = NULL;
-  get_list_of_non_squares (s, &non_squares, &num_non_squares,
-                           app->just_negative);
+  get_list_of_non_squares (app, s, &non_squares, &num_non_squares);
   if (num_non_squares <= 3)
     {
       int count = 0;
@@ -130,8 +132,7 @@ calculate_histogram (struct fv_app_close_seven_t *app, mpz_t (*s)[3][3])
 {
   int num_non_squares = 0;
   mpz_t *non_squares = NULL;
-  get_list_of_non_squares (s, &non_squares, &num_non_squares,
-                           app->just_negative);
+  get_list_of_non_squares (app, s, &non_squares, &num_non_squares);
   if (num_non_squares <= 3)
     {
       int count = 0;
@@ -249,6 +250,9 @@ parse_opt (int key, char *arg, struct argp_state *state)
   struct fv_app_close_seven_t *app = (struct fv_app_close_seven_t *) state->input;
   switch (key)
     {
+    case'e':
+      app->nocenter = 1;
+      break;
     case '1':
       app->read_one_number = 1;
       break;
@@ -290,6 +294,7 @@ options[] =
   { "fraction-histogram", 'h', 0, 0, "Show a histogram of the fractions"},
   { "histogram-tenths", 'H', 0, OPTION_HIDDEN, "Show a histogram of the fractions"},
   { "one", '1', 0, 0, "Read in one number instead of a magic square"},
+  { "exclude-center", 'e', 0, 0, "Ignore the center value"},
   { 0 },
 };
 
