@@ -280,6 +280,10 @@ parse_opt (int key, char *arg, struct argp_state *state)
     case ARGP_KEY_INIT:
       setenv ("ARGP_HELP_FMT", "no-dup-args-note", 1);
       break;
+    case ARGP_KEY_FINI:
+      if (app->nocenter && app->read_one_number)
+        argp_error (state, "-1 and -e can't be used together");
+      break;
     }
   return 0;
 }
