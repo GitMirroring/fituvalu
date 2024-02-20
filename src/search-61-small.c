@@ -235,9 +235,24 @@ quick_generate_61_type_1 (struct fv_app_search_61_t *app, unsigned long long lo,
     }
 }
 
+static unsigned long long int
+gcd (unsigned long long int n1, unsigned long long int n2)
+{
+  while (n1 != n2)
+    {
+      if(n1 > n2)
+        n1 -= n2;
+      else
+        n2 -= n1;
+    }
+  return n1;
+}
 static void
 handle_progression (struct fv_app_search_61_t *app, unsigned long long lo, unsigned long long hi, unsigned long long int distance, unsigned long long sum, unsigned long long sum_minus_middle, long long (*s)[3][3])
 {
+  unsigned long long int num = gcd (lo, hi);
+  if (num % 2 == 0)
+    return;
   if (app->quick)
     quick_generate_61_type_1 (app, lo, hi, distance, sum, sum_minus_middle, s);
   else
