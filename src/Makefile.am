@@ -70,6 +70,7 @@ bin_PROGRAMS = \
 	     3sq-search-61-small cycle-square-63 zerocen 3sq-search-coords-small \
 	     filter-perfect-square  count-negatives  cycle-square-62 \
 	     search-61-small search-61 gen-61-center-small \
+	     search-61s1-small search-61s2-small search-61s7-small \
 	     search-62-small search-62 \
 	     search-63-small search-63 gen-63-center gen-63-center-small \
 	     search-63-medium search-63s1-small \
@@ -537,6 +538,15 @@ search_613_small_LDADD = libmagicsquareutil.la -lm -lpthread
 
 search_61_small_SOURCES = search-61-small.c
 search_61_small_LDADD = libmagicsquareutil.la -lm -lpthread
+
+search_61s1_small_SOURCES = search-61s1-small.c
+search_61s1_small_LDADD = libmagicsquareutil.la -lm -lpthread
+
+search_61s2_small_SOURCES = search-61s2-small.c
+search_61s2_small_LDADD = libmagicsquareutil.la -lm -lpthread
+
+search_61s7_small_SOURCES = search-61s7-small.c
+search_61s7_small_LDADD = libmagicsquareutil.la -lm -lpthread
 
 search_616_small_SOURCES = search-616-small.c
 search_616_small_LDADD =libmagicsquareutil.la -lm -lpthread

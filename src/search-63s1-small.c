@@ -167,7 +167,6 @@ search_631 (struct fv_app_search_631_t *app, unsigned long long int n)
                   s[1][2] = sum - s[0][2] - s[2][2];
                   if (small_is_square (s[1][2]))
                     {
-                      s[0][1] = sum - s[0][0] - s[0][2];
                       s[2][1] = sum - s[2][0] - s[2][2];
                       pthread_mutex_lock (&display_lock);
                       fprintf (app->out,
